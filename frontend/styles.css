@@ -1,0 +1,323 @@
+/* Zero-Rejection Co-Pilot - Official Government of Uttar Pradesh GIGW 3.0 Stylesheet */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Sans:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --up-blue: #1D0A69;
+  --up-blue-light: #2A1187;
+  --up-gold: #92400E;
+  --up-green: #15803D;
+  --up-red: #B91C1C;
+  --up-saffron: #FF9933;
+  --up-bg: #F8FAFC;
+  --font-base: 15px;
+}
+
+html {
+  font-size: var(--font-base);
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Noto Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: var(--up-bg);
+  color: #1E293B;
+  margin: 0;
+  padding: 0;
+  transition: font-size 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Devanagari & Urdu Font Support */
+[lang="hi"], [lang="bho"], [lang="awa"] {
+  font-family: 'Noto Sans Devanagari', 'Noto Sans', sans-serif;
+}
+
+[lang="ur"] {
+  font-family: 'Noto Nastaliq Urdu', 'Noto Sans', serif;
+  line-height: 1.8;
+}
+
+/* Tricolor Top Hairline */
+.tricolor-hairline {
+  height: 4px;
+  background: linear-gradient(90deg, #FF9933 0%, #FF9933 33.3%, #FFFFFF 33.3%, #FFFFFF 66.6%, #138808 66.6%, #138808 100%);
+  width: 100%;
+}
+
+/* GIGW 3.0 Utility Bar */
+.gigw-utility-bar {
+  background-color: #EBEAEA;
+  border-bottom: 1px solid #D1D5DB;
+  font-size: 0.8rem;
+  color: #374151;
+}
+
+/* Official UP Masthead */
+.up-masthead {
+  background-color: #FFFFFF;
+  border-bottom: 3px solid var(--up-blue);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+}
+
+/* =========================================================================
+   WCAG AAA High Contrast Mode (Zero Unreadable Combinations)
+   ========================================================================= */
+body.high-contrast {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+/* All surfaces: Masthead, Utility Bar, Nav, Cards, Dropzones, Tables, Footers */
+body.high-contrast,
+body.high-contrast main,
+body.high-contrast header,
+body.high-contrast footer,
+body.high-contrast aside,
+body.high-contrast nav,
+body.high-contrast section,
+body.high-contrast .gigw-utility-bar,
+body.high-contrast .up-masthead,
+body.high-contrast .bg-white,
+body.high-contrast .bg-slate-50,
+body.high-contrast .bg-slate-100,
+body.high-contrast .bg-slate-200,
+body.high-contrast .bg-slate-800,
+body.high-contrast .bg-slate-900,
+body.high-contrast .bg-slate-950,
+body.high-contrast .bg-indigo-900,
+body.high-contrast .bg-blue-900,
+body.high-contrast .bg-gradient-to-r,
+body.high-contrast .dropzone-container,
+body.high-contrast table,
+body.high-contrast tr,
+body.high-contrast th,
+body.high-contrast td {
+  background-color: #000000 !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
+  border-color: #FFD700 !important;
+}
+
+/* Card & container borders */
+body.high-contrast .bg-white,
+body.high-contrast .dropzone-container,
+body.high-contrast nav,
+body.high-contrast .slide-over-drawer,
+body.high-contrast .up-masthead {
+  border: 2px solid #FFD700 !important;
+}
+
+/* Headings & Text: Pure white on black (21:1 contrast) */
+body.high-contrast h1,
+body.high-contrast h2,
+body.high-contrast h3,
+body.high-contrast h4,
+body.high-contrast p,
+body.high-contrast span,
+body.high-contrast div,
+body.high-contrast label,
+body.high-contrast th,
+body.high-contrast td,
+body.high-contrast code,
+body.high-contrast [class*="text-slate-"],
+body.high-contrast [class*="text-gray-"],
+body.high-contrast .text-[#1D0A69],
+body.high-contrast .text-blue-900,
+body.high-contrast .text-emerald-950,
+body.high-contrast .text-red-950 {
+  color: #FFFFFF !important;
+}
+
+/* SVG Crest Inversion */
+body.high-contrast svg {
+  color: #FFD700 !important;
+}
+body.high-contrast svg circle,
+body.high-contrast svg path,
+body.high-contrast svg line,
+body.high-contrast svg polygon {
+  stroke: #FFD700 !important;
+  fill: #000000 !important;
+}
+
+/* Accent labels, links, active targets, and dropzone prompts -> Bright Yellow (#FFD700) on black */
+body.high-contrast a,
+body.high-contrast .accent-label,
+body.high-contrast .text-amber-800,
+body.high-contrast .text-amber-900,
+body.high-contrast .text-amber-300,
+body.high-contrast .text-amber-400,
+body.high-contrast .text-blue-700,
+body.high-contrast .dropzone-container span.underline,
+body.high-contrast #targetSchemeBanner,
+body.high-contrast #modeBadge {
+  color: #FFD700 !important;
+}
+
+/* Stepper items in High Contrast */
+body.high-contrast .step-item {
+  background-color: #000000 !important;
+  border: 2px solid #333333 !important;
+}
+body.high-contrast .step-item.active {
+  border-color: #FFD700 !important;
+  background-color: #111111 !important;
+}
+body.high-contrast .step-item.active .step-circle {
+  background-color: #000000 !important;
+  color: #FFD700 !important;
+  border: 2px solid #FFD700 !important;
+}
+body.high-contrast .step-item.completed .step-circle {
+  background-color: #000000 !important;
+  color: #4ADE80 !important;
+  border: 2px solid #4ADE80 !important;
+}
+body.high-contrast .step-item.inactive .step-circle {
+  background-color: #000000 !important;
+  color: #888888 !important;
+  border: 2px solid #888888 !important;
+}
+
+/* Buttons and Inputs: #000000 background, 2px solid #00FFFF border, #00FFFF text */
+body.high-contrast button,
+body.high-contrast .gov-btn,
+body.high-contrast input[type="text"],
+body.high-contrast input[type="file"],
+body.high-contrast select,
+body.high-contrast textarea,
+body.high-contrast [role="button"] {
+  background-color: #000000 !important;
+  color: #00FFFF !important;
+  border: 2px solid #00FFFF !important;
+}
+
+body.high-contrast button:hover,
+body.high-contrast .gov-btn:hover,
+body.high-contrast [role="button"]:hover {
+  background-color: #00FFFF !important;
+  color: #000000 !important;
+}
+
+/* Alert Boxes in High Contrast */
+body.high-contrast .bg-red-50,
+body.high-contrast .bg-red-100,
+body.high-contrast .border-red-200,
+body.high-contrast .border-red-400,
+body.high-contrast #scoreBannerCard.border-red-400 {
+  background-color: #000000 !important;
+  border: 2px solid #FF6B6B !important;
+  color: #FFFFFF !important;
+}
+
+body.high-contrast .bg-emerald-50,
+body.high-contrast .bg-emerald-100,
+body.high-contrast .border-emerald-200,
+body.high-contrast .border-emerald-300,
+body.high-contrast .border-emerald-500,
+body.high-contrast #scoreBannerCard.border-emerald-500,
+body.high-contrast #receiptResultCard {
+  background-color: #000000 !important;
+  border: 2px solid #4ADE80 !important;
+  color: #FFFFFF !important;
+}
+
+body.high-contrast .bg-amber-50,
+body.high-contrast .bg-amber-100,
+body.high-contrast .border-amber-200,
+body.high-contrast .border-amber-300,
+body.high-contrast #vernacularAudioBox,
+body.high-contrast #step4LockedBanner {
+  background-color: #000000 !important;
+  border: 2px solid #FFD700 !important;
+  color: #FFFFFF !important;
+}
+
+/* Table borders and rows */
+body.high-contrast thead,
+body.high-contrast tbody,
+body.high-contrast tr,
+body.high-contrast th,
+body.high-contrast td {
+  border: 1px solid #FFD700 !important;
+}
+
+/* Telemetry code blocks in drawer */
+body.high-contrast pre {
+  background-color: #0D0D0D !important;
+  color: #00FFFF !important;
+  border: 1px solid #00FFFF !important;
+}
+
+/* Dropzone Hover & Active states */
+body.high-contrast .dropzone-container.dragover {
+  background-color: #111111 !important;
+  border-color: #00FFFF !important;
+}
+
+/* RTL Support for Urdu */
+[dir="rtl"] {
+  text-align: right;
+  direction: rtl;
+}
+
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+/* Stepper Component */
+.step-item.active .step-circle {
+  background-color: var(--up-blue);
+  color: #FFFFFF;
+  border-color: var(--up-blue);
+  box-shadow: 0 0 0 3px rgba(29, 10, 105, 0.2);
+}
+
+.step-item.completed .step-circle {
+  background-color: var(--up-green);
+  color: #FFFFFF;
+  border-color: var(--up-green);
+}
+
+.step-item.inactive .step-circle {
+  background-color: #F1F5F9;
+  color: #64748B;
+  border-color: #CBD5E1;
+}
+
+/* Custom Dropzones */
+.dropzone-container {
+  border: 2px dashed #CBD5E1;
+  background-color: #F8FAFC;
+  transition: all 0.2s ease;
+}
+
+.dropzone-container:hover, .dropzone-container.dragover {
+  border-color: var(--up-blue);
+  background-color: #EFF6FF;
+}
+
+/* Slide-over Drawer for Technical Audit Trace */
+.slide-over-drawer {
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.slide-over-drawer.closed {
+  transform: translateX(100%);
+}
+
+.slide-over-drawer.open {
+  transform: translateX(0);
+}
+
+/* Pulse animation for live voice mic */
+@keyframes mic-pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }
+  70% { transform: scale(1.06); box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+.mic-recording {
+  animation: mic-pulse 1.4s infinite;
+  background-color: #DC2626 !important;
+}

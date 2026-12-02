@@ -1,0 +1,61 @@
+{
+  "schemes": [
+    {
+      "scheme_id": "up_post_matric_obc",
+      "scheme_name": "UP Post-Matric Scholarship (OBC)",
+      "department": "Backward Classes Welfare Department, Uttar Pradesh",
+      "required_state": "Uttar Pradesh",
+      "allowed_categories": ["OBC"],
+      "max_annual_income_inr": 200000,
+      "income_cert_max_age_days": 1095,
+      "min_age": 15,
+      "max_age": 35,
+      "target_gender": null,
+      "benefit_type": "Tuition Reimbursement + Monthly Maintenance Allowance",
+      "description": "Post-matric scholarship and fee reimbursement for Other Backward Classes (OBC) students enrolled in recognized higher secondary / college courses in UP."
+    },
+    {
+      "scheme_id": "up_post_matric_sc_st",
+      "scheme_name": "UP Post-Matric Scholarship (SC/ST)",
+      "department": "Social Welfare Department, Uttar Pradesh",
+      "required_state": "Uttar Pradesh",
+      "allowed_categories": ["SC", "ST"],
+      "max_annual_income_inr": 250000,
+      "income_cert_max_age_days": 1095,
+      "min_age": 15,
+      "max_age": 35,
+      "target_gender": null,
+      "benefit_type": "100% Fee Waiver + Direct Benefit Transfer Stipend",
+      "description": "Full fee reimbursement and monthly stipend for Scheduled Caste (SC) and Scheduled Tribe (ST) students pursuing post-matric studies in UP."
+    },
+    {
+      "scheme_id": "up_old_age_pension",
+      "scheme_name": "UP Vridhavastha (Old Age) Pension Scheme",
+      "department": "Women and Child Development / Social Welfare Department, Uttar Pradesh",
+      "required_state": "Uttar Pradesh",
+      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "max_annual_income_rural_inr": 46080,
+      "max_annual_income_urban_inr": 56460,
+      "income_cert_max_age_days": 1095,
+      "min_age": 60,
+      "max_age": 120,
+      "target_gender": null,
+      "benefit_type": "₹1,000 / month Direct Benefit Transfer (DBT)",
+      "description": "Monthly direct benefit transfer (DBT) pension of ₹1,000/month for destitute and senior citizens (aged 60+) residing in Uttar Pradesh."
+    },
+    {
+      "scheme_id": "up_kanya_sumangala",
+      "scheme_name": "Mukhyamantri Kanya Sumangala Yojana (MKSY)",
+      "department": "Women and Child Development Department, Uttar Pradesh",
+      "required_state": "Uttar Pradesh",
+      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "max_annual_income_inr": 300000,
+      "income_cert_max_age_days": 1095,
+      "min_age": 0,
+      "max_age": 25,
+      "target_gender": "Female",
+      "benefit_type": "₹25,000 Total Financial Assistance Across 6 Developmental Stages",
+      "description": "Financial assistance of ₹25,000 (enhanced in 2026 from ₹15,000) distributed across 6 milestone stages (birth, vaccination, class 1, class 6, class 9, and graduation/diploma entry) for girl children of UP domicile families."
+    }
+  ]
+}

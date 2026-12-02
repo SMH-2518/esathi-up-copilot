@@ -1,0 +1,19 @@
+# Secrets & environment variables
+.env
+.env.*
+!.env.example
+
+# Python caches & virtualenvs
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+env/
+
+# Deployment & IDE artifacts
+.vercel/
+.vscode/
+.DS_Store
+Thumbs.db

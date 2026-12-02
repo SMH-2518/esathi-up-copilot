@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UP Family ID Citizen Co-Pilot | Government of Uttar Pradesh</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- GIGW 3.0 & Custom Stylesheet -->
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
+
+  <!-- 1. Authentic UP Gov Chrome: 3px Tricolor Top Hairline -->
+  <div class="tricolor-hairline" role="presentation"></div>
+
+  <!-- 2. GIGW 3.0 Utility Bar -->
+  <header class="gigw-utility-bar py-1.5 px-4 sm:px-8 border-b border-gray-300">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- Portal Official Tagline -->
+      <div class="flex items-center space-x-2 text-xs sm:text-sm font-medium text-slate-700">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+        <span id="govTagline" data-i18n="govTagline">उत्तर प्रदेश सरकार | Government of Uttar Pradesh</span>
+      </div>
+
+      <!-- Accessibility Utilities & Language Switcher -->
+      <div class="flex items-center space-x-3 text-xs">
+        <a href="#mainContent" class="sr-only focus:not-sr-only focus:p-1 bg-white border border-slate-400">Skip to Main Content</a>
+        
+        <!-- Font Scaler A- | A | A+ -->
+        <div class="flex items-center bg-white border border-slate-300 rounded overflow-hidden shadow-sm" aria-label="Font Size Adjuster">
+          <button id="fontDecBtn" class="px-2 py-0.5 hover:bg-slate-100 font-bold border-r border-slate-200" title="Decrease Font">A-</button>
+          <button id="fontResetBtn" class="px-2 py-0.5 hover:bg-slate-100 font-bold border-r border-slate-200" title="Reset Font">A</button>
+          <button id="fontIncBtn" class="px-2 py-0.5 hover:bg-slate-100 font-bold" title="Increase Font">A+</button>
+        </div>
+
+        <!-- WCAG High Contrast Toggle -->
+        <button id="highContrastBtn" class="px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1">
+          <span>🌓</span>
+          <span id="contrastLabel" data-i18n="contrastLabel">High Contrast</span>
+        </button>
+
+        <!-- Working Language Switcher (Pinned UP Dialects first) -->
+        <div class="relative">
+          <select id="langSelect" class="bg-white border border-slate-300 rounded px-2.5 py-1 shadow-sm font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-900" aria-label="Select Language">
+            <optgroup label="Primary Languages & Dialects">
+              <option value="en" selected>English</option>
+              <option value="hi">हिंदी (Hindi)</option>
+              <option value="bho">भोजपुरी (Bhojpuri)</option>
+              <option value="awa">अवधी (Awadhi)</option>
+              <option value="ur">اردو (Urdu - RTL)</option>
+            </optgroup>
+            <optgroup id="otherLanguagesGroup" label="Other Scheduled Languages (BHASHINI)">
+              <!-- Populated dynamically from /api/languages -->
+            </optgroup>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 3. Crisp White Masthead with UP Government Crest -->
+  <div class="up-masthead bg-white py-3 px-4 sm:px-8 border-b-4 border-[#1D0A69]">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-4">
+        <!-- UP Institutional SVG Crest -->
+        <svg class="w-14 h-14 text-[#1D0A69] flex-shrink-0" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" fill="#F8FAFC" stroke="#1D0A69" stroke-width="4"/>
+          <circle cx="50" cy="50" r="41" fill="none" stroke="#92400E" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <!-- Bow and Arrow -->
+          <path d="M 50 16 C 68 16 80 32 80 50 C 80 68 68 84 50 84" fill="none" stroke="#1D0A69" stroke-width="3.5"/>
+          <line x1="50" y1="16" x2="50" y2="84" stroke="#1D0A69" stroke-width="2.5"/>
+          <line x1="30" y1="50" x2="72" y2="50" stroke="#B91C1C" stroke-width="3"/>
+          <polygon points="76,50 68,46 68,54" fill="#B91C1C"/>
+          <!-- Twin Fishes Symbol (Matsya) -->
+          <path d="M 32 36 C 36 30 42 32 44 38 C 42 44 34 42 32 36 Z" fill="#92400E"/>
+          <path d="M 32 64 C 36 70 42 68 44 62 C 42 56 34 58 32 64 Z" fill="#92400E"/>
+          <!-- Waves of Ganga and Yamuna -->
+          <path d="M 22 50 Q 26 46 30 50 T 38 50" fill="none" stroke="#0284C7" stroke-width="2"/>
+        </svg>
+
+        <div>
+          <h1 id="portalHeading" data-i18n="portalHeading" class="text-xl sm:text-2xl font-black text-[#1D0A69] tracking-tight">
+            UP Family ID Citizen Co-Pilot
+          </h1>
+          <p id="portalSubheading" data-i18n="portalSubheading" class="text-xs sm:text-sm text-slate-600 font-medium">
+            Department of Social Welfare & Revenue • Simulated e-District Portal
+          </p>
+        </div>
+      </div>
+
+      <!-- Institutional Badges & Slide-over Drawer Trigger -->
+      <div class="flex items-center space-x-3">
+        <span data-i18n="hackathonBadge" class="inline-flex items-center px-2.5 py-1 rounded text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+          Hackathon Prototype • Simulated e-District
+        </span>
+        <button id="openDrawerBtn" class="gov-btn px-3.5 py-1.5 bg-[#1D0A69] text-white rounded shadow text-xs sm:text-sm font-bold hover:bg-[#2A1187] flex items-center space-x-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+          <span id="btnTraceLabel" data-i18n="btnTraceLabel">Technical Audit Trace</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Main Citizen Content Container (RTL applied only here for Urdu) -->
+  <main id="citizenContentContainer" class="max-w-7xl w-full mx-auto p-4 sm:p-8 flex-1">
+    
+    <!-- 4-Step Stepper Bar -->
+    <nav class="mb-8 bg-white border border-slate-200 rounded-xl p-4 shadow-sm" aria-label="Application Steps">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        
+        <!-- Step 1 -->
+        <button id="stepTab1" class="step-item active flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(1)">
+          <div class="step-circle w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border-2">1</div>
+          <div>
+            <div id="step1Title" data-i18n="step1Title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 1</div>
+            <div id="step1Desc" data-i18n="step1Desc" class="text-xs sm:text-sm font-semibold text-slate-800">Family ID Intake</div>
+          </div>
+        </button>
+
+        <!-- Step 2 -->
+        <button id="stepTab2" class="step-item inactive flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(2)">
+          <div class="step-circle w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border-2">2</div>
+          <div>
+            <div id="step2Title" data-i18n="step2Title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 2</div>
+            <div id="step2Desc" data-i18n="step2Desc" class="text-xs sm:text-sm font-semibold text-slate-800">Document Audit</div>
+          </div>
+        </button>
+
+        <!-- Step 3 -->
+        <button id="stepTab3" class="step-item inactive flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(3)">
+          <div class="step-circle w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border-2">3</div>
+          <div>
+            <div id="step3Title" data-i18n="step3Title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 3</div>
+            <div id="step3Desc" data-i18n="step3Desc" class="text-xs sm:text-sm font-semibold text-slate-800">Sathi Assistant</div>
+          </div>
+        </button>
+
+        <!-- Step 4 -->
+        <button id="stepTab4" class="step-item inactive flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(4)">
+          <div class="step-circle w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border-2">4</div>
+          <div>
+            <div id="step4Title" data-i18n="step4Title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 4</div>
+            <div id="step4Desc" data-i18n="step4Desc" class="text-xs sm:text-sm font-semibold text-slate-800">Review & File</div>
+          </div>
+        </button>
+
+      </div>
+    </nav>
+
+    <!-- STEP 1: UP FAMILY ID INTAKE -->
+    <section id="stepSection1" class="step-section">
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
+        <h2 id="s1Heading" data-i18n="s1Heading" class="text-lg sm:text-xl font-bold text-[#1D0A69] mb-2 flex items-center space-x-2">
+          <span>🏛️</span>
+          <span>UP Family ID (Ek Parivar, Ek Pehchan) Lookup</span>
+        </h2>
+        <p id="s1Subheading" data-i18n="s1Subheading" class="text-sm text-slate-600 mb-6">
+          Enter your 12-digit UP Family ID or Ration Card number to proactively discover verified welfare schemes for every household member.
+        </p>
+
+        <!-- Input & Verification CTA (Starts Empty on Initial Load) -->
+        <div class="flex flex-col md:flex-row gap-3 mb-2">
+          <input type="text" id="familyIdInput" value="" placeholder="e.g. UP-FID-2026-881942" class="flex-1 px-4 py-2.5 border border-slate-300 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1D0A69]">
+          <button id="lookupFamilyBtn" class="px-6 py-2.5 bg-[#1D0A69] text-white font-bold text-sm rounded-lg hover:bg-[#2A1187] transition shadow flex items-center justify-center space-x-2">
+            <span>🔍</span>
+            <span id="btnVerifyFamily" data-i18n="btnVerifyFamily">Verify Family ID</span>
+          </button>
+        </div>
+        <p class="text-xs text-slate-400 mb-2">
+          <span data-i18n="testFamilyHint">Official Test Family ID:</span> 
+          <code class="font-mono bg-slate-100 px-1 py-0.5 rounded text-slate-600 cursor-pointer" onclick="document.getElementById('familyIdInput').value='UP-FID-2026-881942'">UP-FID-2026-881942</code>
+        </p>
+
+        <!-- Localized Inline Error Container (Hidden by default) -->
+        <div id="familyErrorContainer" class="hidden text-xs text-red-700 bg-red-50 border border-red-300 rounded-lg p-3 my-2 flex items-center space-x-2">
+          <span>⚠️</span>
+          <span id="familyErrorMsg" data-i18n="familyNotFoundMsg">Family ID not found. Please enter a valid 12-digit UP Family ID or Ration Card number.</span>
+        </div>
+
+        <!-- Direct Mode Divider & Option (No forced hardcoded family) -->
+        <div class="pt-4 border-t border-slate-200 flex flex-col md:flex-row items-center justify-between gap-3 text-xs bg-slate-50 p-3.5 rounded-lg mt-3">
+          <div class="text-slate-600">
+            <span class="font-bold text-slate-800" data-i18n="noFamilyPromptBold">Don't have a UP Family ID?</span> <span data-i18n="noFamilyPrompt">Applying as an individual citizen or from another household?</span>
+          </div>
+          <button id="btnDirectMode" onclick="startDirectMode()" class="px-4 py-2 bg-white text-[#1D0A69] font-bold border border-[#1D0A69] rounded-lg hover:bg-indigo-50 shadow-sm transition flex items-center space-x-1.5 flex-shrink-0">
+            <span data-i18n="btnDirectModeText">Upload Citizen Documents Directly</span>
+            <span>→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Household Profile Card & Members Table (Hidden on initial load until citizen verifies) -->
+      <div id="householdDisplayArea" class="hidden">
+        <!-- Household Summary Top Banner -->
+        <div class="bg-gradient-to-r from-blue-900 to-indigo-900 text-white rounded-xl p-5 mb-6 shadow-md">
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-4 text-xs sm:text-sm">
+            <div>
+              <div class="text-blue-200 uppercase text-xs font-bold" data-i18n="hHeadLabel">Household Head</div>
+              <div id="hHead" class="font-bold text-base text-white mt-0.5">-</div>
+            </div>
+            <div>
+              <div class="text-blue-200 uppercase text-xs font-bold" data-i18n="hLocationLabel">District & Tehsil</div>
+              <div id="hLocation" class="font-bold mt-0.5">-</div>
+            </div>
+            <div>
+              <div class="text-blue-200 uppercase text-xs font-bold" data-i18n="hCategoryLabel">Category & Area</div>
+              <div id="hCategory" class="font-bold mt-0.5">-</div>
+            </div>
+            <div>
+              <div class="text-blue-200 uppercase text-xs font-bold" data-i18n="hIncomeLabel">Income Status</div>
+              <div id="hIncome" class="font-bold text-amber-300 mt-0.5" data-i18n="hIncomePending">Pending Document Audit</div>
+            </div>
+            <div>
+              <div class="text-blue-200 uppercase text-xs font-bold" data-i18n="hRationLabel">Ration Card No</div>
+              <div id="hRation" class="font-mono mt-0.5">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Household Members Government Table -->
+        <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+          <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+            <h3 class="font-bold text-slate-800 text-sm sm:text-base" data-i18n="householdMembersHeading">Household Members & Proactively Surfaced Schemes</h3>
+            <span id="proactiveCountBadge" class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full border border-emerald-300">
+              0 Proactive Entitlements Discovered
+            </span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs sm:text-sm border-collapse">
+              <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="p-3.5" data-i18n="thNameRelation">Member Name & Relation</th>
+                  <th class="p-3.5" data-i18n="thAgeGender">Age & Gender</th>
+                  <th class="p-3.5" data-i18n="thOccupation">Occupation</th>
+                  <th class="p-3.5" data-i18n="thSchemes">Proactively Surfaced UP Schemes</th>
+                  <th class="p-3.5 text-center" data-i18n="thAction">Action</th>
+                </tr>
+              </thead>
+              <tbody id="membersTableBody" class="divide-y divide-slate-200">
+                <!-- Populated dynamically upon verification -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: DOCUMENT & HANDWRITING AUDIT -->
+    <section id="stepSection2" class="step-section hidden">
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
+        <!-- Active Applicant Header & Citizen Mode Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 mb-6">
+          <div>
+            <span id="modeBadge" data-i18n="activeCitizenApp" class="text-xs uppercase font-bold text-blue-900 bg-blue-100 px-2.5 py-0.5 rounded">Active Citizen Application</span>
+            <h2 id="applicantBannerName" class="text-xl font-black text-slate-900 mt-1">Citizen Applicant</h2>
+            <p id="targetSchemeBanner" class="text-xs sm:text-sm font-semibold text-amber-800">Target Scheme: UP Welfare Scheme</p>
+          </div>
+
+          <!-- Direct Mode Category & Area Pickers (Visible when applying without Family ID) -->
+          <div id="directModeSelectors" class="hidden flex items-center space-x-3 text-xs bg-slate-50 p-2 rounded-lg border border-slate-200">
+            <div>
+              <label class="block text-slate-500 font-bold mb-0.5" data-i18n="directCategoryLabel">Category:</label>
+              <select id="directCategorySelect" class="bg-white border border-slate-300 rounded px-2 py-1 font-semibold text-slate-700">
+                <option value="OBC" selected>OBC (Other Backward Classes)</option>
+                <option value="SC">SC (Scheduled Caste)</option>
+                <option value="ST">ST (Scheduled Tribe)</option>
+                <option value="General">General / EWS</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-500 font-bold mb-0.5" data-i18n="directAreaLabel">Domicile Area:</label>
+              <select id="directAreaSelect" class="bg-white border border-slate-300 rounded px-2 py-1 font-semibold text-slate-700">
+                <option value="Rural" selected>Rural (ग्रामीण)</option>
+                <option value="Urban">Urban (शहरी)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Clean Empty Upload Dropzone Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          
+          <!-- Dropzone 1: ID Card (Required) -->
+          <div id="dropzoneId" class="dropzone-container rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer min-h-[220px] relative">
+            <input type="file" id="inputIdFile" accept="image/*,.pdf" class="hidden" onchange="handleFileSelected(event, 'id')">
+            <div id="previewIdContainer" class="hidden w-full h-full flex flex-col items-center justify-between">
+              <img id="previewIdImg" class="max-h-28 mx-auto rounded border border-slate-300 object-contain shadow-sm mb-1.5" alt="ID Preview">
+              <div class="w-full">
+                <span id="previewIdName" class="text-xs font-semibold text-slate-800 truncate block px-1"></span>
+                <span id="previewIdSize" class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block mt-1"></span>
+              </div>
+              <button onclick="clearFile(event, 'id')" class="mt-2 text-[11px] text-red-600 font-bold hover:underline" data-i18n="btnRemove">✕ Remove</button>
+            </div>
+            <div id="promptIdContainer" class="flex flex-col items-center">
+              <span class="text-3xl mb-2">🪪</span>
+              <span class="font-bold text-xs sm:text-sm text-slate-800" data-i18n="dropIdTitle">Citizen Identity Card *</span>
+              <span class="text-[11px] text-slate-500 mt-1" data-i18n="dropIdSubtitle">Aadhaar, Voter ID, or Photo ID</span>
+              <span class="text-[10px] text-red-600 font-bold mt-1 bg-red-50 px-1.5 py-0.5 rounded border border-red-200" data-i18n="dropRequiredBadge">Required</span>
+              <span class="text-[11px] text-blue-700 font-semibold mt-2 underline" data-i18n="dropPromptClick">Click or Drag & Drop</span>
+            </div>
+          </div>
+
+          <!-- Dropzone 2: Income Certificate (Required) -->
+          <div id="dropzoneIncome" class="dropzone-container rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer min-h-[220px] relative">
+            <input type="file" id="inputIncomeFile" accept="image/*,.pdf" class="hidden" onchange="handleFileSelected(event, 'income')">
+            <div id="previewIncomeContainer" class="hidden w-full h-full flex flex-col items-center justify-between">
+              <img id="previewIncomeImg" class="max-h-28 mx-auto rounded border border-slate-300 object-contain shadow-sm mb-1.5" alt="Income Cert Preview">
+              <div class="w-full">
+                <span id="previewIncomeName" class="text-xs font-semibold text-slate-800 truncate block px-1"></span>
+                <span id="previewIncomeSize" class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block mt-1"></span>
+              </div>
+              <button onclick="clearFile(event, 'income')" class="mt-2 text-[11px] text-red-600 font-bold hover:underline" data-i18n="btnRemove">✕ Remove</button>
+            </div>
+            <div id="promptIncomeContainer" class="flex flex-col items-center">
+              <span class="text-3xl mb-2">📜</span>
+              <span class="font-bold text-xs sm:text-sm text-slate-800" data-i18n="dropIncomeTitle">UP Income Certificate *</span>
+              <span class="text-[11px] text-slate-500 mt-1" data-i18n="dropIncomeSubtitle">Tehsil Revenue Department</span>
+              <span class="text-[10px] text-red-600 font-bold mt-1 bg-red-50 px-1.5 py-0.5 rounded border border-red-200" data-i18n="dropRequiredBadge">Required</span>
+              <span class="text-[11px] text-blue-700 font-semibold mt-2 underline" data-i18n="dropPromptClick">Click or Drag & Drop</span>
+            </div>
+          </div>
+
+          <!-- Dropzone 3: Handwritten / Stamped College Slip (Optional) -->
+          <div id="dropzoneHw" class="dropzone-container rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer min-h-[220px] relative">
+            <input type="file" id="inputHwFile" accept="image/*,.pdf" class="hidden" onchange="handleFileSelected(event, 'hw')">
+            <div id="previewHwContainer" class="hidden w-full h-full flex flex-col items-center justify-between">
+              <img id="previewHwImg" class="max-h-28 mx-auto rounded border border-slate-300 object-contain shadow-sm mb-1.5" alt="Slip Preview">
+              <div class="w-full">
+                <span id="previewHwName" class="text-xs font-semibold text-slate-800 truncate block px-1"></span>
+                <span id="previewHwSize" class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block mt-1"></span>
+              </div>
+              <button onclick="clearFile(event, 'hw')" class="mt-2 text-[11px] text-red-600 font-bold hover:underline" data-i18n="btnRemove">✕ Remove</button>
+            </div>
+            <div id="promptHwContainer" class="flex flex-col items-center">
+              <span class="text-3xl mb-2">✍️</span>
+              <span class="font-bold text-xs sm:text-sm text-slate-800" data-i18n="dropHwTitle">College / Fee Slip</span>
+              <span class="text-[11px] text-slate-500 mt-1" data-i18n="dropHwSubtitle">Handwritten fee/roll verification</span>
+              <span class="text-[10px] text-slate-500 font-bold mt-1 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200" data-i18n="dropOptionalBadge">Optional</span>
+              <span class="text-[11px] text-blue-700 font-semibold mt-2 underline" data-i18n="dropPromptClick">Click or Drag & Drop</span>
+            </div>
+          </div>
+
+          <!-- Dropzone 4: Additional Supporting Document (Caste / Domicile / Passbook) -->
+          <div id="dropzoneSupp" class="dropzone-container rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer min-h-[220px] relative">
+            <input type="file" id="inputSuppFile" accept="image/*,.pdf" class="hidden" onchange="handleFileSelected(event, 'supp')">
+            <div id="previewSuppContainer" class="hidden w-full h-full flex flex-col items-center justify-between">
+              <img id="previewSuppImg" class="max-h-28 mx-auto rounded border border-slate-300 object-contain shadow-sm mb-1.5" alt="Supporting Preview">
+              <div class="w-full">
+                <span id="previewSuppName" class="text-xs font-semibold text-slate-800 truncate block px-1"></span>
+                <span id="previewSuppSize" class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block mt-1"></span>
+              </div>
+              <button onclick="clearFile(event, 'supp')" class="mt-2 text-[11px] text-red-600 font-bold hover:underline" data-i18n="btnRemove">✕ Remove</button>
+            </div>
+            <div id="promptSuppContainer" class="flex flex-col items-center">
+              <span class="text-3xl mb-2">📑</span>
+              <span class="font-bold text-xs sm:text-sm text-slate-800" data-i18n="dropSuppTitle">Supporting Credential</span>
+              <span class="text-[11px] text-slate-500 mt-1" data-i18n="dropSuppSubtitle">Caste / Domicile / Bank Passbook</span>
+              <span class="text-[10px] text-slate-500 font-bold mt-1 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200" data-i18n="dropOptionalBadge">Optional</span>
+              <span class="text-[11px] text-blue-700 font-semibold mt-2 underline" data-i18n="dropPromptClick">Click or Drag & Drop</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Big Audit Action Button -->
+        <div class="text-center">
+          <button id="runAuditBtn" onclick="runDocumentAudit()" class="px-8 py-3 bg-[#1D0A69] text-white font-bold text-base rounded-xl hover:bg-[#2A1187] transition shadow-lg flex items-center justify-center space-x-2 mx-auto">
+            <span>🛡️</span>
+            <span id="btnRunAuditText" data-i18n="btnRunAuditText">Run Pre-Submission Audit</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Post-Audit Results Panel -->
+      <div id="auditResultsSection" class="hidden">
+        
+        <!-- Pre-Processing & Quality Verification Strip -->
+        <div class="bg-slate-100 border border-slate-200 rounded-xl p-4 mb-6">
+          <div class="text-xs font-bold uppercase text-slate-500 mb-2" data-i18n="telemetryStripTitle">Zero-Retention Local Pre-Processing & Privacy Telemetry</div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+            <div class="bg-white p-2.5 rounded border border-slate-200">
+              <span class="text-slate-500 block" data-i18n="lblIdZoneMask">ID Zone Privacy Mask:</span>
+              <span id="badgeMaskStatus" class="font-bold text-emerald-700" data-i18n="badgeMaskStatus">✓ Masked Before Upload</span>
+            </div>
+            <div class="bg-white p-2.5 rounded border border-slate-200">
+              <span class="text-slate-500 block" data-i18n="lblIdBlurQuality">Identity Blur Quality:</span>
+              <span id="badgeIdBlur" class="font-bold text-slate-800">-</span>
+            </div>
+            <div class="bg-white p-2.5 rounded border border-slate-200">
+              <span class="text-slate-500 block" data-i18n="lblDeskewAngle">Scan Deskew Angle:</span>
+              <span id="badgeDeskew" class="font-bold text-slate-800">-</span>
+            </div>
+            <div class="bg-white p-2.5 rounded border border-slate-200">
+              <span class="text-slate-500 block" data-i18n="lblGovPortalSize">Government Portal Size:</span>
+              <span id="badgeSizeStatus" class="font-bold text-emerald-700">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Readiness Score Card & Rejection Cards -->
+        <div id="scoreBannerCard" class="rounded-xl p-6 mb-6 shadow-md border">
+          <!-- Filled dynamically: Red Rejection vs Green 100% Ready -->
+        </div>
+
+        <!-- Vernacular Speech Player Box -->
+        <div id="vernacularAudioBox" class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div class="flex items-center space-x-3">
+            <span class="text-2xl">🔊</span>
+            <div>
+              <div class="font-bold text-amber-900 text-sm" id="audioAdvisoryTitle" data-i18n="audioAdvisoryTitle">Spoken Vernacular Advisory</div>
+              <div class="text-xs text-amber-800 font-medium" id="audioAdvisoryText">Loading speech advisory...</div>
+            </div>
+          </div>
+          <audio id="html5AudioPlayer" controls class="h-10 max-w-xs"></audio>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- STEP 3: MULTI-TURN "SATHI" VERNACULAR ASSISTANT -->
+    <section id="stepSection3" class="step-section hidden">
+      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6 flex flex-col h-[650px]">
+        
+        <!-- Sathi Header -->
+        <div class="flex items-center justify-between pb-4 border-b border-slate-200">
+          <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-full bg-indigo-900 text-white flex items-center justify-center font-bold text-lg">साथी</div>
+            <div>
+              <h2 class="font-bold text-slate-800 text-base" data-i18n="sathiTitle">Sathi • Vernacular Citizens Assistant</h2>
+              <p class="text-xs text-slate-500" data-i18n="sathiSubtitle">Grounded in UP Welfare Rules & Your Verified Family Record</p>
+            </div>
+          </div>
+          <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2 py-1 rounded" data-i18n="sathiBadge22">22 Languages Active</span>
+        </div>
+
+        <!-- Chat History Stream -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-4 pr-1">
+          <!-- Initial welcome greeting from Sathi -->
+          <div class="flex items-start space-x-2.5">
+            <div class="w-8 h-8 rounded-full bg-indigo-900 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">साथी</div>
+            <div class="bg-slate-100 border border-slate-200 rounded-2xl rounded-tl-none p-3.5 text-xs sm:text-sm text-slate-800 max-w-lg shadow-sm">
+              <p id="sathiWelcomeText" data-i18n="sathiWelcomeText">
+                Namaste! I am Sathi, your digital citizens services assistant. Ask me anything about your documents, UP scholarship rules, or income certificate renewal.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Localized Quick Chips -->
+        <div id="quickChipsContainer" class="py-2 flex flex-wrap gap-2 border-t border-slate-100 text-xs">
+          <button onclick="sendQuickChip('How do I fix the name discrepancy on my Income Certificate?')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full border border-slate-300" data-i18n="chipFixName">
+            Fix Name Discrepancy?
+          </button>
+          <button onclick="sendQuickChip('What is the annual income cap for UP Post-Matric OBC scholarship?')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full border border-slate-300" data-i18n="chipIncomeCap">
+            Income Cap Thresholds?
+          </button>
+          <button onclick="sendQuickChip('How many days is an income certificate valid in Uttar Pradesh?')" class="px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full border border-slate-300" data-i18n="chipValidityRule">
+            3-Year Validity Rule?
+          </button>
+        </div>
+
+        <!-- Input Bar with Web Speech Mic & Audio Upload -->
+        <div class="pt-3 border-t border-slate-200 flex items-center space-x-2">
+          <!-- Mic Button -->
+          <button id="micBtn" onclick="toggleSpeechRecognition()" class="p-2.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg border border-slate-300 transition" title="Speak in your language">
+            <span class="text-base">🎙️</span>
+          </button>
+
+          <!-- Audio Upload File Input -->
+          <label class="p-2.5 bg-slate-100 text-slate-700 hover:bg-slate-200 rounded-lg border border-slate-300 cursor-pointer transition" title="Upload voice note">
+            <input type="file" id="audioClipInput" accept="audio/*" class="hidden" onchange="uploadVoiceClip(event)">
+            <span class="text-base">📎</span>
+          </label>
+
+          <input type="text" id="chatInput" placeholder="Type or speak your question in Hindi, Bhojpuri, Urdu, or English..." class="flex-1 px-4 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#1D0A69]">
+          <button id="sendChatBtn" onclick="sendChatMessage()" class="px-5 py-2.5 bg-[#1D0A69] text-white font-bold text-sm rounded-lg hover:bg-[#2A1187] transition shadow" data-i18n="sendChatBtn">
+            Send
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: REVIEW, AUTO-FILL & FILE -->
+    <section id="stepSection4" class="step-section hidden">
+      
+      <!-- Lock State Banner if Step 2 is not green -->
+      <div id="step4LockedBanner" class="bg-amber-50 border border-amber-300 rounded-xl p-6 text-center shadow-sm mb-6">
+        <span class="text-4xl block mb-2">🔒</span>
+        <h3 class="font-bold text-base text-amber-900 mb-1" data-i18n="step4LockedTitle">Application Filing Locked</h3>
+        <p class="text-xs sm:text-sm text-amber-800 max-w-md mx-auto mb-4" data-i18n="step4LockedDesc">
+          Government of Uttar Pradesh regulations require a 100% Zero-Rejection Pass before an application can be filed on the e-District portal.
+        </p>
+        <button onclick="switchStep(2)" class="px-5 py-2 bg-amber-700 text-white font-bold text-xs rounded-lg hover:bg-amber-800" data-i18n="btnResolveRejections">
+          Go to Step 2 to Resolve Rejections
+        </button>
+      </div>
+
+      <!-- Unlocked Review & File Card -->
+      <div id="step4UnlockedArea" class="hidden">
+        
+        <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
+          <h3 class="font-bold text-lg text-[#1D0A69] mb-1" data-i18n="step4UnlockedHeading">Pre-Filled UP Welfare Scheme Application</h3>
+          <p class="text-xs text-slate-600 mb-6" data-i18n="step4UnlockedSub">
+            All details below have been verified from your genuine government credentials. Review and confirm to file directly on the UP e-District Mission Mode Project.
+          </p>
+
+          <!-- Pre-Filled Form Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm mb-6">
+            <div class="bg-slate-50 p-3 rounded border border-slate-200">
+              <span class="text-slate-500 block text-xs" data-i18n="formLblName">Full Legal Name:</span>
+              <span id="formFullName" class="font-bold text-slate-900 text-sm">Citizen Applicant</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded border border-slate-200">
+              <span class="text-slate-500 block text-xs" data-i18n="formLblScheme">Target Welfare Scheme:</span>
+              <span id="formSchemeName" class="font-bold text-slate-900 text-sm">UP Post-Matric Scholarship (OBC)</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded border border-slate-200">
+              <span class="text-slate-500 block text-xs" data-i18n="formLblIncome">Assessed Annual Income:</span>
+              <span id="formIncome" class="font-bold text-emerald-700 text-sm">Rs. 1,85,000 / year</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded border border-slate-200">
+              <span class="text-slate-500 block text-xs" data-i18n="formLblCategory">Caste & Domicile:</span>
+              <span id="formCategory" class="font-bold text-slate-900 text-sm">OBC • Uttar Pradesh</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded border border-slate-200">
+              <span class="text-slate-500 block text-xs" data-i18n="formLblFamilyId">UP Family ID:</span>
+              <span id="formFamilyId" class="font-mono font-bold text-slate-900 text-sm">-</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded border border-slate-200">
+              <span class="text-slate-500 block text-xs" data-i18n="formLblCsc">Authorized CSC Center:</span>
+              <span id="formCsc" class="font-bold text-slate-900 text-sm">Jan Seva Kendra, Tehsil Sadar Lucknow</span>
+            </div>
+          </div>
+
+          <!-- Big File on e-District CTA -->
+          <div class="text-center py-2 border-t border-slate-100">
+            <button id="fileAppBtn" onclick="fileApplicationOnEdistrict()" class="px-8 py-3.5 bg-emerald-700 text-white font-bold text-base rounded-xl hover:bg-emerald-800 transition shadow-lg flex items-center justify-center space-x-2 mx-auto">
+              <span>🏛️</span>
+              <span id="btnFileAppText" data-i18n="btnFileAppText">Confirm & File on UP e-District (Simulated)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Post-Filing Acknowledgement Receipt Card -->
+        <div id="receiptResultCard" class="hidden bg-emerald-50 border-2 border-emerald-500 rounded-xl p-6 shadow-md mb-6">
+          <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+            <div>
+              <span class="bg-emerald-700 text-white font-bold text-xs px-2.5 py-1 rounded" data-i18n="receiptSubmittedBadge">SUBMITTED & VERIFIED</span>
+              <h3 class="text-xl font-black text-emerald-950 mt-2" data-i18n="receiptHeading">Official e-District Acknowledgement Receipt</h3>
+              <p class="text-xs text-emerald-900 mt-1"><span data-i18n="receiptTrackingPrefix">Tracking Number:</span> <code id="receiptTrackingNo" class="font-bold text-sm bg-white px-2 py-0.5 rounded border border-emerald-300">UP-2026-EDIST-7819024</code></p>
+              <p id="receiptSpokenConfirm" class="text-xs text-emerald-800 mt-2 font-medium"></p>
+            </div>
+
+            <!-- Download Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3">
+              <a id="btnDownloadAppPdf" href="/api/pdf/application" target="_blank" class="px-4 py-2.5 bg-white border border-emerald-600 text-emerald-800 font-bold text-xs rounded-lg hover:bg-emerald-100 shadow-sm flex items-center space-x-1.5">
+                <span>📥</span>
+                <span data-i18n="btnDownloadAppPdfText">Pre-Filled Application PDF</span>
+              </a>
+              <a id="btnDownloadReceiptPdf" href="/api/pdf/receipt" target="_blank" class="px-4 py-2.5 bg-emerald-700 text-white font-bold text-xs rounded-lg hover:bg-emerald-800 shadow-sm flex items-center space-x-1.5">
+                <span>📥</span>
+                <span data-i18n="btnDownloadReceiptPdfText">Official Receipt PDF</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- 5. Technical Audit Trace Slide-over Drawer for Judges -->
+  <aside id="techDrawer" class="slide-over-drawer closed fixed inset-y-0 right-0 max-w-xl w-full bg-slate-900 text-slate-100 shadow-2xl z-50 flex flex-col border-l border-slate-700">
+    <div class="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center space-x-2">
+        <span class="text-amber-400">⚡</span>
+        <h3 class="font-bold text-sm sm:text-base text-white" data-i18n="drawerTitle">Technical Audit Trace & Telemetry</h3>
+      </div>
+      <button onclick="toggleDrawer(false)" class="text-slate-400 hover:text-white font-bold text-lg p-1">✕</button>
+    </div>
+
+    <!-- Drawer Body -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs font-mono">
+      
+      <!-- Neuro-symbolic Architecture Box -->
+      <div class="bg-slate-800 p-3 rounded border border-slate-700">
+        <div class="text-amber-400 font-bold text-[11px] uppercase mb-1">Architecture Philosophy</div>
+        <p class="text-slate-300 font-sans text-xs">
+          <b>Strict Neuro-Symbolic Separation:</b> Gemini 2.5 Flash is strictly restricted to unstructured OCR extraction and dialect translation. 100% of eligibility caps, age math, and discrepancy logic execute in deterministic Python.
+        </p>
+      </div>
+
+      <!-- JSON Telemetry Viewers -->
+      <div>
+        <div class="text-slate-400 uppercase text-[10px] font-bold mb-1">Extracted Identity OCR Schema (Masked)</div>
+        <pre id="telemetryIdJson" class="bg-slate-950 p-2.5 rounded border border-slate-800 overflow-x-auto text-[11px] text-emerald-400">{ "status": "Awaiting audit" }</pre>
+      </div>
+
+      <div>
+        <div class="text-slate-400 uppercase text-[10px] font-bold mb-1">Extracted Income OCR Schema (Deskewed)</div>
+        <pre id="telemetryIncomeJson" class="bg-slate-950 p-2.5 rounded border border-slate-800 overflow-x-auto text-[11px] text-emerald-400">{ "status": "Awaiting audit" }</pre>
+      </div>
+
+      <div>
+        <div class="text-slate-400 uppercase text-[10px] font-bold mb-1">Extracted Handwritten Slip Schema</div>
+        <pre id="telemetryHwJson" class="bg-slate-950 p-2.5 rounded border border-slate-800 overflow-x-auto text-[11px] text-emerald-400">{ "status": "No handwritten slip uploaded" }</pre>
+      </div>
+
+      <div>
+        <div class="text-slate-400 uppercase text-[10px] font-bold mb-1">Extracted Supporting Credential Schema</div>
+        <pre id="telemetrySuppJson" class="bg-slate-950 p-2.5 rounded border border-slate-800 overflow-x-auto text-[11px] text-emerald-400">{ "status": "No supporting document uploaded" }</pre>
+      </div>
+
+      <div>
+        <div class="text-slate-400 uppercase text-[10px] font-bold mb-1">Deterministic Rule Engine Discrepancy Checks</div>
+        <pre id="telemetryChecksJson" class="bg-slate-950 p-2.5 rounded border border-slate-800 overflow-x-auto text-[11px] text-amber-300">{ "checks": [] }</pre>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 6. Official Footer -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 border-t border-slate-800 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
+      <div>
+        <div class="font-bold text-slate-200" data-i18n="footerTitle">Zero-Rejection Co-Pilot • Government of Uttar Pradesh</div>
+        <div data-i18n="footerSub">Simulated e-District Mission Mode Project & Ek Parivar, Ek Pehchan Initiative</div>
+      </div>
+      <div class="text-slate-500">
+        Powered by Google GenAI (Gemini 2.5 Flash) + BHASHINI ULCA + ReportLab
+      </div>
+    </div>
+  </footer>
+
+  <!-- Frontend JavaScript -->
+  <script src="/app.js?v=2"></script>
+</body>
+</html>
