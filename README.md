@@ -85,17 +85,27 @@ Government welfare portals across Uttar Pradesh (e-District UP, SSPY, UP Scholar
 
 ## 🚀 Quick Start Guide
 
-### 1. Run Pytest Verification
+### 1. Install Dependencies & Configure Environment
 ```bash
-pytest tests/test_rule_engine.py -v
+pip install -r requirements.txt
 ```
-All 7 unit & integration tests run in under 5 seconds with zero external network dependencies.
+Optionally copy `.env.example` to `.env` and add your `GEMINI_API_KEY` (and optional BHASHINI credentials) for live OCR and translation fallbacks.
 
-### 2. Launch the Streamlit Portal
+### 2. Run Pytest Verification
 ```bash
-streamlit run app.py
+pytest -v
 ```
-Open **[http://localhost:8501](http://localhost:8501)** in your browser.
+All 15 unit & integration tests (`tests/test_rule_engine.py` and `tests/test_preprocessor.py`) run in under 5 seconds with zero external network dependencies.
+
+### 3. Launch the FastAPI Portal
+```bash
+python server.py
+```
+Or run Uvicorn directly:
+```bash
+uvicorn server:app --reload --port 8000
+```
+Open **[http://localhost:8000](http://localhost:8000)** in your browser.
 
 ---
 
