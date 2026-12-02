@@ -13,6 +13,7 @@ venv/
 env/
 
 # Deployment & IDE artifacts
+.vercel
 .vercel/
 .vscode/
 .DS_Store

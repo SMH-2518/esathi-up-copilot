@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "buildCommand": "",
+  "outputDirectory": "frontend",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://esathi-up-copilot.onrender.com/api/$1"
+    },
+    {
+      "source": "/health",
+      "destination": "https://esathi-up-copilot.onrender.com/health"
+    }
+  ]
+}
