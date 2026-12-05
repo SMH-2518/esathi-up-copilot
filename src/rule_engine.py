@@ -89,6 +89,7 @@ def audit_citizen_application(
     residence_area: str = "Rural",
     as_of_date: Optional[date] = None,
     schemes_config_path: Optional[str] = None,
+    target_scheme_id: Optional[str] = None,
 ) -> AuditResult:
     """
     Execute 100% deterministic cross-document validation and welfare scheme matching.
@@ -340,12 +341,16 @@ def audit_citizen_application(
                 f"Caste category '{user_category}' not eligible (requires {', '.join(allowed_cats)})"
             )
             
-        # 2. Gender check (e.g. MKSY reserved for female child)
-        target_gender = s.get("target_gender")
+        # 2. Gender check (e.g. MKSY reserved for female child; fail closed if missing)
+        target_gender = s.get("required_gender") or s.get("target_gender")
         details["applicant_gender"] = gender
         if target_gender:
             details["target_gender"] = target_gender
-            if gender and gender.lower() != target_gender.lower():
+            if not gender:
+                failed_criteria.append(
+                    f"Applicant gender is missing and required (scheme is exclusively for {target_gender} citizens)"
+                )
+            elif gender.lower() != target_gender.lower():
                 failed_criteria.append(
                     f"Scheme is exclusively for {target_gender} citizens (applicant is {gender})"
                 )
@@ -401,8 +406,40 @@ def audit_citizen_application(
     # =========================================================================
     failed_doc_checks = [c for c in doc_checks if not c.passed and c.severity == "CRITICAL"]
     ready_schemes = [s for s in scheme_matches if s.currently_ready]
-    
-    if failed_doc_checks:
+
+    if target_scheme_id:
+        target_eval = next((s for s in scheme_matches if s.scheme_id == target_scheme_id), None)
+        if failed_doc_checks:
+            overall_status = "REJECTION_RISK_DETECTED"
+            score = max(10, 100 - (len(failed_doc_checks) * 35))
+            reasons = "; ".join([c.label for c in failed_doc_checks])
+            summary_message_en = (
+                f"Pre-submission rejection risk caught: {len(failed_doc_checks)} fatal document discrepancy detected ({reasons}). "
+                "Please resolve the flagged issues before submitting to the government portal."
+            )
+        elif target_eval is None:
+            overall_status = "REJECTION_RISK_DETECTED"
+            score = 50
+            summary_message_en = (
+                f"Target scheme '{target_scheme_id}' is not present in verified rules/up_schemes.json. "
+                "Cannot confirm eligibility."
+            )
+        elif target_eval.currently_ready:
+            overall_status = "APPLICATION_READY"
+            score = 100
+            summary_message_en = (
+                f"100% rejection-proof! All document cross-checks passed and citizen qualifies for "
+                f"{target_eval.scheme_name}."
+            )
+        else:
+            overall_status = "REJECTION_RISK_DETECTED"
+            score = 65
+            fail_reasons = "; ".join(target_eval.failed_rules) if target_eval.failed_rules else "Eligibility criteria not met"
+            summary_message_en = (
+                f"Documents are valid, but citizen does not meet eligibility criteria for "
+                f"{target_eval.scheme_name}: {fail_reasons}."
+            )
+    elif failed_doc_checks:
         overall_status = "REJECTION_RISK_DETECTED"
         score = max(10, 100 - (len(failed_doc_checks) * 35))
         reasons = "; ".join([c.label for c in failed_doc_checks])

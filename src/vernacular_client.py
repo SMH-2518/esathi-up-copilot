@@ -1,0 +1,528 @@
+"""Pure Gemini + Groq Failover + Edge-TTS Vernacular Client & Grounded Multi-Turn Sathi Assistant."""
+
+from __future__ import annotations
+
+import asyncio
+import concurrent.futures
+import io
+import json
+import os
+from pathlib import Path
+import time
+from typing import Any, Dict, List, Optional, Tuple
+
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+import requests
+
+from src.languages import DEFAULT_LANGUAGE_CODE, LANGUAGES_REGISTRY, is_rtl_language
+
+load_dotenv()
+
+PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite")
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
+
+EDGE_TTS_VOICES: Dict[str, str] = {
+    "hi": "hi-IN-SwaraNeural",
+    "bho": "hi-IN-SwaraNeural",
+    "awa": "hi-IN-SwaraNeural",
+    "ur": "ur-PK-UzmaNeural",
+    "en": "en-IN-NeerjaNeural",
+}
+
+
+def _field(obj: Any, key: str, default: Any = None) -> Any:
+    """Read a field cleanly from either a dict or a Pydantic/object instance."""
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        return obj.get(key, default)
+    return getattr(obj, key, default)
+
+
+def _is_failover_err(exc: Exception) -> bool:
+    s = str(exc).upper()
+    return any(
+        tok in s
+        for tok in (
+            "FAILED_PRECONDITION",
+            "429",
+            "RESOURCE_EXHAUSTED",
+            "503",
+            "UNAVAILABLE",
+            "404",
+            "NOT_FOUND",
+        )
+    )
+
+
+def _lang_style_instruction(target_lang: str) -> str:
+    if target_lang == "bho":
+        return "colloquial Bhojpuri written naturally in Devanagari script (e.g., रउआ, बा, कइल गइल)"
+    if target_lang == "awa":
+        return "colloquial Awadhi written naturally in Devanagari script (e.g., अहइ, बाटै, कीन गवा)"
+    if target_lang == "ur":
+        return "polite Urdu written in Nastaliq/Arabic script"
+    if target_lang == "hi":
+        return "clear, empathetic Hindi in Devanagari script"
+    info = LANGUAGES_REGISTRY.get(target_lang)
+    return info.name_en if info else target_lang
+
+
+class VernacularClient:
+    """Translation (Gemini -> Groq failover), TTS (Edge-TTS), and Grounded Multi-Turn Sathi."""
+
+    def __init__(
+        self,
+        user_id: Optional[str] = None,
+        api_key: Optional[str] = None,
+        pipeline_id: Optional[str] = None,
+        gemini_api_key: Optional[str] = None,
+        groq_api_key: Optional[str] = None,
+        proxy_url: Optional[str] = None,
+    ):
+        # Accept user_id/api_key/pipeline_id as no-ops for backwards signature compatibility
+        _ = (user_id, api_key, pipeline_id)
+        self.gemini_api_key = (
+            gemini_api_key.strip()
+            if gemini_api_key is not None
+            else os.getenv("GEMINI_API_KEY", "").strip()
+        )
+        self.groq_api_key = (
+            groq_api_key.strip()
+            if groq_api_key is not None
+            else os.getenv("GROQ_API_KEY", "").strip()
+        )
+        self.proxy_url = (
+            proxy_url.strip()
+            if proxy_url is not None
+            else (
+                os.getenv("GEMINI_PROXY_URL", "").strip()
+                or os.getenv("HTTPS_PROXY", "").strip()
+            )
+        )
+
+        self._translation_cache: Dict[str, str] = {}
+        self._gemini_client = None
+        if self.gemini_api_key:
+            try:
+                http_opts: Dict[str, Any] = {"api_version": "v1beta"}
+                if self.proxy_url:
+                    http_opts["client_args"] = {"proxy": self.proxy_url}
+                self._gemini_client = genai.Client(
+                    api_key=self.gemini_api_key,
+                    http_options=http_opts,
+                )
+            except Exception:
+                self._gemini_client = None
+
+    def _call_llm_text(self, prompt: str, json_mode: bool = False) -> Tuple[Optional[str], str]:
+        """Execute text generation via Gemini with Groq Llama-4 Scout failover."""
+        last_exc: Optional[Exception] = None
+
+        if self._gemini_client is not None:
+            config = (
+                types.GenerateContentConfig(response_mime_type="application/json", temperature=0.1)
+                if json_mode
+                else types.GenerateContentConfig(temperature=0.2)
+            )
+            for m in FALLBACK_GEMINI_MODELS:
+                try:
+                    resp = self._gemini_client.models.generate_content(
+                        model=m,
+                        contents=prompt,
+                        config=config,
+                    )
+                    if resp and resp.text and resp.text.strip():
+                        return resp.text.strip(), f"Gemini ({m})"
+                except Exception as exc:
+                    last_exc = exc
+                    if _is_failover_err(exc):
+                        continue
+                    break
+
+        should_try_groq = bool(self.groq_api_key) and (
+            self._gemini_client is None or (last_exc is not None and _is_failover_err(last_exc))
+        )
+        if should_try_groq:
+            try:
+                payload: Dict[str, Any] = {
+                    "model": GROQ_MODEL,
+                    "temperature": 0.1 if json_mode else 0.2,
+                    "messages": [{"role": "user", "content": prompt}],
+                }
+                if json_mode:
+                    payload["response_format"] = {"type": "json_object"}
+                resp = requests.post(
+                    GROQ_CHAT_URL,
+                    json=payload,
+                    headers={
+                        "Authorization": f"Bearer {self.groq_api_key}",
+                        "Content-Type": "application/json",
+                    },
+                    timeout=25.0,
+                )
+                resp.raise_for_status()
+                text = resp.json()["choices"][0]["message"]["content"].strip()
+                if text:
+                    return text, "Groq Llama-4 Scout (Failover)"
+            except Exception:
+                pass
+
+        return None, "Unavailable"
+
+    def translate_text(self, text: str, target_lang: str) -> Tuple[str, str]:
+        """Translate English advisory into target language via Gemini (Groq failover)."""
+        if not text:
+            return "", "Native"
+        if target_lang == "en":
+            return text, "Native"
+
+        cache_key = f"{target_lang}::{text}"
+        if cache_key in self._translation_cache:
+            return self._translation_cache[cache_key], "Cached"
+
+        style_desc = _lang_style_instruction(target_lang)
+        prompt = (
+            f"Translate the following official Uttar Pradesh citizen rejection advisory and action instructions "
+            f"accurately, clearly, and empathetically into {style_desc} ({target_lang}). "
+            f"CRITICAL: Keep all applicant names, date numbers, rupee amounts, percentages, and official portal names "
+            f"(e.g., 'UP e-District', 'edistrict.up.gov.in', 'Jan Seva Kendra') intact. "
+            f"Output ONLY the translated text without commentary or quotation marks:\n\n{text}"
+        )
+
+        translated, provider = self._call_llm_text(prompt, json_mode=False)
+        if translated:
+            self._translation_cache[cache_key] = translated
+            return translated, provider
+
+        return text, "Native"
+
+    def translate_checks_batch(
+        self, checks: List[Dict[str, Any]], target_lang: str
+    ) -> Tuple[List[Dict[str, Any]], str]:
+        """Translate all failing RuleChecks in a SINGLE structured JSON LLM call."""
+        if not checks:
+            return [], "Native"
+
+        out_checks = [dict(c) for c in checks]
+        if target_lang == "en":
+            for c in out_checks:
+                c["message_localized"] = c.get("message_en")
+                c["fix_localized"] = c.get("fix_en")
+                c["label_localized"] = c.get("label")
+            return out_checks, "Native"
+
+        failing_indices = [i for i, c in enumerate(out_checks) if not c.get("passed")]
+        for c in out_checks:
+            if c.get("passed"):
+                c["message_localized"] = c.get("message_en")
+                c["fix_localized"] = c.get("fix_en")
+                c["label_localized"] = c.get("label")
+
+        if not failing_indices:
+            return out_checks, "Native"
+
+        # Check cache first; gather uncached items
+        uncached: List[Dict[str, Any]] = []
+        for idx in failing_indices:
+            c = out_checks[idx]
+            m_en = c.get("message_en", "")
+            f_en = c.get("fix_en", "")
+            l_en = c.get("label", "")
+            mk = f"{target_lang}::{m_en}"
+            fk = f"{target_lang}::{f_en}"
+            lk = f"{target_lang}::{l_en}"
+            if mk in self._translation_cache and fk in self._translation_cache and lk in self._translation_cache:
+                c["message_localized"] = self._translation_cache[mk]
+                c["fix_localized"] = self._translation_cache[fk]
+                c["label_localized"] = self._translation_cache[lk]
+            else:
+                uncached.append({"index": idx, "label": l_en, "message": m_en, "fix": f_en})
+
+        if not uncached:
+            return out_checks, "Cached"
+
+        style_desc = _lang_style_instruction(target_lang)
+        prompt = (
+            f"Translate every item in the following JSON array into {style_desc} ({target_lang}). "
+            f"Keep all citizen names, percentages, dates, rupee numbers, and portal URLs intact. "
+            f"Return ONLY a JSON object of the form {{\"items\": [{{\"index\": <int>, \"label\": <str>, \"message\": <str>, \"fix\": <str>}}]}}:\n\n"
+            f"{json.dumps(uncached, ensure_ascii=False)}"
+        )
+
+        raw_json, provider = self._call_llm_text(prompt, json_mode=True)
+        parsed_map: Dict[int, Dict[str, str]] = {}
+        if raw_json:
+            try:
+                loaded = json.loads(raw_json)
+                items = loaded.get("items", loaded) if isinstance(loaded, dict) else loaded
+                if isinstance(items, list):
+                    for item in items:
+                        if isinstance(item, dict) and "index" in item:
+                            parsed_map[int(item["index"])] = item
+            except Exception:
+                parsed_map = {}
+
+        for entry in uncached:
+            idx = entry["index"]
+            c = out_checks[idx]
+            tr = parsed_map.get(idx)
+            if tr:
+                m_loc = str(tr.get("message") or c.get("message_en", ""))
+                f_loc = str(tr.get("fix") or c.get("fix_en", ""))
+                l_loc = str(tr.get("label") or c.get("label", ""))
+                self._translation_cache[f"{target_lang}::{c.get('message_en', '')}"] = m_loc
+                self._translation_cache[f"{target_lang}::{c.get('fix_en', '')}"] = f_loc
+                self._translation_cache[f"{target_lang}::{c.get('label', '')}"] = l_loc
+                c["message_localized"] = m_loc
+                c["fix_localized"] = f_loc
+                c["label_localized"] = l_loc
+            else:
+                c["message_localized"] = c.get("message_en")
+                c["fix_localized"] = c.get("fix_en")
+                c["label_localized"] = c.get("label")
+
+        return out_checks, provider if parsed_map else "Native"
+
+    def synthesize_speech(self, text: str, target_lang: str) -> Tuple[Optional[bytes], str, Optional[str]]:
+        """Synthesize speech audio directly via Microsoft Edge Neural TTS."""
+        if not text:
+            return None, "Unavailable", None
+
+        voice = EDGE_TTS_VOICES.get(target_lang)
+        if not voice:
+            lang_info = LANGUAGES_REGISTRY.get(target_lang)
+            voice = lang_info.edge_tts_voice if lang_info else None
+
+        if not voice:
+            return None, "Unavailable", None
+
+        try:
+            import edge_tts
+
+            async def _edge_synth() -> bytes:
+                communicate = edge_tts.Communicate(text, voice)
+                out = io.BytesIO()
+                async for chunk in communicate.stream():
+                    if chunk.get("type") == "audio":
+                        out.write(chunk.get("data", b""))
+                return out.getvalue()
+
+            try:
+                running_loop = asyncio.get_running_loop()
+            except RuntimeError:
+                running_loop = None
+
+            for attempt in range(2):
+                try:
+                    if running_loop and running_loop.is_running():
+                        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                            audio_bytes = pool.submit(
+                                lambda: asyncio.run(asyncio.wait_for(_edge_synth(), timeout=25.0))
+                            ).result()
+                    else:
+                        audio_bytes = asyncio.run(asyncio.wait_for(_edge_synth(), timeout=25.0))
+
+                    if audio_bytes and len(audio_bytes) > 100:
+                        return audio_bytes, f"Edge-TTS ({voice})", "audio/mpeg"
+                except Exception:
+                    if attempt == 0:
+                        time.sleep(0.8)
+                        continue
+        except Exception:
+            pass
+
+        return None, "Unavailable", None
+
+    def process_vernacular_advisory(
+        self,
+        text_en: str,
+        target_lang: str = DEFAULT_LANGUAGE_CODE,
+    ) -> Dict[str, Any]:
+        """End-to-end Translation + Edge-TTS advisory generation."""
+        translated_text, mt_provider = self.translate_text(text_en, target_lang)
+        audio_bytes, tts_provider, audio_mime_type = self.synthesize_speech(translated_text, target_lang)
+
+        return {
+            "translated_text": translated_text,
+            "audio_bytes": audio_bytes,
+            "mt_provider": mt_provider,
+            "tts_provider": tts_provider,
+            "audio_mime": audio_mime_type,
+            "mime_type": audio_mime_type,
+            "audio_mime_type": audio_mime_type,
+            "target_lang": target_lang,
+            "is_rtl": is_rtl_language(target_lang),
+        }
+
+    def explain_fine_print_conversational(
+        self,
+        citizen_query: str,
+        audit_result: Any = None,
+        household_data: Optional[Dict[str, Any]] = None,
+        conversation_history: Optional[List[Dict[str, str]]] = None,
+        schemes_config_path: Optional[str] = None,
+        target_lang: str = DEFAULT_LANGUAGE_CODE,
+    ) -> Dict[str, Any]:
+        """Grounded multi-turn Sathi explainer accepting both dict and Pydantic AuditResult."""
+        lang_style = _lang_style_instruction(target_lang)
+
+        if schemes_config_path is None:
+            base_dir = Path(__file__).resolve().parent.parent
+            schemes_config_path = str(base_dir / "rules" / "up_schemes.json")
+
+        schemes_text = ""
+        try:
+            with open(schemes_config_path, "r", encoding="utf-8") as f:
+                schemes_raw = json.load(f)
+                schemes_text = json.dumps(schemes_raw.get("schemes", []), indent=2, ensure_ascii=False)
+        except Exception:
+            schemes_text = "[]"
+
+        # 1. Grounded AuditResult extraction supporting BOTH dict and Pydantic objects
+        audit_context = "No audit executed yet."
+        doc_checks = _field(audit_result, "document_checks", []) or []
+        scheme_matches = _field(audit_result, "scheme_matches", []) or []
+        overall_status = _field(audit_result, "overall_status", None)
+        readiness_score = _field(audit_result, "readiness_score", None)
+
+        if audit_result is not None:
+            audit_checks_summary = [
+                (
+                    f"- Rule: {_field(c, 'rule_id')} | Passed: {_field(c, 'passed')} | "
+                    f"Expected: {_field(c, 'expected')} | Actual: {_field(c, 'actual')} | "
+                    f"Message: {_field(c, 'message_en')} | Fix: {_field(c, 'fix_en')}"
+                )
+                for c in doc_checks
+            ]
+            schemes_summary = [
+                (
+                    f"- Scheme: {_field(s, 'scheme_name')} | Ready: {_field(s, 'currently_ready')} | "
+                    f"Eligible if fixed: {_field(s, 'eligible_if_docs_fixed')} | "
+                    f"Issues: {_field(s, 'failed_rules', [])}"
+                )
+                for s in scheme_matches
+            ]
+            audit_context = (
+                f"Overall Status: {overall_status if overall_status is not None else 'N/A'}\n"
+                f"Readiness Score: {readiness_score if readiness_score is not None else 'N/A'}/100\n"
+                f"Document Checks:\n" + ("\n".join(audit_checks_summary) if audit_checks_summary else "None") + "\n"
+                f"Scheme Evaluations:\n" + ("\n".join(schemes_summary) if schemes_summary else "None")
+            )
+
+        # 2. Household context (never inject hardcoded Ramesh Kumar / UP-FID-2026-881942 in Direct Mode)
+        if household_data:
+            members_desc = []
+            for m in household_data.get("members", []):
+                rel = m.get("relationship") or m.get("relation") or "Member"
+                age_val = m.get("age", "N/A")
+                members_desc.append(f"{m.get('name', 'Citizen')} ({rel}, {age_val}y)")
+            loc = ", ".join(
+                str(x)
+                for x in [
+                    household_data.get("village_or_ward"),
+                    household_data.get("tehsil"),
+                    household_data.get("district"),
+                    household_data.get("state"),
+                ]
+                if x
+            )
+            household_context = (
+                f"Family ID: {household_data.get('family_id', 'Direct Citizen Upload')}\n"
+                f"Location: {loc or household_data.get('address', 'Uttar Pradesh')}\n"
+                f"Category/Area: {household_data.get('caste_category', 'N/A')} / {household_data.get('residence_area', 'N/A')}\n"
+                f"Members: {', '.join(members_desc) if members_desc else 'N/A'}"
+            )
+        else:
+            household_context = "Direct Citizen Upload (No Family ID)"
+
+        # 3. Conversation history (last 6 turns)
+        history_block = "None"
+        if conversation_history:
+            recent = conversation_history[-6:]
+            history_lines = []
+            for turn in recent:
+                role = turn.get("role", "citizen")
+                content = turn.get("content", "").strip()
+                if content:
+                    history_lines.append(f"{role.upper()}: {content}")
+            if history_lines:
+                history_block = "\n".join(history_lines)
+
+        system_prompt = (
+            "You are 'Sathi' (साथी), the official civic services assistant for the Government of Uttar Pradesh.\n"
+            "Explain eligibility rules, rejection reasons, and Jan Seva Kendra remedies in clear, empathetic language.\n\n"
+            "STRICT FAIL-CLOSED GROUNDING RULES:\n"
+            "1. Cite ONLY income caps, age bounds, validity limits (1095 days / 3 years), and document discrepancies "
+            "explicitly present in the OFFICIAL UP SCHEME RULES JSON or CURRENT DETERMINISTIC AUDIT OUTCOME below.\n"
+            "2. NEVER invent numbers, caps, or criteria. If the citizen asks about a scheme NOT listed in the injected "
+            "OFFICIAL UP SCHEME RULES JSON, explicitly state that verified rules for that scheme are not yet loaded in "
+            "this portal and direct them to edistrict.up.gov.in instead of guessing.\n"
+            f"3. Answer strictly in {lang_style} ({target_lang}). Keep your response concise (2-4 sentences).\n\n"
+            f"OFFICIAL UP SCHEME RULES (rules/up_schemes.json):\n{schemes_text}\n\n"
+            f"ACTIVE CITIZEN CONTEXT:\n{household_context}\n\n"
+            f"CURRENT DETERMINISTIC AUDIT OUTCOME:\n{audit_context}\n\n"
+            f"RECENT CONVERSATION HISTORY:\n{history_block}\n"
+        )
+        full_prompt = f"{system_prompt}\nCitizen's Question: {citizen_query}\n\nYour Grounded Vernacular Reply:"
+
+        reply_text, chat_prov = self._call_llm_text(full_prompt, json_mode=False)
+        if reply_text:
+            audio_bytes, tts_prov, audio_mime = self.synthesize_speech(reply_text, target_lang)
+            return {
+                "reply_text": reply_text,
+                "audio_bytes": audio_bytes,
+                "audio_mime_type": audio_mime,
+                "provider": f"{chat_prov} + {tts_prov}",
+                "chat_provider": chat_prov,
+                "tts_provider": tts_prov,
+            }
+
+        # Context-grounded offline fallback using REAL dict/object checks
+        failed_msgs = [
+            _field(c, "message_en", "")
+            for c in doc_checks
+            if not _field(c, "passed", True)
+        ]
+
+        q_low = citizen_query.lower()
+        is_indic = target_lang in ("hi", "bho", "awa")
+        if "expire" in q_low or "वैधता" in citizen_query or "3 year" in q_low or "1095" in q_low:
+            offline_text = (
+                "उत्तर प्रदेश राजस्व विभाग के शासनादेश के अनुसार आय प्रमाण पत्र जारी होने की तिथि से ठीक 3 वर्ष (1095 दिन) तक ही मान्य होता है। कृपया edistrict.up.gov.in या जन सेवा केंद्र (CSC) से नवीनीकरण कराएं।"
+                if is_indic
+                else "Under UP Revenue Department rules, Income Certificates are valid for exactly 3 years (1095 days). Please renew via edistrict.up.gov.in or your nearest Jan Seva Kendra (CSC)."
+            )
+        elif "mismatch" in q_low or "name" in q_low or "नाम" in citizen_query:
+            offline_text = (
+                "पहचान पत्र और आय प्रमाण पत्र में नाम की वर्तनी अलग होने पर आवेदन स्वतः अस्वीकृत हो जाता है। कृपया edistrict.up.gov.in पर सही नाम के साथ सुधार कराएं।"
+                if is_indic
+                else "Name discrepancies between your Identity Card and Income Certificate trigger automatic rejection. Please update your Income Certificate spelling via edistrict.up.gov.in or a Jan Seva Kendra."
+            )
+        elif failed_msgs:
+            issue_summary = "; ".join(failed_msgs)
+            offline_text = (
+                f"आपके दस्तावेज़ ऑडिट (स्कोर {readiness_score}/100) में ये समस्याएँ मिली हैं: {issue_summary}। सुधार हेतु edistrict.up.gov.in या CSC केंद्र पर जाएँ।"
+                if is_indic
+                else f"Audit (score {readiness_score}/100) detected: {issue_summary}. Please resolve these via edistrict.up.gov.in or a Jan Seva Kendra."
+            )
+        else:
+            offline_text = (
+                "सत्यापित नियम केवल सूचीबद्ध उत्तर प्रदेश योजनाओं (छात्रवृत्ति, वृद्धावस्था पेंशन, कन्या सुमंगला) के लिए उपलब्ध हैं। अन्य योजनाओं की जानकारी हेतु edistrict.up.gov.in देखें।"
+                if is_indic
+                else "Verified rules are loaded only for the listed UP schemes (Post-Matric Scholarships, Old Age Pension, MKSY). For other schemes or live assistance, please visit edistrict.up.gov.in."
+            )
+
+        audio_bytes, tts_prov, audio_mime = self.synthesize_speech(offline_text, target_lang)
+        return {
+            "reply_text": offline_text,
+            "audio_bytes": audio_bytes,
+            "audio_mime_type": audio_mime,
+            "provider": f"Grounded Offline Fallback + {tts_prov}",
+            "chat_provider": "Grounded Offline Fallback",
+            "tts_provider": tts_prov,
+        }

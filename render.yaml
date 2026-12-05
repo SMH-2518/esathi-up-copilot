@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: esathi-up-copilot
+    runtime: docker
+    region: oregon
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false

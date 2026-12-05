@@ -1,19 +1,37 @@
-"""Neural Layer: Structured Multimodal Extraction & Audio Transcription using Google GenAI SDK (Gemini 2.5 Flash).
+"""Neural Layer: Hybrid Multimodal OCR & Audio Transcription.
 
 Strict Neuro-Symbolic Separation:
-- The neural layer is ONLY responsible for unstructured document OCR and audio transcription into validated Pydantic JSON / text.
-- It NEVER decides scheme eligibility, date math, or discrepancy thresholds.
+- Local Tesseract-OCR (eng+hin) runs 100% in RAM first to capture raw OCR text.
+- Primary structured extraction uses Gemini Vision (gemini-3.5-flash-lite, fallback gemini-2.5-flash-lite).
+- Failover 1: Groq Llama-4 Scout (meta-llama/llama-4-scout-17b-16e-instruct) when GROQ_API_KEY is set.
+- Failover 2: Deterministic regex extraction from local Tesseract OCR text (marks missing fields None so rule_engine fails closed).
 - Sensitive ID numbers (Aadhaar/UID) are intentionally absent from all schemas and prompts.
 """
 
+from __future__ import annotations
+
+import base64
+from datetime import datetime
+import json
 import os
-from typing import Any, Optional
+import re
+import time
+from typing import Any, Dict, Optional, Tuple, Type, TypeVar
+
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, PrivateAttr
+import requests
+
+from src.local_ocr import extract_raw_text_local, is_tesseract_available
 
 load_dotenv()
+
+PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite")
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
 
 
 class IdentityDocData(BaseModel):
@@ -45,6 +63,9 @@ class IdentityDocData(BaseModel):
         description="Confidence score between 0.0 and 1.0 regarding document legibility and extraction.",
     )
 
+    _ocr_provider: str = PrivateAttr(default="")
+    _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
+
 
 class IncomeCertData(BaseModel):
     """Structured extraction schema for Government Income Certificate."""
@@ -75,6 +96,9 @@ class IncomeCertData(BaseModel):
         description="Confidence score between 0.0 and 1.0 regarding document legibility and extraction.",
     )
 
+    _ocr_provider: str = PrivateAttr(default="")
+    _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
+
 
 class HandwrittenFormData(BaseModel):
     """Structured extraction schema for handwritten / stamped enrollment and fee verification slips."""
@@ -104,6 +128,9 @@ class HandwrittenFormData(BaseModel):
         le=1.0,
         description="Confidence score between 0.0 and 1.0 regarding handwritten legibility.",
     )
+
+    _ocr_provider: str = PrivateAttr(default="")
+    _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
 
 
 class SupportingDocData(BaseModel):
@@ -139,57 +166,378 @@ class SupportingDocData(BaseModel):
         description="Confidence score between 0.0 and 1.0 regarding document legibility.",
     )
 
+    _ocr_provider: str = PrivateAttr(default="")
+    _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
+
+
+T = TypeVar("T", bound=BaseModel)
+
+
+def _normalize_date_to_iso(raw: str) -> Optional[str]:
+    """Convert DD/MM/YYYY, DD-MM-YYYY, or YYYY-MM-DD into strict ISO YYYY-MM-DD."""
+    cleaned = raw.strip()
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y"):
+        try:
+            return datetime.strptime(cleaned, fmt).date().isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def _is_failed_precondition(err: Exception) -> bool:
+    s = str(err).upper()
+    return "FAILED_PRECONDITION" in s
+
+
+def _is_retryable_or_failover(err: Exception) -> bool:
+    s = str(err).upper()
+    return any(
+        tok in s
+        for tok in (
+            "FAILED_PRECONDITION",
+            "RESOURCE_EXHAUSTED",
+            "429",
+            "503",
+            "UNAVAILABLE",
+            "NOT_FOUND",
+            "404",
+        )
+    )
+
+
+def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
+    """Deterministic zero-LLM regex parser over local Tesseract OCR text.
+
+    Leaves unparsed fields as None (or empty string for required name) so
+    rule_engine.py still fails closed rather than inventing data.
+    """
+    text = raw_text or ""
+    low = text.lower()
+
+    if doc_kind == "id_card":
+        name_match = re.search(
+            r"(?:Full\s*Name|Name|Holder)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})",
+            text,
+            re.IGNORECASE,
+        )
+        dob_match = re.search(
+            r"(?:DOB|Date\s*of\s*Birth|Birth)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})",
+            text,
+            re.IGNORECASE,
+        )
+        gender_match = re.search(r"\b(Male|Female|Transgender|Other)\b", text, re.IGNORECASE)
+        dist_match = re.search(
+            r"(?:District|Dist\.?)\s*[:\-]\s*([A-Za-z][A-Za-z ]{1,35})",
+            text,
+            re.IGNORECASE,
+        )
+        state = "Uttar Pradesh" if ("uttar pradesh" in low or re.search(r"\bu\.?p\.?\b", low)) else None
+        return IdentityDocData(
+            full_name=name_match.group(1).strip().splitlines()[0] if name_match else "",
+            date_of_birth_iso=_normalize_date_to_iso(dob_match.group(1)) if dob_match else None,
+            gender=gender_match.group(1).capitalize() if gender_match else None,
+            state=state,
+            district=dist_match.group(1).strip().splitlines()[0] if dist_match else None,
+            extraction_confidence=0.55,
+        )
+
+    if doc_kind == "income_cert":
+        name_match = re.search(
+            r"(?:Applicant\s*Name|Applicant|Name|Shri|Smt\.?|Km\.?)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})",
+            text,
+            re.IGNORECASE,
+        )
+        income_match = re.search(
+            r"(?:Annual\s*(?:Family\s*)?Income|Total\s*Income|Income)\s*[:\-]?\s*(?:Rs\.?|INR|₹)?\s*([\d,]{3,10})",
+            text,
+            re.IGNORECASE,
+        )
+        if not income_match:
+            income_match = re.search(r"(?:Rs\.?|INR|₹)\s*([\d,]{4,10})", text, re.IGNORECASE)
+        issue_match = re.search(
+            r"(?:Issue\s*Date|Date\s*of\s*Issue|Issued\s*(?:On|Date)?)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})",
+            text,
+            re.IGNORECASE,
+        )
+        auth_match = re.search(
+            r"(Tehsildar[^\n\r]{0,50}|Sub-Divisional Magistrate[^\n\r]{0,50})",
+            text,
+            re.IGNORECASE,
+        )
+        income_val: Optional[int] = None
+        if income_match:
+            digits = income_match.group(1).replace(",", "").strip()
+            if digits.isdigit():
+                income_val = int(digits)
+        issuing_state = "Uttar Pradesh" if ("uttar pradesh" in low or "edistrict.up" in low) else None
+        return IncomeCertData(
+            applicant_name=name_match.group(1).strip().splitlines()[0] if name_match else "",
+            annual_income_inr=income_val,
+            issue_date_iso=_normalize_date_to_iso(issue_match.group(1)) if issue_match else None,
+            issuing_state=issuing_state,
+            issuing_authority=auth_match.group(1).strip() if auth_match else None,
+            extraction_confidence=0.55,
+        )
+
+    if doc_kind == "handwritten":
+        ifsc_match = re.search(r"\b([A-Z]{4}0[A-Z0-9]{6})\b", text)
+        inst_match = re.search(
+            r"(?:College|Institute|University|School)\s*[:\-]?\s*([A-Za-z0-9 .,&'-]{3,60})",
+            text,
+            re.IGNORECASE,
+        )
+        course_match = re.search(
+            r"(?:Course|Class|Semester|Degree)\s*[:\-]\s*([A-Za-z0-9 .,&'-]{2,40})",
+            text,
+            re.IGNORECASE,
+        )
+        return HandwrittenFormData(
+            institution_name=inst_match.group(1).strip().splitlines()[0] if inst_match else None,
+            course_name=course_match.group(1).strip().splitlines()[0] if course_match else None,
+            bank_ifsc=ifsc_match.group(1) if ifsc_match else None,
+            declared_scheme="UP Post-Matric Scholarship" if "scholarship" in low else None,
+            handwritten_notes=text[:240],
+            extraction_confidence=0.5,
+        )
+
+    # supporting
+    doc_type = "Supporting Document"
+    if "caste" in low:
+        doc_type = "Caste Certificate"
+    elif "domicile" in low or "niwas" in low:
+        doc_type = "Domicile Certificate"
+    elif "passbook" in low or "ifsc" in low or "bank" in low:
+        doc_type = "Bank Passbook"
+    elif "ration" in low:
+        doc_type = "Ration Card"
+
+    holder_match = re.search(
+        r"(?:Holder|Name|Applicant)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})",
+        text,
+        re.IGNORECASE,
+    )
+    cat_match = re.search(r"\b(OBC|SC|ST|General|EWS)\b", text, re.IGNORECASE)
+    return SupportingDocData(
+        document_type=doc_type,
+        holder_name=holder_match.group(1).strip().splitlines()[0] if holder_match else None,
+        category_or_classification=cat_match.group(1).upper() if cat_match else None,
+        summary_notes=text[:240],
+        extraction_confidence=0.5,
+    )
+
 
 class DocumentExtractor:
-    """Multimodal extractor and speech transcriber using gemini-2.5-flash on v1beta."""
+    """Hybrid multimodal extractor and speech transcriber.
 
-    def __init__(self, api_key: Optional[str] = None):
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY")
+    Pipeline:
+    1. Local Tesseract-OCR (eng+hin) in RAM.
+    2. Gemini Vision (gemini-3.5-flash-lite, fallback gemini-2.5-flash-lite).
+    3. Groq Llama-4 Scout Vision/JSON failover when GROQ_API_KEY is set.
+    4. Local Tesseract regex fallback when readable text (>= 25 chars) was extracted.
+    """
+
+    def __init__(
+        self,
+        api_key: Optional[str] = None,
+        groq_api_key: Optional[str] = None,
+        proxy_url: Optional[str] = None,
+    ):
+        self.api_key = (
+            api_key.strip()
+            if api_key is not None
+            else os.getenv("GEMINI_API_KEY", "").strip()
+        )
+        self.groq_api_key = (
+            groq_api_key.strip()
+            if groq_api_key is not None
+            else os.getenv("GROQ_API_KEY", "").strip()
+        )
+        self.proxy_url = (
+            proxy_url.strip()
+            if proxy_url is not None
+            else (
+                os.getenv("GEMINI_PROXY_URL", "").strip()
+                or os.getenv("HTTPS_PROXY", "").strip()
+            )
+        )
+
         if not self.api_key:
             self.client = None
         else:
+            http_opts: Dict[str, Any] = {"api_version": "v1beta"}
+            if self.proxy_url:
+                http_opts["client_args"] = {"proxy": self.proxy_url}
             self.client = genai.Client(
                 api_key=self.api_key,
-                http_options={"api_version": "v1beta"},
+                http_options=http_opts,
             )
 
     def is_available(self) -> bool:
-        return self.client is not None
+        return bool(self.client is not None or self.groq_api_key or is_tesseract_available())
 
-    def _generate_with_retry(self, **kwargs) -> Any:
-        """Call Gemini API with automatic exponential backoff and quota exhaustion fallback to gemini-3.5-flash-lite and gemini-3.1-flash-lite."""
-        import time
-        primary_model = kwargs.get("model", "gemini-2.5-flash")
-        models_to_try = [primary_model, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
-        models_to_try = list(dict.fromkeys(models_to_try))
+    def _generate_with_retry(self, **kwargs) -> Tuple[Any, str]:
+        """Call Gemini API across primary + fallback models with exponential backoff."""
+        primary_model = kwargs.get("model", PRIMARY_GEMINI_MODEL)
+        models_to_try = list(dict.fromkeys([primary_model, *FALLBACK_GEMINI_MODELS]))
 
-        last_exc = None
+        last_exc: Optional[Exception] = None
         for m in models_to_try:
             curr_kwargs = dict(kwargs, model=m)
             max_retries = 2
             for attempt in range(max_retries):
                 try:
-                    return self.client.models.generate_content(**curr_kwargs)
+                    return self.client.models.generate_content(**curr_kwargs), m
                 except Exception as e:
                     last_exc = e
                     err_str = str(e)
-                    if "RESOURCE_EXHAUSTED" in err_str or "429" in err_str:
-                        # Fallback immediately to next available model
+                    if "FAILED_PRECONDITION" in err_str:
+                        break
+                    if (
+                        "RESOURCE_EXHAUSTED" in err_str
+                        or "429" in err_str
+                        or "NOT_FOUND" in err_str
+                        or "404" in err_str
+                    ):
                         break
                     if ("503" in err_str or "UNAVAILABLE" in err_str) and attempt < max_retries - 1:
                         time.sleep(1.5 * (attempt + 1))
                         continue
                     break
 
+        assert last_exc is not None
         raise last_exc
 
-    def extract_identity_card(self, image_bytes: bytes, mime_type: str = "image/png") -> IdentityDocData:
-        """Extract structured fields from Identity Card image using Gemini 2.5 Flash."""
-        if not self.is_available():
+    def _extract_via_groq(
+        self,
+        image_bytes: bytes,
+        mime_type: str,
+        schema: Type[T],
+        prompt: str,
+        local_hint: str,
+    ) -> T:
+        """Failover structured extraction via Groq Llama-4 Scout Vision / JSON API."""
+        schema_json = json.dumps(schema.model_json_schema(), indent=2)
+        b64_img = base64.b64encode(image_bytes).decode("ascii")
+        data_url = f"data:{mime_type};base64,{b64_img}"
+
+        full_prompt = (
+            f"{prompt}\n\n"
+            f"Return ONLY a single valid JSON object matching this JSON Schema:\n{schema_json}"
+        )
+        if local_hint:
+            full_prompt += f"\n\nLocal Tesseract OCR Hint:\n{local_hint[:1500]}"
+
+        payload = {
+            "model": GROQ_VISION_MODEL,
+            "temperature": 0.0,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": full_prompt},
+                        {"type": "image_url", "image_url": {"url": data_url}},
+                    ],
+                }
+            ],
+        }
+        headers = {
+            "Authorization": f"Bearer {self.groq_api_key}",
+            "Content-Type": "application/json",
+        }
+        resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=30.0)
+        resp.raise_for_status()
+        data = resp.json()
+        raw_content = data["choices"][0]["message"]["content"]
+        return schema.model_validate_json(raw_content)
+
+    def _extract_structured(
+        self,
+        image_bytes: bytes,
+        mime_type: str,
+        schema: Type[T],
+        prompt: str,
+        doc_kind: str,
+    ) -> T:
+        """Execute Hybrid OCR Pipeline: Tesseract RAM scan -> Gemini -> Groq -> Regex."""
+        local_ocr = extract_raw_text_local(image_bytes)
+        local_hint = local_ocr.get("raw_text", "")
+        augmented_prompt = prompt
+        if local_hint:
+            augmented_prompt = (
+                f"{prompt}\n\n"
+                f"Supplemental Local Tesseract-OCR Text (use as reference only, verify against the image):\n"
+                f"{local_hint[:1500]}"
+            )
+
+        last_exc: Optional[Exception] = None
+        saw_failed_precondition = False
+
+        # 1. Primary Vision: Gemini (gemini-3.5-flash-lite -> gemini-2.5-flash-lite)
+        if self.client is not None:
+            try:
+                part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
+                response, used_model = self._generate_with_retry(
+                    model=PRIMARY_GEMINI_MODEL,
+                    contents=[part, augmented_prompt],
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=schema,
+                        temperature=0.0,
+                    ),
+                )
+                parsed = schema.model_validate_json(response.text)
+                parsed._ocr_provider = f"Gemini Vision ({used_model})"
+                parsed._local_ocr = local_ocr
+                return parsed
+            except Exception as exc:
+                last_exc = exc
+                if _is_failed_precondition(exc):
+                    saw_failed_precondition = True
+
+        # 2. Failover 1: Groq Llama-4 Scout Vision/JSON
+        should_try_groq = bool(self.groq_api_key) and (
+            self.client is None or (last_exc is not None and _is_retryable_or_failover(last_exc))
+        )
+        if should_try_groq:
+            try:
+                parsed = self._extract_via_groq(
+                    image_bytes=image_bytes,
+                    mime_type=mime_type,
+                    schema=schema,
+                    prompt=prompt,
+                    local_hint=local_hint,
+                )
+                parsed._ocr_provider = "Groq Llama-4 Scout (Failover)"
+                parsed._local_ocr = local_ocr
+                return parsed
+            except Exception as groq_exc:
+                last_exc = groq_exc
+
+        # 3. Failover 2: Zero-External-Vision Local Tesseract Regex Fallback
+        if local_ocr.get("char_count", 0) >= 25:
+            parsed = _parse_local_ocr_regex(local_hint, doc_kind)
+            parsed._ocr_provider = "Local Tesseract-OCR (Fallback)"
+            parsed._local_ocr = local_ocr
+            return parsed  # type: ignore[return-value]
+
+        # 4. Accurate, honest failure reporting (never blame image quality for 400 FAILED_PRECONDITION)
+        if saw_failed_precondition:
+            raise RuntimeError(
+                "Gemini API blocked this network's IP/location — disable VPN/WARP, "
+                "try mobile hotspot, set GROQ_API_KEY, or ensure tesseract-ocr is installed."
+            ) from last_exc
+
+        if self.client is None and not self.groq_api_key:
             raise ValueError(
                 "GEMINI_API_KEY is not configured. Please set GEMINI_API_KEY in your environment or .env file."
             )
 
+        assert last_exc is not None
+        raise last_exc
+
+    def extract_identity_card(self, image_bytes: bytes, mime_type: str = "image/png") -> IdentityDocData:
+        """Extract structured fields from Identity Card image using hybrid OCR pipeline."""
         prompt = (
             "You are a specialized government document OCR assistant. "
             "Examine this official citizen identity card. "
@@ -198,27 +546,16 @@ class DocumentExtractor:
             "as they are masked for citizen privacy. "
             "Return valid JSON adhering strictly to the schema."
         )
-
-        part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
-        response = self._generate_with_retry(
-            model="gemini-2.5-flash",
-            contents=[part, prompt],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=IdentityDocData,
-                temperature=0.0,
-            ),
+        return self._extract_structured(
+            image_bytes=image_bytes,
+            mime_type=mime_type,
+            schema=IdentityDocData,
+            prompt=prompt,
+            doc_kind="id_card",
         )
 
-        return IdentityDocData.model_validate_json(response.text)
-
     def extract_income_certificate(self, image_bytes: bytes, mime_type: str = "image/png") -> IncomeCertData:
-        """Extract structured fields from Income Certificate image using Gemini 2.5 Flash."""
-        if not self.is_available():
-            raise ValueError(
-                "GEMINI_API_KEY is not configured. Please set GEMINI_API_KEY in your environment or .env file."
-            )
-
+        """Extract structured fields from Income Certificate image using hybrid OCR pipeline."""
         prompt = (
             "You are a specialized government revenue document OCR assistant. "
             "Examine this official income certificate. "
@@ -227,27 +564,16 @@ class DocumentExtractor:
             "Even if the scan has phone shadows, stamps, or slight tilt, read the official text accurately. "
             "Return valid JSON adhering strictly to the schema."
         )
-
-        part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
-        response = self._generate_with_retry(
-            model="gemini-2.5-flash",
-            contents=[part, prompt],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=IncomeCertData,
-                temperature=0.0,
-            ),
+        return self._extract_structured(
+            image_bytes=image_bytes,
+            mime_type=mime_type,
+            schema=IncomeCertData,
+            prompt=prompt,
+            doc_kind="income_cert",
         )
-
-        return IncomeCertData.model_validate_json(response.text)
 
     def extract_handwritten_form(self, image_bytes: bytes, mime_type: str = "image/png") -> HandwrittenFormData:
         """Extract structured fields from handwritten or stamped student fee / enrollment verification slip."""
-        if not self.is_available():
-            raise ValueError(
-                "GEMINI_API_KEY is not configured. Please set GEMINI_API_KEY in your environment or .env file."
-            )
-
         prompt = (
             "You are a specialized educational document OCR assistant. "
             "Examine this handwritten or stamped college fee receipt and student enrollment slip. "
@@ -255,27 +581,16 @@ class DocumentExtractor:
             "and any handwritten or stamped endorsement notes. "
             "Return valid JSON adhering strictly to the schema."
         )
-
-        part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
-        response = self._generate_with_retry(
-            model="gemini-2.5-flash",
-            contents=[part, prompt],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=HandwrittenFormData,
-                temperature=0.0,
-            ),
+        return self._extract_structured(
+            image_bytes=image_bytes,
+            mime_type=mime_type,
+            schema=HandwrittenFormData,
+            prompt=prompt,
+            doc_kind="handwritten",
         )
-
-        return HandwrittenFormData.model_validate_json(response.text)
 
     def extract_supporting_doc(self, image_bytes: bytes, mime_type: str = "image/png") -> SupportingDocData:
         """Extract structured fields from supporting citizen credentials (Caste, Domicile, Passbook)."""
-        if not self.is_available():
-            raise ValueError(
-                "GEMINI_API_KEY is not configured. Please set GEMINI_API_KEY in your environment or .env file."
-            )
-
         prompt = (
             "You are a specialized government document OCR assistant. "
             "Examine this official citizen supporting credential (such as a Caste Certificate, Domicile Certificate, Bank Passbook, or Ration Card). "
@@ -284,26 +599,17 @@ class DocumentExtractor:
             "Do NOT attempt to look for or output sensitive national identity numbers (e.g. Aadhaar digits). "
             "Return valid JSON adhering strictly to the schema."
         )
-
-        part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
-        response = self._generate_with_retry(
-            model="gemini-2.5-flash",
-            contents=[part, prompt],
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=SupportingDocData,
-                temperature=0.0,
-            ),
+        return self._extract_structured(
+            image_bytes=image_bytes,
+            mime_type=mime_type,
+            schema=SupportingDocData,
+            prompt=prompt,
+            doc_kind="supporting",
         )
 
-        return SupportingDocData.model_validate_json(response.text)
-
     def transcribe_vernacular_audio(self, audio_bytes: bytes, mime_type: str = "audio/wav") -> str:
-        """
-        Transcribe spoken citizen vernacular audio (Awadhi, Bhojpuri, Hindi, Urdu) using Gemini 2.5 Flash.
-        Produces accurate, clean transcription in the speaker's language.
-        """
-        if not self.is_available():
+        """Transcribe spoken citizen vernacular audio (Awadhi, Bhojpuri, Hindi, Urdu) using Gemini."""
+        if self.client is None:
             raise ValueError(
                 "GEMINI_API_KEY is not configured. Please set GEMINI_API_KEY in your environment or .env file."
             )
@@ -317,9 +623,15 @@ class DocumentExtractor:
         )
 
         part = types.Part.from_bytes(data=audio_bytes, mime_type=mime_type)
-        response = self._generate_with_retry(
-            model="gemini-2.5-flash",
-            contents=[part, prompt],
-        )
-
-        return response.text.strip()
+        try:
+            response, _ = self._generate_with_retry(
+                model=PRIMARY_GEMINI_MODEL,
+                contents=[part, prompt],
+            )
+            return response.text.strip()
+        except Exception as exc:
+            if _is_failed_precondition(exc):
+                raise RuntimeError(
+                    "Gemini API blocked this network's IP/location — disable VPN/WARP or try mobile hotspot."
+                ) from exc
+            raise

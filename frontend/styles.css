@@ -1,6 +1,4 @@
-/* Zero-Rejection Co-Pilot - Official Government of Uttar Pradesh GIGW 3.0 Stylesheet */
-
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Sans:wght@300;400;500;600;700&display=swap');
+/* e-Sathi Zero-Rejection Co-Pilot - Government of Uttar Pradesh GIGW 3.0 Stylesheet */
 
 :root {
   --up-blue: #1D0A69;
@@ -19,7 +17,7 @@ html {
 }
 
 body {
-  font-family: 'Noto Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Noto Sans', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   background-color: var(--up-bg);
   color: #1E293B;
   margin: 0;
@@ -27,14 +25,14 @@ body {
   transition: font-size 0.15s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Devanagari & Urdu Font Support */
+/* System Devanagari & Urdu Font Stacks (zero blocking external font fetches) */
 [lang="hi"], [lang="bho"], [lang="awa"] {
-  font-family: 'Noto Sans Devanagari', 'Noto Sans', sans-serif;
+  font-family: 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', 'Kohinoor Devanagari', 'Noto Sans', system-ui, sans-serif;
 }
 
-[lang="ur"] {
-  font-family: 'Noto Nastaliq Urdu', 'Noto Sans', serif;
-  line-height: 1.8;
+[lang="ur"], [lang="ks"], [lang="sd"] {
+  font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Urdu Typesetting', 'Segoe UI', serif;
+  line-height: 1.85;
 }
 
 /* Tricolor Top Hairline */
@@ -67,7 +65,7 @@ body.high-contrast {
   color: #FFFFFF !important;
 }
 
-/* All surfaces: Masthead, Utility Bar, Nav, Cards, Dropzones, Tables, Footers */
+/* All surfaces: Masthead, Utility Bar, Nav, Cards, Badges, Dropzones, Tables, Footers */
 body.high-contrast,
 body.high-contrast main,
 body.high-contrast header,
@@ -84,8 +82,16 @@ body.high-contrast .bg-slate-200,
 body.high-contrast .bg-slate-800,
 body.high-contrast .bg-slate-900,
 body.high-contrast .bg-slate-950,
+body.high-contrast .bg-indigo-50,
 body.high-contrast .bg-indigo-900,
+body.high-contrast .bg-blue-100,
 body.high-contrast .bg-blue-900,
+body.high-contrast .bg-emerald-700,
+body.high-contrast .bg-emerald-800,
+body.high-contrast .bg-red-700,
+body.high-contrast .bg-amber-700,
+body.high-contrast .bg-amber-800,
+body.high-contrast .bg-\[\#1D0A69\],
 body.high-contrast .bg-gradient-to-r,
 body.high-contrast .dropzone-container,
 body.high-contrast table,
@@ -100,6 +106,12 @@ body.high-contrast td {
 
 /* Card & container borders */
 body.high-contrast .bg-white,
+body.high-contrast .bg-blue-100,
+body.high-contrast .bg-indigo-50,
+body.high-contrast .bg-emerald-700,
+body.high-contrast .bg-red-700,
+body.high-contrast .bg-amber-700,
+body.high-contrast .bg-\[\#1D0A69\],
 body.high-contrast .dropzone-container,
 body.high-contrast nav,
 body.high-contrast .slide-over-drawer,
@@ -107,7 +119,7 @@ body.high-contrast .up-masthead {
   border: 2px solid #FFD700 !important;
 }
 
-/* Headings & Text: Pure white on black (21:1 contrast) */
+/* Headings & Text: Pure white on black */
 body.high-contrast h1,
 body.high-contrast h2,
 body.high-contrast h3,
@@ -121,26 +133,26 @@ body.high-contrast td,
 body.high-contrast code,
 body.high-contrast [class*="text-slate-"],
 body.high-contrast [class*="text-gray-"],
-body.high-contrast .text-[#1D0A69],
+body.high-contrast .text-\[\#1D0A69\],
 body.high-contrast .text-blue-900,
 body.high-contrast .text-emerald-950,
 body.high-contrast .text-red-950 {
   color: #FFFFFF !important;
 }
 
-/* SVG Crest Inversion */
+/* SVG Icon & Crest Inversion */
 body.high-contrast svg {
   color: #FFD700 !important;
 }
-body.high-contrast svg circle,
-body.high-contrast svg path,
-body.high-contrast svg line,
-body.high-contrast svg polygon {
+body.high-contrast .up-crest circle,
+body.high-contrast .up-crest path,
+body.high-contrast .up-crest line,
+body.high-contrast .up-crest polygon {
   stroke: #FFD700 !important;
   fill: #000000 !important;
 }
 
-/* Accent labels, links, active targets, and dropzone prompts -> Bright Yellow (#FFD700) on black */
+/* Accent labels, links, active targets -> Bright Yellow (#FFD700) on black */
 body.high-contrast a,
 body.high-contrast .accent-label,
 body.high-contrast .text-amber-800,
@@ -227,7 +239,7 @@ body.high-contrast .bg-amber-100,
 body.high-contrast .border-amber-200,
 body.high-contrast .border-amber-300,
 body.high-contrast #vernacularAudioBox,
-body.high-contrast #step4LockedBanner {
+body.high-contrast #step3LockedBanner {
   background-color: #000000 !important;
   border: 2px solid #FFD700 !important;
   color: #FFFFFF !important;
@@ -255,7 +267,7 @@ body.high-contrast .dropzone-container.dragover {
   border-color: #00FFFF !important;
 }
 
-/* RTL Support for Urdu */
+/* RTL Support for Urdu / Kashmiri / Sindhi */
 [dir="rtl"] {
   text-align: right;
   direction: rtl;
@@ -320,4 +332,5 @@ body.high-contrast .dropzone-container.dragover {
 .mic-recording {
   animation: mic-pulse 1.4s infinite;
   background-color: #DC2626 !important;
+  color: #FFFFFF !important;
 }

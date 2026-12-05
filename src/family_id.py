@@ -185,7 +185,7 @@ def proactive_family_audit(
     if not family:
         raise KeyError(f"Family ID '{family_id}' not found in UP Ek Parivar, Ek Pehchan registry.")
 
-    as_of = as_of_date or date(2026, 11, 19)
+    as_of = as_of_date or date.today()
 
     # Load deterministic schemes definition
     if schemes_config_path:

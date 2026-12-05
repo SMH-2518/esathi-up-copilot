@@ -28,21 +28,21 @@ LANGUAGES_REGISTRY: Dict[str, LanguageInfo] = {
         code="bho",
         name_en="Bhojpuri",
         native_name="भोजपुरी",
-        edge_tts_voice="hi-IN-MadhurNeural",  # Shared Devanagari phonetics fallback
+        edge_tts_voice="hi-IN-SwaraNeural",
         region_label="Eastern UP / Purvanchal",
     ),
     "awa": LanguageInfo(
         code="awa",
         name_en="Awadhi",
         native_name="अवधी",
-        edge_tts_voice="hi-IN-SwaraNeural",  # Shared Devanagari phonetics fallback
+        edge_tts_voice="hi-IN-SwaraNeural",
         region_label="Central UP / Awadh",
     ),
     "ur": LanguageInfo(
         code="ur",
         name_en="Urdu",
         native_name="اردو",
-        edge_tts_voice="ur-IN-GulNeural",
+        edge_tts_voice="ur-PK-UzmaNeural",
         is_rtl=True,
         region_label="Second Official UP",
     ),
