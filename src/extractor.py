@@ -29,7 +29,7 @@ from src.local_ocr import extract_raw_text_local, is_tesseract_available
 load_dotenv()
 
 PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
-FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite")
+FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash")
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
 
@@ -381,6 +381,7 @@ class DocumentExtractor:
         models_to_try = list(dict.fromkeys([primary_model, *FALLBACK_GEMINI_MODELS]))
 
         last_exc: Optional[Exception] = None
+        precondition_exc: Optional[Exception] = None
         for m in models_to_try:
             curr_kwargs = dict(kwargs, model=m)
             max_retries = 2
@@ -391,6 +392,7 @@ class DocumentExtractor:
                     last_exc = e
                     err_str = str(e)
                     if "FAILED_PRECONDITION" in err_str:
+                        precondition_exc = e
                         break
                     if (
                         "RESOURCE_EXHAUSTED" in err_str
@@ -403,6 +405,8 @@ class DocumentExtractor:
                         time.sleep(1.5 * (attempt + 1))
                         continue
                     break
+            if precondition_exc is not None:
+                raise precondition_exc
 
         assert last_exc is not None
         raise last_exc
