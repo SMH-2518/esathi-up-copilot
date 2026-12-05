@@ -10,7 +10,7 @@ import os
 import re
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from pydantic import BaseModel, Field
 from rapidfuzz import fuzz
 
@@ -71,12 +71,88 @@ def _calculate_age(dob: date, as_of: date) -> int:
     return as_of.year - dob.year - ((as_of.month, as_of.day) < (dob.month, dob.day))
 
 
+def _get_field(obj: Any, field: str, default: Any = None) -> Any:
+    """Safely read attribute/key from either a Pydantic model or a dict."""
+    if obj is None:
+        return default
+    if isinstance(obj, dict):
+        return obj.get(field, default)
+    return getattr(obj, field, default)
+
+
+def _match_notified_trade(raw_trade: Optional[str], notified_trades: List[str], trade_aliases: Dict[str, List[str]]) -> Optional[str]:
+    """Match an extracted artisan trade against the 25 UP Vishwakarma 2.0 notified trades."""
+    if not raw_trade or not notified_trades:
+        return None
+    low = raw_trade.strip().lower()
+    if not low:
+        return None
+    for canonical in notified_trades:
+        if canonical.lower() == low or canonical.lower() in low:
+            return canonical
+    for canonical, aliases in (trade_aliases or {}).items():
+        for alias in aliases:
+            if re.search(rf"\b{re.escape(alias.lower())}\b", low) or alias.lower() == low:
+                return canonical
+    best_score = 0.0
+    best_trade: Optional[str] = None
+    for canonical in notified_trades:
+        score = fuzz.token_sort_ratio(low, canonical.lower())
+        if score > best_score:
+            best_score = score
+            best_trade = canonical
+    return best_trade if best_score >= 82.0 else None
+
+
+def _meets_class_8(highest_class: Optional[str], passed_status: Optional[str]) -> Optional[bool]:
+    """Return True if education >= Class 8, False if below Class 8 / failed, None if unknown."""
+    raw = (highest_class or "").strip().lower()
+    if not raw:
+        return None
+    if passed_status and "fail" in passed_status.strip().lower():
+        return False
+    high_keywords = (
+        "graduate", "b.a", "b.sc", "b.com", "b.tech", "b.e", "m.a", "m.sc",
+        "m.tech", "diploma", "iti", "polytechnic", "post graduate", "degree",
+        "intermediate", "high school", "matric",
+    )
+    if any(k in raw for k in high_keywords):
+        return True
+    m = re.search(r"(\d{1,2})", raw)
+    if m:
+        cls_num = int(m.group(1))
+        return cls_num >= 8
+    return None
+
+
+def _extract_slot_holder_name(slot_id: str, slot_obj: Any) -> Optional[str]:
+    """Return personal holder name for slots belonging to the primary applicant."""
+    # Slots whose subject is a third party (groom, child, deceased) must not fail applicant NAME_MISMATCH.
+    if slot_id in {"groom_id", "death_cert", "birth_cert", "death_or_disability_cert", "fir_postmortem", "remarriage_proof"}:
+        return None
+    if _get_field(slot_obj, "is_photo_or_signature"):
+        return None
+    for key in (
+        "full_name",
+        "applicant_name",
+        "holder_name",
+        "student_or_applicant_name",
+        "subject_name",
+        "applicant_or_khatedar_name",
+        "account_holder_name",
+    ):
+        val = _get_field(slot_obj, key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    return None
+
+
 def load_schemes_config(config_path: Optional[str] = None) -> List[Dict[str, Any]]:
     """Load declarative scheme rules from JSON."""
     if config_path is None:
         base_dir = Path(__file__).resolve().parent.parent
         config_path = str(base_dir / "rules" / "up_schemes.json")
-    
+
     with open(config_path, "r", encoding="utf-8") as f:
         data = json.load(f)
     return data.get("schemes", [])
@@ -84,74 +160,111 @@ def load_schemes_config(config_path: Optional[str] = None) -> List[Dict[str, Any
 
 def audit_citizen_application(
     id_doc: IdentityDocData,
-    income_doc: IncomeCertData,
+    income_doc: Optional[IncomeCertData],
     user_category: str = "OBC",
     residence_area: str = "Rural",
     as_of_date: Optional[date] = None,
     schemes_config_path: Optional[str] = None,
     target_scheme_id: Optional[str] = None,
+    extracted_slots: Optional[Dict[str, Any]] = None,
+    uploaded_slot_ids: Optional[List[str]] = None,
 ) -> AuditResult:
     """
     Execute 100% deterministic cross-document validation and welfare scheme matching.
-    
+
     Fail-Closed Policy:
-    Fails closed if date_of_birth_iso, annual_income_inr, state, or issuing_state is missing/None.
+    Fails closed if date_of_birth_iso, state, or scheme-required fields (annual_income_inr,
+    issuing_state, disability_percent, accident_date_iso, trade_name, etc.) are missing/None.
     """
     today = as_of_date or date.today()
+    schemes = load_schemes_config(schemes_config_path)
+    slots_map = extracted_slots or {}
+    uploaded_set = set(uploaded_slot_ids) if uploaded_slot_ids is not None else None
+    target_scheme = next((s for s in schemes if s.get("scheme_id") == target_scheme_id), None) if target_scheme_id else None
+
+    target_slot_ids = {sl.get("slot_id") for sl in (target_scheme or {}).get("document_slots", [])}
+    requires_income_doc = (target_scheme is None) or ("income_cert" in target_slot_ids)
+    # If caller explicitly passed income_doc with empty/missing values on an income-free scheme, skip income cert checks.
     doc_checks: List[RuleCheck] = []
-    
+
     # =========================================================================
     # CHECK 1: Cross-Document Name Audit (NAME_MISMATCH)
     # =========================================================================
     name_id = (id_doc.full_name or "").strip()
-    name_inc = (income_doc.applicant_name or "").strip()
-    
-    if not name_id or not name_inc:
+    name_inc = (income_doc.applicant_name or "").strip() if income_doc is not None else ""
+
+    comparable_names: List[Tuple[str, str]] = []
+    if name_inc and requires_income_doc:
+        comparable_names.append(("Income Certificate", name_inc))
+    for sl_id, sl_obj in slots_map.items():
+        if sl_id in ("id_card", "income_cert"):
+            continue
+        sl_name = _extract_slot_holder_name(sl_id, sl_obj)
+        if sl_name:
+            comparable_names.append((sl_id, sl_name))
+
+    if not name_id or (requires_income_doc and not name_inc):
         doc_checks.append(
             RuleCheck(
                 rule_id="NAME_MISMATCH",
                 label="Cross-Document Name Verification",
                 passed=False,
-                expected="Valid applicant name on both documents",
-                actual=f"ID: '{name_id or 'Missing'}' | Cert: '{name_inc or 'Missing'}'",
+                expected="Valid applicant name on uploaded documents",
+                actual=f"ID: '{name_id or 'Missing'}'" + (f" | Cert: '{name_inc or 'Missing'}'" if requires_income_doc else ""),
                 severity="CRITICAL",
-                message_en="Applicant name is missing on one or both credentials. Cannot execute cross-document verification.",
-                fix_en="Ensure both documents clearly display the applicant's full legal name.",
+                message_en="Applicant name is missing on one or more required credentials. Cannot execute cross-document verification.",
+                fix_en="Ensure all uploaded documents clearly display the applicant's full legal name.",
             )
         )
     else:
-        fuzz_score = fuzz.token_sort_ratio(name_id, name_inc)
-        name_passed = fuzz_score >= 85.0
-        
-        if name_passed:
+        mismatches = []
+        min_score = 100.0
+        ref_label = "Income Certificate"
+        ref_name = name_inc
+        for lbl, cmp_name in comparable_names:
+            sc = fuzz.token_sort_ratio(name_id, cmp_name)
+            if sc < min_score:
+                min_score = sc
+                ref_label = lbl
+                ref_name = cmp_name
+            if sc < 85.0:
+                mismatches.append((lbl, cmp_name, sc))
+
+        if not mismatches:
+            actual_str = (
+                f"{min_score:.1f}% ('{name_id}' vs '{ref_name}')"
+                if comparable_names
+                else f"Verified '{name_id}' on Identity Card"
+            )
             doc_checks.append(
                 RuleCheck(
                     rule_id="NAME_MISMATCH",
                     label="Cross-Document Name Verification",
                     passed=True,
-                    expected="Name similarity ≥ 85.0%",
-                    actual=f"{fuzz_score:.1f}% ('{name_id}' vs '{name_inc}')",
+                    expected="Name similarity >= 85.0%",
+                    actual=actual_str,
                     severity="INFO",
-                    message_en=f"Name verification passed. RapidFuzz match score: {fuzz_score:.1f}%.",
+                    message_en=f"Name verification passed. RapidFuzz match score: {min_score:.1f}%.",
                     fix_en="No action required.",
                 )
             )
         else:
+            bad_lbl, bad_name, bad_sc = mismatches[0]
             doc_checks.append(
                 RuleCheck(
                     rule_id="NAME_MISMATCH",
                     label="Cross-Document Name Verification",
                     passed=False,
-                    expected="Name similarity ≥ 85.0%",
-                    actual=f"{fuzz_score:.1f}% ('{name_id}' vs '{name_inc}')",
+                    expected="Name similarity >= 85.0%",
+                    actual=f"{bad_sc:.1f}% ('{name_id}' vs '{bad_name}' on {bad_lbl})",
                     severity="CRITICAL",
                     message_en=(
                         f"Name mismatch detected between Identity Card ('{name_id}') and "
-                        f"Income Certificate ('{name_inc}') (Match score: {fuzz_score:.1f}% < 85.0%). "
+                        f"{bad_lbl} ('{bad_name}') (Match score: {bad_sc:.1f}% < 85.0%). "
                         "Government portals automatically reject applications with divergent name spellings."
                     ),
                     fix_en=(
-                        f"Get your Income Certificate updated with the exact name '{name_id}' "
+                        f"Get {bad_lbl} updated with the exact name '{name_id}' "
                         "as shown on your Identity Card via the UP e-District portal (edistrict.up.gov.in) "
                         "or visit your local Jan Seva Kendra (CSC) before applying."
                     ),
@@ -192,102 +305,99 @@ def audit_citizen_application(
         )
 
     # =========================================================================
-    # CHECK 3: Annual Income Assessment (Fail-Closed if None)
+    # CHECK 3 & 4: Income & Certificate Validity (Only when scheme requires income_cert)
     # =========================================================================
-    income = income_doc.annual_income_inr
-    if income is None:
-        doc_checks.append(
-            RuleCheck(
-                rule_id="INCOME_MISSING",
-                label="Income Assessment Verification",
-                passed=False,
-                expected="Valid integer annual income in INR",
-                actual="Missing / Unreadable",
-                severity="CRITICAL",
-                message_en="Annual assessed income is missing or unreadable on the Income Certificate.",
-                fix_en="Upload an official Income Certificate showing the total assessed annual income.",
-            )
-        )
-    else:
-        doc_checks.append(
-            RuleCheck(
-                rule_id="INCOME_VERIFIED",
-                label="Income Assessment Verification",
-                passed=True,
-                expected="Assessed annual income present",
-                actual=f"₹{income:,} / year",
-                severity="INFO",
-                message_en=f"Assessed family annual income verified as ₹{income:,}.",
-                fix_en="No action required.",
-            )
-        )
-
-    # =========================================================================
-    # CHECK 4: Certificate Validity Audit (CERT_EXPIRED)
-    # =========================================================================
-    inc_issue_date = _parse_date(income_doc.issue_date_iso)
-    if inc_issue_date is None:
-        doc_checks.append(
-            RuleCheck(
-                rule_id="CERT_EXPIRED",
-                label="Income Certificate Validity Period",
-                passed=False,
-                expected="Valid issuance date within last 1095 days (3 years)",
-                actual="Unreadable or missing issuance date",
-                severity="CRITICAL",
-                message_en="Could not determine the issuance date of the Income Certificate.",
-                fix_en="Please upload a legible Income Certificate with a clearly visible date of issue.",
-            )
-        )
-    else:
-        cert_age_days = (today - inc_issue_date).days
-        cert_valid = 0 <= cert_age_days <= 1095
-        
-        if cert_valid:
+    income = income_doc.annual_income_inr if income_doc is not None else None
+    if requires_income_doc:
+        if income is None:
             doc_checks.append(
                 RuleCheck(
-                    rule_id="CERT_EXPIRED",
-                    label="Income Certificate Validity Period",
-                    passed=True,
-                    expected="Issued within 1095 days (3 years)",
-                    actual=f"Issued on {inc_issue_date} ({cert_age_days} days ago)",
-                    severity="INFO",
-                    message_en=f"Income Certificate is active and valid (issued {cert_age_days} days ago).",
-                    fix_en="No action required.",
+                    rule_id="INCOME_MISSING",
+                    label="Income Assessment Verification",
+                    passed=False,
+                    expected="Valid integer annual income in INR",
+                    actual="Missing / Unreadable",
+                    severity="CRITICAL",
+                    message_en="Annual assessed income is missing or unreadable on the Income Certificate.",
+                    fix_en="Upload an official Income Certificate showing the total assessed annual income.",
                 )
             )
         else:
-            years_old = round(cert_age_days / 365.25, 1)
+            doc_checks.append(
+                RuleCheck(
+                    rule_id="INCOME_VERIFIED",
+                    label="Income Assessment Verification",
+                    passed=True,
+                    expected="Assessed annual income present",
+                    actual=f"Rs. {income:,} / year",
+                    severity="INFO",
+                    message_en=f"Assessed family annual income verified as Rs. {income:,}.",
+                    fix_en="No action required.",
+                )
+            )
+
+        inc_issue_date = _parse_date(income_doc.issue_date_iso) if income_doc is not None else None
+        if inc_issue_date is None:
             doc_checks.append(
                 RuleCheck(
                     rule_id="CERT_EXPIRED",
                     label="Income Certificate Validity Period",
                     passed=False,
-                    expected="Issued within 1095 days (3 years)",
-                    actual=f"Issued on {inc_issue_date} ({cert_age_days} days ago ≈ {years_old} yrs)",
+                    expected="Valid issuance date within last 1095 days (3 years)",
+                    actual="Unreadable or missing issuance date",
                     severity="CRITICAL",
-                    message_en=(
-                        f"Income Certificate expired! It was issued on {inc_issue_date} "
-                        f"({cert_age_days} days ago). Uttar Pradesh revenue guidelines mandate "
-                        "income certificates expire exactly 3 years (1095 days) from the date of issue."
-                    ),
-                    fix_en=(
-                        "Apply for a new Income Certificate immediately on edistrict.up.gov.in "
-                        "or visit your nearest Tehsil / CSC. Existing certificate will cause instant rejection."
-                    ),
+                    message_en="Could not determine the issuance date of the Income Certificate.",
+                    fix_en="Please upload a legible Income Certificate with a clearly visible date of issue.",
                 )
             )
+        else:
+            cert_age_days = (today - inc_issue_date).days
+            cert_valid = 0 <= cert_age_days <= 1095
+            if cert_valid:
+                doc_checks.append(
+                    RuleCheck(
+                        rule_id="CERT_EXPIRED",
+                        label="Income Certificate Validity Period",
+                        passed=True,
+                        expected="Issued within 1095 days (3 years)",
+                        actual=f"Issued on {inc_issue_date} ({cert_age_days} days ago)",
+                        severity="INFO",
+                        message_en=f"Income Certificate is active and valid (issued {cert_age_days} days ago).",
+                        fix_en="No action required.",
+                    )
+                )
+            else:
+                years_old = round(cert_age_days / 365.25, 1)
+                doc_checks.append(
+                    RuleCheck(
+                        rule_id="CERT_EXPIRED",
+                        label="Income Certificate Validity Period",
+                        passed=False,
+                        expected="Issued within 1095 days (3 years)",
+                        actual=f"Issued on {inc_issue_date} ({cert_age_days} days ago ~ {years_old} yrs)",
+                        severity="CRITICAL",
+                        message_en=(
+                            f"Income Certificate expired! It was issued on {inc_issue_date} "
+                            f"({cert_age_days} days ago). Uttar Pradesh revenue guidelines mandate "
+                            "income certificates expire exactly 3 years (1095 days) from the date of issue."
+                        ),
+                        fix_en=(
+                            "Apply for a new Income Certificate immediately on edistrict.up.gov.in "
+                            "or visit your nearest Tehsil / CSC. Existing certificate will cause instant rejection."
+                        ),
+                    )
+                )
 
     # =========================================================================
     # CHECK 5: State Jurisdiction Audit (Fail-Closed if None or Not UP)
     # =========================================================================
     id_state = (id_doc.state or "").strip().lower()
-    inc_state = (income_doc.issuing_state or "").strip().lower()
-    
+    inc_state = (income_doc.issuing_state or "").strip().lower() if income_doc is not None else ""
+
     is_up_id = bool(id_state and ("uttar pradesh" in id_state or id_state == "up"))
     is_up_inc = bool(inc_state and ("uttar pradesh" in inc_state or inc_state == "up"))
-    state_passed = is_up_id and is_up_inc
-    
+    state_passed = (is_up_id and is_up_inc) if requires_income_doc else is_up_id
+
     if state_passed:
         doc_checks.append(
             RuleCheck(
@@ -295,7 +405,7 @@ def audit_citizen_application(
                 label="Domicile & Issuing State Verification",
                 passed=True,
                 expected="Uttar Pradesh",
-                actual=f"ID: {id_doc.state} | Cert: {income_doc.issuing_state}",
+                actual=f"ID: {id_doc.state}" + (f" | Cert: {income_doc.issuing_state}" if requires_income_doc and income_doc else ""),
                 severity="INFO",
                 message_en="Domicile state verified for Uttar Pradesh welfare schemes.",
                 fix_en="No action required.",
@@ -307,42 +417,57 @@ def audit_citizen_application(
                 rule_id="STATE_MISMATCH",
                 label="Domicile & Issuing State Verification",
                 passed=False,
-                expected="Uttar Pradesh on both documents",
-                actual=f"ID: {id_doc.state or 'Missing'} | Cert: {income_doc.issuing_state or 'Missing'}",
+                expected="Uttar Pradesh" + (" on both documents" if requires_income_doc else ""),
+                actual=f"ID: {id_doc.state or 'Missing'}" + (f" | Cert: {(income_doc.issuing_state if income_doc else None) or 'Missing'}" if requires_income_doc else ""),
                 severity="CRITICAL",
-                message_en="State jurisdiction verification failed. Both documents must explicitly belong to Uttar Pradesh.",
-                fix_en="UP state welfare schemes require state-issued domicile and income credentials.",
+                message_en="State jurisdiction verification failed. Uploaded credentials must belong to Uttar Pradesh.",
+                fix_en="UP state welfare schemes require state-issued Uttar Pradesh domicile/address credentials.",
             )
         )
 
     # =========================================================================
-    # SCHEME ELIGIBILITY EVALUATION (Pure Deterministic Python)
+    # SCHEME ELIGIBILITY EVALUATION (Pure Deterministic Python for all 11 schemes)
     # =========================================================================
-    schemes = load_schemes_config(schemes_config_path)
-    all_doc_checks_passed = all(c.passed for c in doc_checks if c.severity == "CRITICAL")
     gender = (id_doc.gender or "").strip().capitalize()
-    
     scheme_matches: List[SchemeEvaluation] = []
-    
+    delay_warning_added = False
+
     for s in schemes:
         s_id = s["scheme_id"]
         s_name = s["scheme_name"]
         dept = s.get("department", "")
         b_type = s.get("benefit_type", "")
-        failed_criteria = []
-        details = {}
-        
+        elig = s.get("eligibility_rules", {})
+        failed_criteria: List[str] = []
+        details: Dict[str, Any] = {}
+
+        # 0. Required document slots verification when dynamic upload matrix was submitted
+        if uploaded_set is not None:
+            for slot in s.get("document_slots", []):
+                if slot.get("required") and slot["slot_id"] not in uploaded_set:
+                    lbl = slot.get("label_en") or slot.get("label") or slot["slot_id"]
+                    failed_criteria.append(f"Missing required document: {lbl}")
+
         # 1. Category check
-        allowed_cats = s.get("allowed_categories", [])
+        allowed_cats = s.get("allowed_categories") or elig.get("allowed_categories") or []
         details["user_category"] = user_category
         details["allowed_categories"] = allowed_cats
-        if user_category not in allowed_cats:
+        if allowed_cats and user_category not in allowed_cats:
             failed_criteria.append(
                 f"Caste category '{user_category}' not eligible (requires {', '.join(allowed_cats)})"
             )
-            
-        # 2. Gender check (e.g. MKSY reserved for female child; fail closed if missing)
-        target_gender = s.get("required_gender") or s.get("target_gender")
+
+        # Verify uploaded Caste Certificate matches eligible category if caste_cert provided
+        caste_slot = slots_map.get("caste_cert")
+        if caste_slot is not None and s_id in ("up_post_matric_obc", "up_post_matric_sc_st"):
+            cert_cat = (_get_field(caste_slot, "caste_category") or "").strip().upper()
+            if cert_cat and cert_cat not in [c.upper() for c in allowed_cats]:
+                failed_criteria.append(
+                    f"Uploaded Caste Certificate category '{cert_cat}' does not match scheme category ({', '.join(allowed_cats)})"
+                )
+
+        # 2. Gender check
+        target_gender = s.get("target_gender") or elig.get("required_gender")
         details["applicant_gender"] = gender
         if target_gender:
             details["target_gender"] = target_gender
@@ -356,10 +481,10 @@ def audit_citizen_application(
                 )
 
         # 3. Age check (Fail if applicant_age is None)
-        min_age = s.get("min_age")
-        max_age = s.get("max_age")
+        min_age = s.get("min_age") if s.get("min_age") is not None else elig.get("min_age")
+        max_age = s.get("max_age") if s.get("max_age") is not None else elig.get("max_age")
         details["applicant_age"] = applicant_age
-        details["age_range"] = f"{min_age}-{max_age}"
+        details["age_range"] = f"{min_age}-{max_age if max_age is not None else 'No Upper Limit'}"
         if applicant_age is None:
             failed_criteria.append("Applicant age cannot be determined due to missing Date of Birth")
         else:
@@ -367,27 +492,163 @@ def audit_citizen_application(
                 failed_criteria.append(f"Age {applicant_age} is below minimum requirement of {min_age} years")
             if max_age is not None and applicant_age > max_age:
                 failed_criteria.append(f"Age {applicant_age} exceeds maximum limit of {max_age} years")
-                
-        # 4. Income cap check (Fail if income is None)
-        details["annual_income_inr"] = income
-        if income is None:
-            failed_criteria.append("Cannot verify income cap due to missing income figure on certificate")
-        else:
-            if "max_annual_income_inr" in s:
-                cap = s["max_annual_income_inr"]
-                details["income_cap"] = cap
-                if income > cap:
-                    failed_criteria.append(f"Annual income ₹{income:,} exceeds statutory cap of ₹{cap:,}")
-            elif "max_annual_income_rural_inr" in s:
-                cap = s["max_annual_income_rural_inr"] if residence_area == "Rural" else s["max_annual_income_urban_inr"]
-                details["income_cap"] = cap
-                details["residence_area"] = residence_area
-                if income > cap:
-                    failed_criteria.append(f"Annual income ₹{income:,} exceeds {residence_area.lower()} limit of ₹{cap:,}")
 
+        # 4. Income cap check (handle Rural/Urban, Leprosy override, and income-free schemes)
+        details["annual_income_inr"] = income
+        rural_cap = s.get("max_annual_income_rural_inr") or elig.get("max_annual_income_rural_inr")
+        urban_cap = s.get("max_annual_income_urban_inr") or elig.get("max_annual_income_urban_inr")
+        flat_cap = s.get("max_annual_income_inr") if s.get("max_annual_income_inr") is not None else elig.get("max_annual_income_inr")
+
+        if elig.get("no_income_cap"):
+            details["income_cap"] = "No Income Cap"
+        elif rural_cap is not None:
+            is_leprosy = bool(_get_field(slots_map.get("disability_cert"), "is_leprosy_cured"))
+            if is_leprosy and elig.get("leprosy_max_annual_income_inr"):
+                cap = elig["leprosy_max_annual_income_inr"]
+                details["income_cap_reason"] = "Leprosy-cured statutory exemption"
+            else:
+                cap = rural_cap if residence_area == "Rural" else urban_cap
+            details["income_cap"] = cap
+            details["residence_area"] = residence_area
+            if income is None:
+                failed_criteria.append("Cannot verify income cap due to missing income figure on certificate")
+            elif income > cap:
+                failed_criteria.append(
+                    f"Annual income Rs. {income:,} exceeds {residence_area.lower()} limit of Rs. {cap:,}"
+                )
+        elif flat_cap is not None:
+            details["income_cap"] = flat_cap
+            if income is None:
+                failed_criteria.append("Cannot verify income cap due to missing income figure on certificate")
+            elif income > flat_cap:
+                failed_criteria.append(
+                    f"Annual income Rs. {income:,} exceeds statutory cap of Rs. {flat_cap:,}"
+                )
+
+        # 5. Scheme-specific deterministic checks
+        if s_id == "up_widow_pension":
+            death_slot = slots_map.get("death_cert")
+            if death_slot is None and (uploaded_set is not None and "death_cert" not in uploaded_set):
+                if "Missing required document: Husband's Death Certificate" not in failed_criteria:
+                    failed_criteria.append("Husband's Death Certificate is mandatory for Nirashrit Mahila Pension")
+            elif death_slot is not None:
+                details["deceased_spouse"] = _get_field(death_slot, "subject_name")
+
+        elif s_id == "up_divyang_pension":
+            dis_slot = slots_map.get("disability_cert")
+            min_pct = elig.get("min_disability_percent", 40)
+            pct = _get_field(dis_slot, "disability_percent")
+            details["disability_percent"] = pct
+            if dis_slot is not None or (target_scheme_id == s_id and uploaded_set is not None):
+                if pct is None:
+                    failed_criteria.append("Disability percentage missing/unreadable on UDID or CMO Disability Certificate")
+                elif pct < min_pct:
+                    failed_criteria.append(f"Disability percentage {pct}% is below statutory minimum of {min_pct}%")
+
+        elif s_id == "up_samuhik_vivah":
+            groom_slot = slots_map.get("groom_id")
+            if groom_slot is not None:
+                g_dob = _parse_date(_get_field(groom_slot, "date_of_birth_iso"))
+                if g_dob is None:
+                    failed_criteria.append("Groom Date of Birth is missing on Groom Identity Card")
+                else:
+                    groom_age = _calculate_age(g_dob, today)
+                    details["groom_age"] = groom_age
+                    if groom_age < elig.get("groom_min_age", 21):
+                        failed_criteria.append(f"Groom age {groom_age} is below statutory minimum of 21 years")
+
+        elif s_id == "up_krishak_durghatna":
+            med_slot = slots_map.get("fir_postmortem") or slots_map.get("death_or_disability_cert")
+            acc_str = _get_field(med_slot, "accident_date_iso") or _get_field(slots_map.get("death_or_disability_cert"), "accident_date_iso")
+            if not acc_str and med_slot is not None:
+                acc_str = _get_field(med_slot, "event_date_iso")
+            acc_date = _parse_date(acc_str)
+            if med_slot is not None or (target_scheme_id == s_id and uploaded_set is not None):
+                if acc_date is None:
+                    failed_criteria.append("Date of accident is missing/unreadable on FIR, Post-Mortem, or Medical certificate")
+                else:
+                    days_since = (today - acc_date).days
+                    details["days_since_accident"] = days_since
+                    hard_cap = elig.get("claim_hard_cap_days", 75)
+                    primary_window = elig.get("claim_window_days", 45)
+                    if days_since < 0:
+                        failed_criteria.append("Accident date cannot be in the future")
+                    elif days_since > hard_cap:
+                        failed_criteria.append(
+                            f"Accident occurred {days_since} days ago, exceeding the {hard_cap}-day statutory hard cap"
+                        )
+                    elif days_since > primary_window and target_scheme_id == s_id and not delay_warning_added:
+                        delay_warning_added = True
+                        doc_checks.append(
+                            RuleCheck(
+                                rule_id="CLAIM_DELAY_WARNING",
+                                label="Accident Claim Filing Window (46-75 Days)",
+                                passed=True,
+                                expected=f"Within {primary_window} days (max {hard_cap} days with DM condonation)",
+                                actual=f"{days_since} days since accident",
+                                severity="WARNING",
+                                message_en=(
+                                    f"Accident occurred {days_since} days ago (between 46 and 75 days). "
+                                    "District Magistrate condonation of delay must be enclosed alongside the claim."
+                                ),
+                                fix_en="Attach written delay justification addressed to the District Magistrate via Tehsildar.",
+                            )
+                        )
+
+        elif s_id == "up_pm_kisan_agristack":
+            kh_slot = slots_map.get("khatauni")
+            if kh_slot is not None:
+                has_land_id = bool(
+                    _get_field(kh_slot, "khata_number")
+                    or _get_field(kh_slot, "gata_khasra_number")
+                    or _get_field(kh_slot, "applicant_or_khatedar_name")
+                )
+                if not has_land_id:
+                    failed_criteria.append("Khatauni RoR does not show valid Khata/Gata or farmer khatedar name")
+                details["khata_number"] = _get_field(kh_slot, "khata_number")
+
+        elif s_id == "up_cm_yuva":
+            edu_slot = slots_map.get("education_cert")
+            skill_slot = slots_map.get("skill_cert")
+            if edu_slot is not None or (target_scheme_id == s_id and uploaded_set is not None):
+                edu_ok = _meets_class_8(
+                    _get_field(edu_slot, "highest_class_passed") or _get_field(edu_slot, "course_or_class"),
+                    _get_field(edu_slot, "passed_status"),
+                )
+                details["education_class8_ok"] = edu_ok
+                if edu_ok is False:
+                    failed_criteria.append("Minimum educational qualification of Class 8 pass is not met")
+                elif edu_ok is None:
+                    failed_criteria.append("Could not verify Class 8+ pass qualification from uploaded Education Certificate")
+            if skill_slot is not None or (target_scheme_id == s_id and uploaded_set is not None):
+                has_skill = bool(
+                    _get_field(skill_slot, "skill_certificate_number")
+                    or _get_field(skill_slot, "course_or_class")
+                    or _get_field(skill_slot, "issuing_body")
+                    or _get_field(skill_slot, "notes")
+                )
+                if not has_skill:
+                    failed_criteria.append("Recognized Skill Training Certificate (RSETI/PMKVY/ITI/ODOP/NSDC) is required")
+
+        elif s_id == "up_vishwakarma_2":
+            trade_slot = slots_map.get("trade_cert")
+            if trade_slot is not None or (target_scheme_id == s_id and uploaded_set is not None):
+                raw_trade = _get_field(trade_slot, "trade_name") or _get_field(trade_slot, "summary_notes")
+                matched_trade = _match_notified_trade(
+                    raw_trade,
+                    s.get("notified_trades", []),
+                    s.get("trade_aliases", {}),
+                )
+                details["matched_notified_trade"] = matched_trade
+                if not matched_trade:
+                    failed_criteria.append(
+                        f"Declared craft/trade ('{raw_trade or 'Missing'}') is not in the 25 notified Vishwakarma 2.0 traditional/technical trades"
+                    )
+
+        all_doc_checks_passed = all(c.passed for c in doc_checks if c.severity == "CRITICAL")
         eligible_if_docs_fixed = (len(failed_criteria) == 0)
         currently_ready = eligible_if_docs_fixed and all_doc_checks_passed
-        
+
         scheme_matches.append(
             SchemeEvaluation(
                 scheme_id=s_id,
@@ -468,9 +729,11 @@ def audit_citizen_application(
         "id_dob": id_doc.date_of_birth_iso,
         "applicant_age": applicant_age,
         "applicant_gender": gender,
-        "cert_name": income_doc.applicant_name,
+        "state": id_doc.state,
+        "district": id_doc.district,
+        "cert_name": income_doc.applicant_name if income_doc else None,
         "annual_income_inr": income,
-        "cert_issue_date": income_doc.issue_date_iso,
+        "cert_issue_date": income_doc.issue_date_iso if income_doc else None,
         "user_category": user_category,
         "residence_area": residence_area,
     }

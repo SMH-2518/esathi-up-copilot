@@ -10,3 +10,5 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: OCR_PRIMARY_PROVIDER
+        value: groq

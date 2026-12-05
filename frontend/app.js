@@ -700,59 +700,79 @@ const state = {
   selectedSchemeId: "",
   selectedSchemeName: "UP Welfare Scheme",
   isDirectMode: false,
-  idFile: null,
-  incomeFile: null,
-  hwFile: null,
-  suppFile: null,
+  slotFiles: {},
   auditId: null,
   auditResult: null,
+  copyPasteFields: [],
+  schemeMeta: null,
   vernacularAdvisory: null,
   providers: {},
   localOcr: {},
   messages: [],
   isRecording: false,
+  sathiOpen: false,
 };
 
 document.addEventListener("DOMContentLoaded", () => {
   setupLanguageSwitcher();
   setupAccessibilityControls();
-  setupDropzones();
   setupFamilyInputListeners();
   loadSchemesDropdown();
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.sathiOpen) {
+      toggleSathiPopover(false);
+    }
+  });
 });
+
+function getSelectedSchemeConfig() {
+  return (
+    state.schemesList.find((s) => s.scheme_id === state.selectedSchemeId) ||
+    state.schemesList[0] ||
+    null
+  );
+}
 
 async function loadSchemesDropdown() {
   const select = document.getElementById("directSchemeSelect");
-  if (!select) return;
   try {
     const res = await fetch("/api/schemes");
     if (res.ok) {
       const data = await res.json();
       state.schemesList = data.schemes || [];
       if (state.schemesList.length > 0) {
-        select.innerHTML = "";
-        state.schemesList.forEach((s) => {
-          const opt = document.createElement("option");
-          opt.value = s.scheme_id;
-          opt.textContent = s.scheme_name;
-          select.appendChild(opt);
-        });
+        if (select) {
+          select.innerHTML = "";
+          state.schemesList.forEach((s) => {
+            const opt = document.createElement("option");
+            opt.value = s.scheme_id;
+            opt.textContent = s.scheme_name;
+            select.appendChild(opt);
+          });
+        }
         if (!state.selectedSchemeId) {
           state.selectedSchemeId = state.schemesList[0].scheme_id;
           state.selectedSchemeName = state.schemesList[0].scheme_name;
         }
+        renderSchemeDocumentMatrix();
       }
     }
   } catch (err) {
     console.warn("Could not load schemes:", err);
   }
 
-  select.addEventListener("change", () => {
-    const chosen = state.schemesList.find((s) => s.scheme_id === select.value);
-    state.selectedSchemeId = select.value;
-    state.selectedSchemeName = chosen ? chosen.scheme_name : select.options[select.selectedIndex].textContent;
-    updateTargetSchemeBanner();
-  });
+  if (select) {
+    select.addEventListener("change", () => {
+      const chosen = state.schemesList.find((s) => s.scheme_id === select.value);
+      state.selectedSchemeId = select.value;
+      state.selectedSchemeName = chosen ? chosen.scheme_name : select.options[select.selectedIndex].textContent;
+      state.slotFiles = {};
+      updateTargetSchemeBanner();
+  renderSchemeDocumentMatrix();
+      renderSchemeDocumentMatrix();
+    });
+  }
 }
 
 function updateTargetSchemeBanner() {
@@ -917,6 +937,7 @@ async function switchLanguage(langCode) {
     document.getElementById("modeBadge").textContent = strings.modeBadgeHousehold;
   }
   updateTargetSchemeBanner();
+  renderSchemeDocumentMatrix();
 
   if (state.currentStep === 3 && state.auditResult?.overall_status === "APPLICATION_READY") {
     populateStep3Form();
@@ -1103,10 +1124,13 @@ function startDirectMode() {
     state.selectedSchemeName = schemeSelect.options[schemeSelect.selectedIndex].textContent;
   }
 
+  state.slotFiles = {};
   document.getElementById("modeBadge").textContent = strings.modeBadgeDirect;
   document.getElementById("applicantBannerName").textContent = strings.directApplicantName;
   updateTargetSchemeBanner();
+  renderSchemeDocumentMatrix();
   document.getElementById("directModeSelectors").classList.remove("hidden");
+  renderSchemeDocumentMatrix();
 
   switchStep(2);
 }
@@ -1116,73 +1140,163 @@ function applyForMember(name, schemeId, schemeName) {
   state.selectedMember = name;
   state.selectedSchemeId = schemeId || "";
   state.selectedSchemeName = schemeName;
+  state.slotFiles = {};
 
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
   document.getElementById("modeBadge").textContent = strings.modeBadgeHousehold;
   document.getElementById("applicantBannerName").textContent = name;
   updateTargetSchemeBanner();
+  renderSchemeDocumentMatrix();
   document.getElementById("directModeSelectors").classList.add("hidden");
+  renderSchemeDocumentMatrix();
 
   switchStep(2);
 }
 
-// 5. Step 2: 4-Slot Image Dropzones
-function setupDropzones() {
-  const configs = [
-    { zone: "dropzoneId", input: "inputIdFile", type: "id" },
-    { zone: "dropzoneIncome", input: "inputIncomeFile", type: "income" },
-    { zone: "dropzoneHw", input: "inputHwFile", type: "hw" },
-    { zone: "dropzoneSupp", input: "inputSuppFile", type: "supp" },
-  ];
+// 5. Step 2: Declarative Dynamic Document Matrix & Portal Header Bar
+function renderPortalLinksInto(container, scheme) {
+  if (!container || !scheme) return;
+  container.innerHTML = "";
+  const links = [];
+  if (scheme.direct_apply_url) {
+    links.push({ label: "Direct Apply Portal", url: scheme.direct_apply_url, primary: true });
+  }
+  if (scheme.official_portal_url && scheme.official_portal_url !== scheme.direct_apply_url) {
+    links.push({ label: "Official Website", url: scheme.official_portal_url, primary: false });
+  }
+  if (scheme.secondary_portal_url) {
+    links.push({ label: "AgriStack / MSME Link", url: scheme.secondary_portal_url, primary: false });
+  }
 
-  configs.forEach(({ zone, input, type }) => {
-    const dz = document.getElementById(zone);
-    const inp = document.getElementById(input);
+  links.forEach((lk) => {
+    const a = document.createElement("a");
+    a.href = lk.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.className = lk.primary
+      ? "px-2.5 py-1 rounded bg-[#1D0A69] text-white font-bold text-[11px] hover:bg-[#2A1187] transition inline-flex items-center space-x-1"
+      : "px-2.5 py-1 rounded bg-white border border-slate-300 text-slate-800 font-semibold text-[11px] hover:bg-slate-100 transition inline-flex items-center space-x-1";
+    a.innerHTML = `<span>${lk.label}</span><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>`;
+    container.appendChild(a);
+  });
+}
+
+function renderSchemeDocumentMatrix() {
+  const scheme = getSelectedSchemeConfig();
+  const grid = document.getElementById("dynamicSlotsGrid");
+  if (!grid || !scheme) return;
+
+  const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
+  const slots = [...(scheme.document_slots || [])].sort((a, b) => (a.order || 99) - (b.order || 99));
+
+  const statusBadge = document.getElementById("schemeFormStatusBadge");
+  if (statusBadge) statusBadge.textContent = scheme.form_status || "ONLINE_PORTAL_DIRECT";
+
+  const countLabel = document.getElementById("schemeSlotsCountLabel");
+  if (countLabel) {
+    const reqCount = slots.filter((s) => s.required).length;
+    countLabel.textContent = `${reqCount} Mandatory / ${slots.length} Total Portal Slots`;
+  }
+
+  renderPortalLinksInto(document.getElementById("schemePortalLinksRow"), scheme);
+
+  grid.innerHTML = "";
+  slots.forEach((slot) => {
+    const slotId = slot.slot_id;
+    const isReq = Boolean(slot.required);
+    const fmtLabel = `${(slot.portal_format || "pdf").toUpperCase()} <= ${slot.max_kb || 100} KB`;
+    const primaryLabel = (state.targetLang === "hi" && slot.label_hi) ? slot.label_hi : (slot.label_en || slotId);
+    const secondaryLabel = (state.targetLang === "hi") ? slot.label_en : (slot.label_hi || "");
+
+    const dz = document.createElement("div");
+    dz.id = `dropzoneSlot_${slotId}`;
+    dz.className = "dropzone-container slot-card rounded-xl p-4 flex flex-col items-center justify-center text-center cursor-pointer min-h-[220px] relative";
+
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.id = `inputSlot_${slotId}`;
+    inp.accept = "image/png,image/jpeg,image/webp";
+    inp.setAttribute("capture", "environment");
+    inp.className = "hidden";
+    inp.addEventListener("change", (ev) => {
+      if (ev.target.files.length > 0) {
+        setSlotFile(slotId, ev.target.files[0]);
+      }
+    });
+
+    const previewBox = document.createElement("div");
+    previewBox.id = `previewSlotContainer_${slotId}`;
+    previewBox.className = "hidden w-full h-full flex flex-col items-center justify-between";
+    previewBox.innerHTML = `
+      <img id="previewSlotImg_${slotId}" class="max-h-24 mx-auto rounded border border-slate-300 object-contain shadow-sm mb-1.5" alt="${primaryLabel}">
+      <div class="w-full">
+        <span id="previewSlotName_${slotId}" class="text-xs font-semibold text-slate-800 truncate block px-1"></span>
+        <span id="previewSlotSize_${slotId}" class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 inline-block mt-1"></span>
+      </div>
+      <button type="button" id="clearSlotBtn_${slotId}" class="mt-2 text-[11px] text-red-600 font-bold hover:underline">${strings.btnRemove || "Remove"}</button>
+    `;
+
+    const promptBox = document.createElement("div");
+    promptBox.id = `promptSlotContainer_${slotId}`;
+    promptBox.className = "flex flex-col items-center";
+    promptBox.innerHTML = `
+      <div class="flex items-center gap-1.5 mb-2">
+        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-[#1D0A69]">#${slot.order || 1}</span>
+        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isReq ? "bg-red-50 text-red-700 border border-red-200" : "bg-slate-100 text-slate-600 border border-slate-200"}">${isReq ? (strings.dropRequiredBadge || "Required") : (strings.dropOptionalBadge || "Optional")}</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">${fmtLabel}</span>
+      </div>
+      <span class="font-bold text-xs sm:text-sm text-slate-800">${primaryLabel}${isReq ? " *" : ""}</span>
+      ${secondaryLabel ? `<span class="text-[11px] text-slate-500 mt-0.5">${secondaryLabel}</span>` : ""}
+      <span class="text-[11px] text-blue-700 font-semibold mt-2 underline">${strings.dropPromptClick || "Click or Drag & Drop"}</span>
+    `;
+
+    dz.appendChild(inp);
+    dz.appendChild(previewBox);
+    dz.appendChild(promptBox);
 
     dz.addEventListener("click", (e) => {
       if (e.target.tagName === "BUTTON") return;
       inp.click();
     });
-
     dz.addEventListener("dragover", (e) => {
       e.preventDefault();
       dz.classList.add("dragover");
     });
-
     dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
-
     dz.addEventListener("drop", (e) => {
       e.preventDefault();
       dz.classList.remove("dragover");
       if (e.dataTransfer.files.length > 0) {
-        setDocumentFile(type, e.dataTransfer.files[0]);
+        setSlotFile(slotId, e.dataTransfer.files[0]);
       }
     });
+
+    grid.appendChild(dz);
+
+    const clrBtn = document.getElementById(`clearSlotBtn_${slotId}`);
+    if (clrBtn) {
+      clrBtn.addEventListener("click", (ev) => clearSlotFile(ev, slotId));
+    }
+    if (state.slotFiles[slotId]) {
+      setSlotFile(slotId, state.slotFiles[slotId]);
+    }
   });
 }
 
-function handleFileSelected(e, type) {
-  if (e.target.files.length > 0) {
-    setDocumentFile(type, e.target.files[0]);
-  }
-}
-
-function setDocumentFile(type, file) {
+function setSlotFile(slotId, file) {
   hideAuditError();
+  state.slotFiles[slotId] = file;
   const sizeKb = (file.size / 1024).toFixed(1) + " KB";
-  const capitalized = type.charAt(0).toUpperCase() + type.slice(1);
-  state[`${type}File`] = file;
 
   const reader = new FileReader();
   reader.onload = (e) => {
-    const url = e.target.result;
-    const imgEl = document.getElementById(`preview${capitalized}Img`);
-    const nameEl = document.getElementById(`preview${capitalized}Name`);
-    const sizeEl = document.getElementById(`preview${capitalized}Size`);
-    const promptContainer = document.getElementById(`prompt${capitalized}Container`);
-    const previewContainer = document.getElementById(`preview${capitalized}Container`);
+    const imgEl = document.getElementById(`previewSlotImg_${slotId}`);
+    const nameEl = document.getElementById(`previewSlotName_${slotId}`);
+    const sizeEl = document.getElementById(`previewSlotSize_${slotId}`);
+    const promptContainer = document.getElementById(`promptSlotContainer_${slotId}`);
+    const previewContainer = document.getElementById(`previewSlotContainer_${slotId}`);
 
-    if (imgEl) imgEl.src = url;
+    if (imgEl) imgEl.src = e.target.result;
     if (nameEl) nameEl.textContent = file.name;
     if (sizeEl) sizeEl.textContent = sizeKb;
 
@@ -1192,26 +1306,28 @@ function setDocumentFile(type, file) {
   reader.readAsDataURL(file);
 }
 
-function clearFile(event, type) {
+function clearSlotFile(event, slotId) {
   if (event) event.stopPropagation();
-  const capitalized = type.charAt(0).toUpperCase() + type.slice(1);
-  state[`${type}File`] = null;
-
-  const inputEl = document.getElementById(`input${capitalized}File`);
-  if (inputEl) inputEl.value = "";
-
-  const promptContainer = document.getElementById(`prompt${capitalized}Container`);
-  const previewContainer = document.getElementById(`preview${capitalized}Container`);
-
+  delete state.slotFiles[slotId];
+  const inp = document.getElementById(`inputSlot_${slotId}`);
+  if (inp) inp.value = "";
+  const promptContainer = document.getElementById(`promptSlotContainer_${slotId}`);
+  const previewContainer = document.getElementById(`previewSlotContainer_${slotId}`);
   if (promptContainer) promptContainer.classList.remove("hidden");
   if (previewContainer) previewContainer.classList.add("hidden");
 }
 
-// 6. Run Document-First Pre-Submission Audit
+// 6. Run Dynamic Document-First Pre-Submission Audit
 async function runDocumentAudit() {
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
-  if (!state.idFile || !state.incomeFile) {
-    showAuditError(strings.missingDocsError);
+  const scheme = getSelectedSchemeConfig();
+  const reqSlots = (scheme?.document_slots || []).filter((s) => s.required);
+  const missingLabels = reqSlots
+    .filter((s) => !state.slotFiles[s.slot_id])
+    .map((s) => s.label_en || s.slot_id);
+
+  if (missingLabels.length > 0) {
+    showAuditError(`${strings.missingDocsError || "Missing required documents:"} ${missingLabels.join(", ")}`);
     return;
   }
   hideAuditError();
@@ -1221,10 +1337,11 @@ async function runDocumentAudit() {
   btn.innerHTML = `<span>${strings.auditingLabel}</span>`;
 
   const formData = new FormData();
-  formData.append("id_card", state.idFile);
-  formData.append("income_cert", state.incomeFile);
-  if (state.hwFile) formData.append("handwritten_slip", state.hwFile);
-  if (state.suppFile) formData.append("supporting_doc", state.suppFile);
+  Object.entries(state.slotFiles).forEach(([slotId, fileObj]) => {
+    if (fileObj) {
+      formData.append(`slot_${slotId}`, fileObj);
+    }
+  });
 
   if (state.isDirectMode) {
     const cat = document.getElementById("directCategorySelect").value;
@@ -1255,29 +1372,46 @@ async function runDocumentAudit() {
     const json = await res.json();
     state.auditId = json.audit_id;
     state.auditResult = json.audit_result;
+    state.copyPasteFields = json.copy_paste_fields || [];
+    state.schemeMeta = json.scheme_meta || null;
     state.vernacularAdvisory = json.vernacular_advisory;
     state.providers = json.providers || {};
     state.localOcr = json.local_ocr || {};
     if (json.scheme_name) {
       state.selectedSchemeName = json.scheme_name;
       updateTargetSchemeBanner();
+  renderSchemeDocumentMatrix();
     }
 
     const latestStrings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
     const m = json.preprocessor_metrics;
     if (m) {
       document.getElementById("badgeIdBlur").textContent = `${m.id_blur_score} (${m.id_is_blurry ? latestStrings.blurryTag : latestStrings.cleanTag})`;
-      document.getElementById("badgeDeskew").textContent = `${m.income_deskew_angle.toFixed(1)}° ${latestStrings.deskewCorrectedTag}`;
+      const angle = Number(m.income_deskew_angle || 0);
+      document.getElementById("badgeDeskew").textContent = `${angle.toFixed(1)}° ${latestStrings.deskewCorrectedTag}`;
 
-      const bothUnder = m.id_under_100kb && m.income_under_100kb;
+      const slotSizesSummary = Object.entries(m.slot_metrics || {})
+        .slice(0, 3)
+        .map(([sid, sm]) => `${sid}: ${sm.compressed_size_kb}KB`)
+        .join(" | ");
       document.getElementById("badgeSizeStatus").textContent =
-        `ID: ${m.id_size_kb} KB | Inc: ${m.income_size_kb} KB ${latestStrings.portalUnder100Tag}`;
-      document.getElementById("badgeSizeStatus").className = bothUnder
+        slotSizesSummary || `ID: ${m.id_size_kb} KB ${latestStrings.portalUnder100Tag}`;
+      document.getElementById("badgeSizeStatus").className = m.portal_compression_ready
         ? "font-bold text-emerald-700"
         : "font-bold text-amber-700";
     }
 
     renderAuditScoreCard(state.auditResult);
+
+    // Floating Sathi rejection alert dot
+    const errDot = document.getElementById("sathiErrorDot");
+    if (errDot) {
+      if (state.auditResult.overall_status !== "APPLICATION_READY") {
+        errDot.classList.remove("hidden");
+      } else {
+        errDot.classList.add("hidden");
+      }
+    }
 
     if (json.vernacular_advisory) {
       const audioPlayer = document.getElementById("html5AudioPlayer");
@@ -1298,12 +1432,12 @@ async function runDocumentAudit() {
     document.getElementById("telemetryIdJson").textContent = JSON.stringify(json.id_extraction || {}, null, 2);
     document.getElementById("telemetryIncomeJson").textContent = JSON.stringify(json.income_extraction || {}, null, 2);
     document.getElementById("telemetryHwJson").textContent = JSON.stringify(
-      json.handwritten_data || { status: "No handwritten slip uploaded" },
+      json.extracted_slots || json.handwritten_data || {},
       null,
       2
     );
     document.getElementById("telemetrySuppJson").textContent = JSON.stringify(
-      json.supporting_doc_data || { status: "No supporting document uploaded" },
+      json.supporting_doc_data || { status: "Covered in dynamic extracted_slots" },
       null,
       2
     );
@@ -1313,13 +1447,7 @@ async function runDocumentAudit() {
       2
     );
 
-    // Dock audit results (left 7 cols) alongside Sathi Co-Pilot (right 5 cols)
     document.getElementById("auditResultsSection").classList.remove("hidden");
-    const sathiPanel = document.getElementById("sathiDockedPanel");
-    if (sathiPanel) {
-      sathiPanel.classList.remove("lg:col-span-12");
-      sathiPanel.classList.add("lg:col-span-5");
-    }
   } catch (err) {
     showAuditError(err.message);
   } finally {
@@ -1335,7 +1463,7 @@ function renderAuditScoreCard(audit) {
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
 
   if (isReady) {
-    card.className = "rounded-xl p-6 mb-6 shadow-md border-2 border-emerald-500 bg-emerald-50 text-emerald-950";
+    card.className = "rounded-xl p-6 shadow-md border-2 border-emerald-500 bg-emerald-50 text-emerald-950";
     card.innerHTML = `
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
@@ -1350,7 +1478,7 @@ function renderAuditScoreCard(audit) {
       </div>
     `;
   } else {
-    card.className = "rounded-xl p-6 mb-6 shadow-md border-2 border-red-400 bg-red-50 text-red-950";
+    card.className = "rounded-xl p-6 shadow-md border-2 border-red-400 bg-red-50 text-red-950";
     const fails = (audit.document_checks || []).filter((c) => !c.passed);
     const failCards = fails.map((f) => {
       const msg = f.message_localized || f.message_en;
@@ -1371,7 +1499,16 @@ function renderAuditScoreCard(audit) {
       `;
     }).join("");
 
-    const summaryNotice = fails.length === 0 && audit.summary_message_en
+    const targetEval = (audit.scheme_matches || []).find((m) => m.scheme_id === state.selectedSchemeId);
+    const schemeRuleCards = (targetEval && !targetEval.currently_ready && (targetEval.failed_rules || []).length > 0)
+      ? targetEval.failed_rules.map((r) => `
+          <div class="bg-white p-3 rounded-lg border border-red-200 shadow-sm mt-2 text-xs text-red-800 font-semibold">
+            Scheme Rule Failure (${targetEval.scheme_name}): ${r}
+          </div>
+        `).join("")
+      : "";
+
+    const summaryNotice = (!failCards && !schemeRuleCards && audit.summary_message_en)
       ? `<div class="bg-white p-3.5 rounded-lg border border-red-200 shadow-sm mt-3 text-xs text-red-800 font-semibold">${audit.summary_message_en}</div>`
       : "";
 
@@ -1383,9 +1520,27 @@ function renderAuditScoreCard(audit) {
         </div>
         <h3 class="text-lg font-black mt-2">${strings.actionRequiredTitle}</h3>
         <p class="text-xs text-red-800 mt-1">${strings.submittingNowWarning}</p>
-        <div class="mt-4">${failCards}${summaryNotice}</div>
+        <div class="mt-4">${failCards}${schemeRuleCards}${summaryNotice}</div>
       </div>
     `;
+  }
+}
+
+// Global Floating Sathi Toggle
+function toggleSathiPopover(forceState) {
+  const pop = document.getElementById("sathiPopover");
+  const fab = document.getElementById("sathiFab");
+  if (!pop || !fab) return;
+  const open = typeof forceState === "boolean" ? forceState : pop.classList.contains("hidden");
+  state.sathiOpen = open;
+  if (open) {
+    pop.classList.remove("hidden");
+    fab.setAttribute("aria-expanded", "true");
+    const inp = document.getElementById("chatInput");
+    if (inp) setTimeout(() => inp.focus(), 50);
+  } else {
+    pop.classList.add("hidden");
+    fab.setAttribute("aria-expanded", "false");
   }
 }
 
@@ -1410,10 +1565,12 @@ async function sendChatMessage(presetQuery) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         query: query,
-        conversation_history: historySnapshot,
+        conversation_history: historySnapshot.slice(-6),
         audit_id: state.auditId,
         audit_result: state.auditResult,
         household_data: state.familyData,
+        scheme_id: state.selectedSchemeId,
+        selected_scheme: getSelectedSchemeConfig(),
         target_lang: state.targetLang,
       }),
     });
@@ -1556,7 +1713,21 @@ async function uploadVoiceClip(e) {
   }
 }
 
-// 8. Step 3: Review, Simulated e-District Filing & Real Audit-ID PDF Downloads
+// 8. Step 3: Portal-Ready Filing Kit, Copy-Paste Assist & Simulated e-District Receipt
+function copyFieldText(text, btnEl) {
+  if (!text) return;
+  navigator.clipboard?.writeText(text).catch(() => {});
+  if (btnEl) {
+    const prev = btnEl.textContent;
+    btnEl.textContent = "Copied!";
+    btnEl.classList.add("bg-emerald-700", "text-white");
+    setTimeout(() => {
+      btnEl.textContent = prev;
+      btnEl.classList.remove("bg-emerald-700", "text-white");
+    }, 1200);
+  }
+}
+
 function populateStep3Form() {
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
   const summary = state.auditResult?.extracted_summary || {};
@@ -1576,6 +1747,56 @@ function populateStep3Form() {
   document.getElementById("formCategory").textContent = `${cat} • Uttar Pradesh`;
   document.getElementById("formFamilyId").textContent = state.familyId || "DIRECT_MODE";
   document.getElementById("formCsc").textContent = district ? `${strings.cscPrefix} ${district}` : strings.cscPrefix;
+
+  if (state.auditId) {
+    const zipHref = `/api/export/portal-pack/${encodeURIComponent(state.auditId)}`;
+    const pdfHref = `/api/pdf/application?audit_id=${encodeURIComponent(state.auditId)}`;
+    const kitZip = document.getElementById("kitDownloadPortalZip");
+    const kitPdf = document.getElementById("kitDownloadAppPdf");
+    if (kitZip) kitZip.href = zipHref;
+    if (kitPdf) kitPdf.href = pdfHref;
+  }
+
+  const portalScheme = state.schemeMeta || getSelectedSchemeConfig();
+  renderPortalLinksInto(document.getElementById("step3PortalLinks"), portalScheme);
+
+  const cpWrap = document.getElementById("copyPasteSectionsContainer");
+  if (cpWrap) {
+    cpWrap.innerHTML = "";
+    const sections = state.copyPasteFields || [];
+    if (sections.length === 0) {
+      cpWrap.innerHTML = `<div class="text-xs text-slate-500">Run an audit with a selected scheme to populate exact portal-order fields.</div>`;
+    } else {
+      sections.forEach((sec) => {
+        const block = document.createElement("div");
+        block.className = "border border-slate-200 rounded-lg overflow-hidden";
+        const hdr = document.createElement("div");
+        hdr.className = "bg-slate-100 px-3.5 py-2 font-bold text-xs text-slate-800 border-b border-slate-200";
+        hdr.textContent = sec.section;
+        block.appendChild(hdr);
+
+        const body = document.createElement("div");
+        body.className = "divide-y divide-slate-100";
+        (sec.fields || []).forEach((f) => {
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-3 px-3.5 py-2 text-xs bg-white";
+          const left = document.createElement("div");
+          left.innerHTML = `<span class="text-slate-500 font-semibold">${f.label}:</span> <span class="font-mono font-bold text-slate-900 ml-1">${f.value || "—"}</span>`;
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "px-2.5 py-1 rounded border border-slate-300 bg-slate-50 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] flex-shrink-0 transition";
+          copyBtn.textContent = "Copy";
+          copyBtn.disabled = !f.value;
+          copyBtn.addEventListener("click", () => copyFieldText(f.value, copyBtn));
+          row.appendChild(left);
+          row.appendChild(copyBtn);
+          body.appendChild(row);
+        });
+        block.appendChild(body);
+        cpWrap.appendChild(block);
+      });
+    }
+  }
 }
 
 async function fileApplicationOnEdistrict() {
@@ -1610,8 +1831,11 @@ async function fileApplicationOnEdistrict() {
 
     const appHref = `/api/pdf/application?audit_id=${encodeURIComponent(state.auditId)}&tracking_id=${encodeURIComponent(json.tracking_id)}`;
     const recHref = `/api/pdf/receipt?audit_id=${encodeURIComponent(state.auditId)}&tracking_id=${encodeURIComponent(json.tracking_id)}`;
+    const zipHref = `/api/export/portal-pack/${encodeURIComponent(state.auditId)}`;
     document.getElementById("btnDownloadAppPdf").href = appHref;
     document.getElementById("btnDownloadReceiptPdf").href = recHref;
+    const btnZip = document.getElementById("btnDownloadPortalZip");
+    if (btnZip) btnZip.href = zipHref;
 
     document.getElementById("receiptResultCard").classList.remove("hidden");
 

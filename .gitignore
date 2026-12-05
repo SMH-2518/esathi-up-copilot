@@ -18,3 +18,11 @@ env/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Diagnostics, raw source archives & quarantine backups
+ocr_diagnostic_report.md
+diagnose_and_fix_ocr.py
+raw_forms/
+templates/forms/_quarantine/
+templates/forms/_preview_*.png
+*.bak

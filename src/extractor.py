@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 from datetime import datetime
+import io
 import json
 import os
 import re
@@ -21,6 +22,7 @@ from typing import Any, Dict, Optional, Tuple, Type, TypeVar
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
+from PIL import Image
 from pydantic import BaseModel, Field, PrivateAttr
 import requests
 
@@ -35,7 +37,7 @@ GROQ_VISION_MODEL = "qwen/qwen3.8-27b"
 
 
 class IdentityDocData(BaseModel):
-    """Structured extraction schema for Citizen Identity Card."""
+    """Structured extraction schema for Citizen Identity Card (Aadhaar/PAN/Voter/e-Shram)."""
     full_name: str = Field(
         ...,
         description="The full legal name of the card holder as printed on the identity card.",
@@ -55,6 +57,22 @@ class IdentityDocData(BaseModel):
     district: Optional[str] = Field(
         None,
         description="District or city mentioned in the address (e.g., Lucknow).",
+    )
+    relation_name: Optional[str] = Field(
+        None,
+        description="Father's, mother's, or spouse's name printed on the card if present.",
+    )
+    id_number_masked: Optional[str] = Field(
+        None,
+        description="Masked trailing 4 digits only if printed safely (never output full 12-digit Aadhaar).",
+    )
+    pan_number: Optional[str] = Field(
+        None,
+        description="10-character PAN identifier if the uploaded document is a PAN card.",
+    )
+    category_hint: Optional[str] = Field(
+        None,
+        description="Social category if mentioned on the ID/card.",
     )
     extraction_confidence: float = Field(
         default=0.95,
@@ -89,12 +107,136 @@ class IncomeCertData(BaseModel):
         None,
         description="Designation of issuing officer (e.g., Tehsildar, Sub-Divisional Magistrate).",
     )
+    certificate_number: Optional[str] = Field(
+        None,
+        description="e-District income certificate serial/reference number if visible.",
+    )
+    tehsil: Optional[str] = Field(
+        None,
+        description="Tehsil name printed on the e-District income certificate if visible.",
+    )
     extraction_confidence: float = Field(
         default=0.95,
         ge=0.0,
         le=1.0,
         description="Confidence score between 0.0 and 1.0 regarding document legibility and extraction.",
     )
+
+    _ocr_provider: str = PrivateAttr(default="")
+    _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
+
+
+class CasteCertData(BaseModel):
+    """Structured extraction schema for e-District Caste / Category / Disability-Exempt Certificate."""
+    applicant_name: Optional[str] = Field(None, description="Full name of the certificate holder.")
+    caste_category: Optional[str] = Field(None, description="Category classification (OBC, SC, ST, General, EWS).")
+    sub_caste: Optional[str] = Field(None, description="Specific caste/sub-caste name as printed.")
+    certificate_number: Optional[str] = Field(None, description="e-District certificate serial/reference number.")
+    issue_date_iso: Optional[str] = Field(None, description="Issue date in ISO YYYY-MM-DD format.")
+    issuing_state: Optional[str] = Field(None, description="Issuing state name (e.g., Uttar Pradesh).")
+    issuing_authority: Optional[str] = Field(None, description="Issuing authority title (e.g., Tehsildar).")
+    extraction_confidence: float = Field(default=0.95, ge=0.0, le=1.0)
+
+    _ocr_provider: str = PrivateAttr(default="")
+    _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
+
+
+class AcademicOrSkillData(BaseModel):
+    """Structured extraction schema for Marksheets, Fee Receipts, MKSY Stage Proof, Education & Skill Certs."""
+    student_or_applicant_name: Optional[str] = Field(None, description="Student or trainee full name.")
+    institution_name: Optional[str] = Field(None, description="School, college, university, or training institute.")
+    course_or_class: Optional[str] = Field(None, description="Current or passed class, course, degree, or stage.")
+    highest_class_passed: Optional[str] = Field(
+        None,
+        description="Highest school class or degree passed (e.g., Class 8, Class 10, Class 12, Graduate).",
+    )
+    passed_status: Optional[str] = Field(None, description="Result status such as Pass, Promoted, Completed, Failed.")
+    skill_certificate_number: Optional[str] = Field(None, description="Skill/RSETI/PMKVY/ITI certificate number if present.")
+    issuing_body: Optional[str] = Field(None, description="Board, university, or skill council (UPMSP, CBSE, RSETI, NCVT).")
+    bank_ifsc: Optional[str] = Field(None, description="Bank branch IFSC code if printed on the fee slip.")
+    notes: Optional[str] = Field(None, description="Key academic/fee/immunization/enrollment remarks.")
+    extraction_confidence: float = Field(default=0.95, ge=0.0, le=1.0)
+
+    _ocr_provider: str = PrivateAttr(default="")
+    _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
+
+
+class VitalOrMedicalData(BaseModel):
+    """Structured extraction schema for Birth, Death, UDID/Disability, FIR/Postmortem, or Remarriage Certs."""
+    subject_name: Optional[str] = Field(None, description="Full name of the citizen, child, widow/applicant, or deceased person.")
+    relation_or_spouse_name: Optional[str] = Field(None, description="Spouse, father, or claimant name if printed.")
+    document_subtype: Optional[str] = Field(
+        None,
+        description="Document subtype (e.g., Birth Certificate, Death Certificate, UDID Disability Certificate, FIR / Post-Mortem Report).",
+    )
+    event_date_iso: Optional[str] = Field(
+        None,
+        description="Date of birth, death, marriage, or certificate issue date in ISO YYYY-MM-DD format.",
+    )
+    accident_date_iso: Optional[str] = Field(
+        None,
+        description="Date of accident/incident (if FIR, postmortem, or accident claim document) in ISO YYYY-MM-DD format.",
+    )
+    disability_percent: Optional[int] = Field(
+        None,
+        description="Disability percentage as integer (e.g., 40, 60, 80) if Disability/UDID certificate.",
+    )
+    is_leprosy_cured: Optional[bool] = Field(
+        None,
+        description="True if certificate explicitly states Leprosy / Kushtharog cured.",
+    )
+    registration_or_udid_number: Optional[str] = Field(
+        None,
+        description="UDID number, CRS registration number, or FIR number.",
+    )
+    issuing_authority: Optional[str] = Field(None, description="Hospital, CMO, Gram Panchayat, Nagar Nigam, or Police Station.")
+    notes: Optional[str] = Field(None, description="Relevant clinical or vital remarks.")
+    extraction_confidence: float = Field(default=0.95, ge=0.0, le=1.0)
+
+    _ocr_provider: str = PrivateAttr(default="")
+    _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
+
+
+class LandOrBusinessData(BaseModel):
+    """Structured extraction schema for Khatauni RoR, Trade Certs, CM-YUVA Project Report, and Affidavits."""
+    applicant_or_khatedar_name: Optional[str] = Field(
+        None,
+        description="Name of the farmer/khatedar, artisan, or entrepreneur as printed.",
+    )
+    document_subtype: Optional[str] = Field(
+        None,
+        description="Subtype (e.g., Khatauni RoR, Traditional Trade Certificate, Detailed Project Report, Notarized Affidavit).",
+    )
+    khata_number: Optional[str] = Field(None, description="Khata number from Khatauni if present.")
+    gata_khasra_number: Optional[str] = Field(None, description="Gata/Khasra plot number if present.")
+    land_area_hectares: Optional[float] = Field(None, description="Recorded agricultural land area in hectares if present.")
+    district: Optional[str] = Field(None, description="District printed on the record.")
+    tehsil: Optional[str] = Field(None, description="Tehsil or village/gram panchayat printed on the record.")
+    trade_name: Optional[str] = Field(
+        None,
+        description="Artisan trade or craft name (e.g., Carpenter, Tailor, Potter, Electrician, Barber) if trade/craft certificate.",
+    )
+    project_cost_inr: Optional[int] = Field(None, description="Proposed enterprise project cost in INR if project report.")
+    declared_scheme: Optional[str] = Field(None, description="Welfare scheme name referenced.")
+    summary_notes: Optional[str] = Field(None, description="Summary remarks from land record, DPR, or affidavit.")
+    extraction_confidence: float = Field(default=0.95, ge=0.0, le=1.0)
+
+    _ocr_provider: str = PrivateAttr(default="")
+    _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
+
+
+class BankOrPhotoData(BaseModel):
+    """Structured extraction schema for Bank Passbook / Cancelled Cheque or Passport Photo pre-flight."""
+    account_holder_name: Optional[str] = Field(None, description="Name of bank account holder printed on passbook/cheque.")
+    bank_name: Optional[str] = Field(None, description="Bank name and branch name.")
+    bank_ifsc: Optional[str] = Field(None, description="11-character IFSC code (e.g., SBIN0001234).")
+    account_last4: Optional[str] = Field(None, description="Only last 4 digits of bank account if visible (masked privacy).")
+    is_dbt_seeded: Optional[bool] = Field(None, description="True if NPCI/Aadhaar DBT seeding endorsement is noted.")
+    is_photo_or_signature: bool = Field(default=False, description="True if slot is a photo/signature image.")
+    image_width: Optional[int] = Field(None, description="Width in pixels for photo/signature slots.")
+    image_height: Optional[int] = Field(None, description="Height in pixels for photo/signature slots.")
+    size_kb: Optional[float] = Field(None, description="Image payload size in KB.")
+    extraction_confidence: float = Field(default=0.95, ge=0.0, le=1.0)
 
     _ocr_provider: str = PrivateAttr(default="")
     _local_ocr: Dict[str, Any] = PrivateAttr(default_factory=dict)
@@ -214,7 +356,7 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
     text = raw_text or ""
     low = text.lower()
 
-    if doc_kind == "id_card":
+    if doc_kind in ("id_card", "identity"):
         name_match = re.search(
             r"(?:Full\s*Name|Name|Holder)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})",
             text,
@@ -231,6 +373,7 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
             text,
             re.IGNORECASE,
         )
+        pan_match = re.search(r"\b([A-Z]{5}[0-9]{4}[A-Z])\b", text)
         state = "Uttar Pradesh" if ("uttar pradesh" in low or re.search(r"\bu\.?p\.?\b", low)) else None
         return IdentityDocData(
             full_name=name_match.group(1).strip().splitlines()[0] if name_match else "",
@@ -238,6 +381,7 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
             gender=gender_match.group(1).capitalize() if gender_match else None,
             state=state,
             district=dist_match.group(1).strip().splitlines()[0] if dist_match else None,
+            pan_number=pan_match.group(1) if pan_match else None,
             extraction_confidence=0.55,
         )
 
@@ -300,7 +444,93 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
             extraction_confidence=0.5,
         )
 
-    # supporting
+    if doc_kind == "caste_cert":
+        name_match = re.search(
+            r"(?:Applicant\s*Name|Holder|Name)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})",
+            text,
+            re.IGNORECASE,
+        )
+        cat_match = re.search(r"\b(OBC|SC|ST|General|EWS)\b", text, re.IGNORECASE)
+        cert_match = re.search(r"(?:Cert(?:ificate)?\s*(?:No\.?|Number)|Ref)\s*[:\-]?\s*([A-Z0-9/-]{5,30})", text, re.IGNORECASE)
+        issue_match = re.search(r"(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})", text)
+        return CasteCertData(
+            applicant_name=name_match.group(1).strip().splitlines()[0] if name_match else None,
+            caste_category=cat_match.group(1).upper() if cat_match else None,
+            certificate_number=cert_match.group(1).strip() if cert_match else None,
+            issue_date_iso=_normalize_date_to_iso(issue_match.group(1)) if issue_match else None,
+            issuing_state="Uttar Pradesh" if ("uttar pradesh" in low or "edistrict.up" in low) else None,
+            extraction_confidence=0.5,
+        )
+
+    if doc_kind == "academic_or_skill":
+        name_match = re.search(r"(?:Student|Applicant|Name)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})", text, re.IGNORECASE)
+        ifsc_match = re.search(r"\b([A-Z]{4}0[A-Z0-9]{6})\b", text)
+        inst_match = re.search(r"(?:College|Institute|University|School)\s*[:\-]?\s*([A-Za-z0-9 .,&'-]{3,60})", text, re.IGNORECASE)
+        cls_match = re.search(r"\b(Class\s*(?:8|9|10|11|12)|8th|10th|12th|B\.?A\.?|B\.?Sc\.?|B\.?Tech|M\.?A\.?|Polytechnic|ITI)\b", text, re.IGNORECASE)
+        pass_match = re.search(r"\b(Passed|Pass|Promoted|Completed|Fail(?:ed)?)\b", text, re.IGNORECASE)
+        cert_match = re.search(r"(?:Skill|RSETI|PMKVY|Cert(?:ificate)?)\s*(?:No\.?|ID)?\s*[:\-]?\s*([A-Z0-9/-]{4,30})", text, re.IGNORECASE)
+        return AcademicOrSkillData(
+            student_or_applicant_name=name_match.group(1).strip().splitlines()[0] if name_match else None,
+            institution_name=inst_match.group(1).strip().splitlines()[0] if inst_match else None,
+            course_or_class=cls_match.group(1).strip() if cls_match else None,
+            highest_class_passed=cls_match.group(1).strip() if cls_match else None,
+            passed_status=pass_match.group(1).capitalize() if pass_match else None,
+            skill_certificate_number=cert_match.group(1).strip() if cert_match else None,
+            bank_ifsc=ifsc_match.group(1) if ifsc_match else None,
+            notes=text[:200],
+            extraction_confidence=0.5,
+        )
+
+    if doc_kind == "vital_or_medical":
+        name_match = re.search(r"(?:Name|Subject|Widow|Child|Deceased)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})", text, re.IGNORECASE)
+        pct_match = re.search(r"(\d{1,3})\s*%", text)
+        date_matches = re.findall(r"\b(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})\b", text)
+        acc_match = re.search(r"(?:Accident|Incident|DOD|Death)\s*(?:Date)?\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})", text, re.IGNORECASE)
+        subtype = "Disability Certificate" if ("disability" in low or "udid" in low or "divyang" in low) else (
+            "Death Certificate" if "death" in low else (
+                "Birth Certificate" if "birth" in low else (
+                    "FIR / Post-Mortem Report" if ("fir" in low or "post" in low or "accident" in low) else "Vital Certificate"
+                )
+            )
+        )
+        return VitalOrMedicalData(
+            subject_name=name_match.group(1).strip().splitlines()[0] if name_match else None,
+            document_subtype=subtype,
+            event_date_iso=_normalize_date_to_iso(date_matches[0]) if date_matches else None,
+            accident_date_iso=_normalize_date_to_iso(acc_match.group(1)) if acc_match else None,
+            disability_percent=int(pct_match.group(1)) if pct_match and int(pct_match.group(1)) <= 100 else None,
+            is_leprosy_cured=("leprosy" in low or "kushtha" in low),
+            notes=text[:200],
+            extraction_confidence=0.5,
+        )
+
+    if doc_kind == "land_or_business":
+        name_match = re.search(r"(?:Khatedar|Applicant|Artisan|Name|Entrepreneur)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})", text, re.IGNORECASE)
+        khata_match = re.search(r"(?:Khata\s*(?:No\.?)?)\s*[:\-]?\s*([A-Za-z0-9/-]{1,20})", text, re.IGNORECASE)
+        gata_match = re.search(r"(?:Gata|Khasra)\s*(?:No\.?)?\s*[:\-]?\s*([A-Za-z0-9/-]{1,25})", text, re.IGNORECASE)
+        trade_match = re.search(r"(?:Trade|Craft|Skill|Artisan)\s*[:\-]\s*([A-Za-z][A-Za-z &-]{2,40})", text, re.IGNORECASE)
+        cost_match = re.search(r"(?:Project\s*Cost|Capital|Outlay)\s*[:\-]?\s*(?:Rs\.?|INR)?\s*([\d,]{4,10})", text, re.IGNORECASE)
+        return LandOrBusinessData(
+            applicant_or_khatedar_name=name_match.group(1).strip().splitlines()[0] if name_match else None,
+            khata_number=khata_match.group(1).strip() if khata_match else None,
+            gata_khasra_number=gata_match.group(1).strip() if gata_match else None,
+            trade_name=trade_match.group(1).strip().splitlines()[0] if trade_match else None,
+            project_cost_inr=int(cost_match.group(1).replace(",", "")) if cost_match else None,
+            summary_notes=text[:200],
+            extraction_confidence=0.5,
+        )
+
+    if doc_kind == "bank_or_photo":
+        name_match = re.search(r"(?:Account\s*Holder|Holder|Name)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})", text, re.IGNORECASE)
+        ifsc_match = re.search(r"\b([A-Z]{4}0[A-Z0-9]{6})\b", text)
+        return BankOrPhotoData(
+            account_holder_name=name_match.group(1).strip().splitlines()[0] if name_match else None,
+            bank_ifsc=ifsc_match.group(1) if ifsc_match else None,
+            is_dbt_seeded=("dbt" in low or "npci" in low),
+            extraction_confidence=0.5,
+        )
+
+    # supporting (legacy)
     doc_type = "Supporting Document"
     if "caste" in low:
         doc_type = "Caste Certificate"
@@ -663,6 +893,107 @@ class DocumentExtractor:
             prompt=prompt,
             doc_kind="supporting",
         )
+
+    def extract_slot(
+        self,
+        slot_spec: Dict[str, Any],
+        image_bytes: bytes,
+        mime_type: str = "image/png",
+    ) -> BaseModel:
+        """Scheme-driven extractor dispatch using document_slots[*].extractor_type.
+
+        Photo/signature slots (`is_photo=True`) skip LLM OCR completely and perform only
+        in-memory image dimension and size verification.
+        """
+        extractor_type = (slot_spec or {}).get("extractor_type", "supporting")
+        slot_label = (slot_spec or {}).get("label_en") or (slot_spec or {}).get("label") or extractor_type
+        slot_desc = (slot_spec or {}).get("description", "")
+
+        if (slot_spec or {}).get("is_photo"):
+            with Image.open(io.BytesIO(image_bytes)) as img:
+                w, h = img.size
+            size_kb = round(len(image_bytes) / 1024.0, 2)
+            res = BankOrPhotoData(
+                is_photo_or_signature=True,
+                image_width=w,
+                image_height=h,
+                size_kb=size_kb,
+                extraction_confidence=0.99,
+            )
+            res._ocr_provider = "Image Pre-flight Only (Photo/Signature)"
+            res._local_ocr = {"available": True, "char_count": 0, "skipped_reason": "is_photo=true"}
+            return res
+
+        slot_hint = f"Slot: '{slot_label}'. Context: {slot_desc}"
+
+        if extractor_type == "identity":
+            prompt = (
+                "You are a specialized UP government document OCR assistant. "
+                f"{slot_hint}. "
+                "Extract the legal name, date of birth (YYYY-MM-DD), gender, state, district, relation name, "
+                "PAN number (if PAN card), and only masked last 4 digits if any ID number appears (never full Aadhaar digits). "
+                "Leave fields null if not explicitly printed. Return valid JSON."
+            )
+            return self._extract_structured(image_bytes, mime_type, IdentityDocData, prompt, doc_kind="identity")
+
+        if extractor_type == "income_cert":
+            prompt = (
+                "You are a specialized UP revenue document OCR assistant. "
+                f"{slot_hint}. "
+                "Extract applicant_name, annual_income_inr (integer), issue_date_iso (YYYY-MM-DD), "
+                "issuing_state, issuing_authority, certificate_number, and tehsil. "
+                "Leave unprinted fields null. Return valid JSON."
+            )
+            return self._extract_structured(image_bytes, mime_type, IncomeCertData, prompt, doc_kind="income_cert")
+
+        if extractor_type == "caste_cert":
+            prompt = (
+                "You are a specialized UP e-District Caste Certificate OCR assistant. "
+                f"{slot_hint}. "
+                "Extract applicant_name, caste_category (OBC/SC/ST/General/EWS), sub_caste, certificate_number, "
+                "issue_date_iso (YYYY-MM-DD), issuing_state, and issuing_authority. Return valid JSON."
+            )
+            return self._extract_structured(image_bytes, mime_type, CasteCertData, prompt, doc_kind="caste_cert")
+
+        if extractor_type == "academic_or_skill":
+            prompt = (
+                "You are a specialized academic, skill, and scholarship document OCR assistant. "
+                f"{slot_hint}. "
+                "Extract student_or_applicant_name, institution_name, course_or_class, highest_class_passed, "
+                "passed_status, skill_certificate_number, issuing_body, bank_ifsc, and notes. Return valid JSON."
+            )
+            return self._extract_structured(image_bytes, mime_type, AcademicOrSkillData, prompt, doc_kind="academic_or_skill")
+
+        if extractor_type == "vital_or_medical":
+            prompt = (
+                "You are a specialized UP vital/medical certificate OCR assistant (Birth, Death, UDID/Disability, FIR/Postmortem). "
+                f"{slot_hint}. "
+                "Extract subject_name, relation_or_spouse_name, document_subtype, event_date_iso (YYYY-MM-DD), "
+                "accident_date_iso (YYYY-MM-DD if FIR/postmortem/accident claim), disability_percent (integer if disability cert), "
+                "is_leprosy_cured (boolean), registration_or_udid_number, issuing_authority, and notes. Return valid JSON."
+            )
+            return self._extract_structured(image_bytes, mime_type, VitalOrMedicalData, prompt, doc_kind="vital_or_medical")
+
+        if extractor_type == "land_or_business":
+            prompt = (
+                "You are a specialized UP land record (Bhulekh Khatauni), MSME DPR, and artisan trade OCR assistant. "
+                f"{slot_hint}. "
+                "Extract applicant_or_khatedar_name, document_subtype, khata_number, gata_khasra_number, "
+                "land_area_hectares, district, tehsil, trade_name, project_cost_inr, declared_scheme, and summary_notes. "
+                "Return valid JSON."
+            )
+            return self._extract_structured(image_bytes, mime_type, LandOrBusinessData, prompt, doc_kind="land_or_business")
+
+        if extractor_type == "bank_or_photo":
+            prompt = (
+                "You are a specialized DBT bank passbook OCR assistant. "
+                f"{slot_hint}. "
+                "Extract account_holder_name, bank_name, bank_ifsc (11-char IFSC), account_last4 (last 4 digits only), "
+                "and is_dbt_seeded. Never output full bank account numbers. Return valid JSON."
+            )
+            return self._extract_structured(image_bytes, mime_type, BankOrPhotoData, prompt, doc_kind="bank_or_photo")
+
+        return self.extract_supporting_doc(image_bytes=image_bytes, mime_type=mime_type)
 
     def transcribe_vernacular_audio(self, audio_bytes: bytes, mime_type: str = "audio/wav") -> str:
         """Transcribe spoken citizen vernacular audio (Awadhi, Bhojpuri, Hindi, Urdu) using Gemini."""

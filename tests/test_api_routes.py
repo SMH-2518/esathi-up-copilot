@@ -25,27 +25,33 @@ def _make_dummy_png_bytes() -> bytes:
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:
-    chunks = [pdf_bytes.decode("latin-1", errors="ignore")]
-    for match in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", pdf_bytes, re.DOTALL):
-        try:
-            chunks.append(zlib.decompress(match.group(1)).decode("latin-1", errors="ignore"))
-        except Exception:
-            pass
-    return "\n".join(chunks)
+    import fitz
+
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    text = "\n".join(page.get_text() for page in doc)
+    doc.close()
+    return text
 
 
-def test_get_api_schemes_returns_all_four_schemes():
+def test_get_api_schemes_returns_all_eleven_schemes():
     client = TestClient(server.app)
     resp = client.get("/api/schemes")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["total"] == 4
+    assert data["total"] == 11
     scheme_ids = {s["scheme_id"] for s in data["schemes"]}
     assert scheme_ids == {
         "up_post_matric_obc",
         "up_post_matric_sc_st",
-        "up_old_age_pension",
         "up_kanya_sumangala",
+        "up_old_age_pension",
+        "up_widow_pension",
+        "up_divyang_pension",
+        "up_samuhik_vivah",
+        "up_pm_kisan_agristack",
+        "up_krishak_durghatna",
+        "up_cm_yuva",
+        "up_vishwakarma_2",
     }
 
 

@@ -1,0 +1,19 @@
+{
+  "scheme_id": "up_widow_pension",
+  "title": "OFFICIAL PRE-FILLED CITIZEN APPLICATION FIELDS (NIRASHRIT MAHILA PENSION)",
+  "header_y": 394,
+  "fields": [
+    { "name": "applicant_name", "label": "Applicant Name", "page": 0, "label_rect": [38, 418, 152, 440], "rect": [156, 418, 288, 440], "font_size": 9 },
+    { "name": "deceased_spouse", "label": "Deceased Husband Name", "page": 0, "label_rect": [304, 418, 418, 440], "rect": [422, 418, 556, 440], "font_size": 9 },
+    { "name": "dob", "label": "Date of Birth", "page": 0, "label_rect": [38, 452, 152, 474], "rect": [156, 452, 288, 474], "font_size": 9 },
+    { "name": "gender", "label": "Gender", "page": 0, "label_rect": [304, 452, 418, 474], "rect": [422, 452, 556, 474], "font_size": 9 },
+    { "name": "category", "label": "Caste Category", "page": 0, "label_rect": [38, 486, 152, 508], "rect": [156, 486, 288, 508], "font_size": 9 },
+    { "name": "district", "label": "District", "page": 0, "label_rect": [304, 486, 418, 508], "rect": [422, 486, 556, 508], "font_size": 9 },
+    { "name": "state", "label": "Domicile State", "page": 0, "label_rect": [38, 520, 152, 542], "rect": [156, 520, 288, 542], "font_size": 9 },
+    { "name": "annual_income_inr", "label": "Annual Income (INR)", "page": 0, "label_rect": [304, 520, 418, 542], "rect": [422, 520, 556, 542], "font_size": 9 },
+    { "name": "family_id", "label": "UP Family ID", "page": 0, "label_rect": [38, 554, 152, 576], "rect": [156, 554, 288, 576], "font_size": 9 },
+    { "name": "bank_account_masked", "label": "Bank Account (Masked)", "page": 0, "label_rect": [304, 554, 418, 576], "rect": [422, 554, 556, 576], "font_size": 9 },
+    { "name": "bank_ifsc", "label": "Bank IFSC Code", "page": 0, "label_rect": [38, 588, 152, 610], "rect": [156, 588, 288, 610], "font_size": 9 },
+    { "name": "application_date", "label": "Application Date", "page": 0, "label_rect": [304, 588, 418, 610], "rect": [422, 588, 556, 610], "font_size": 9 }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "scheme_id": "up_post_matric_obc",
+  "title": "OFFICIAL PRE-FILLED CITIZEN APPLICATION FIELDS (POST-MATRIC OBC SCHOLARSHIP)",
+  "header_y": 466,
+  "fields": [
+    { "name": "applicant_name", "label": "Student Name", "page": 0, "label_rect": [38, 490, 152, 512], "rect": [156, 490, 288, 512], "font_size": 9 },
+    { "name": "father_or_husband_name", "label": "Father / Guardian Name", "page": 0, "label_rect": [304, 490, 418, 512], "rect": [422, 490, 556, 512], "font_size": 9 },
+    { "name": "dob", "label": "Date of Birth", "page": 0, "label_rect": [38, 524, 152, 546], "rect": [156, 524, 288, 546], "font_size": 9 },
+    { "name": "gender", "label": "Gender", "page": 0, "label_rect": [304, 524, 418, 546], "rect": [422, 524, 556, 546], "font_size": 9 },
+    { "name": "category", "label": "Caste Category", "page": 0, "label_rect": [38, 558, 152, 580], "rect": [156, 558, 288, 580], "font_size": 9 },
+    { "name": "district", "label": "District", "page": 0, "label_rect": [304, 558, 418, 580], "rect": [422, 558, 556, 580], "font_size": 9 },
+    { "name": "state", "label": "Domicile State", "page": 0, "label_rect": [38, 592, 152, 614], "rect": [156, 592, 288, 614], "font_size": 9 },
+    { "name": "annual_income_inr", "label": "Annual Income (INR)", "page": 0, "label_rect": [304, 592, 418, 614], "rect": [422, 592, 556, 614], "font_size": 9 },
+    { "name": "institution_name", "label": "Institution Name", "page": 0, "label_rect": [38, 626, 152, 648], "rect": [156, 626, 288, 648], "font_size": 9 },
+    { "name": "course_or_class", "label": "Course / Class", "page": 0, "label_rect": [304, 626, 418, 648], "rect": [422, 626, 556, 648], "font_size": 9 },
+    { "name": "bank_ifsc", "label": "Bank IFSC Code", "page": 0, "label_rect": [38, 660, 152, 682], "rect": [156, 660, 288, 682], "font_size": 9 },
+    { "name": "application_date", "label": "Application Date", "page": 0, "label_rect": [304, 660, 418, 682], "rect": [422, 660, 556, 682], "font_size": 9 }
+  ]
+}

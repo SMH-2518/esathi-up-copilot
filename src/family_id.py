@@ -210,51 +210,73 @@ def proactive_family_audit(
         dob = m.get("date_of_birth_iso", "")
         age = _calculate_age(dob, as_of)
         gender = m.get("gender", "")
+        occupation = (m.get("occupation") or "").lower()
         eligible_schemes = []
 
         for s in schemes_list:
             scheme_id = s.get("scheme_id")
+            elig = s.get("eligibility_rules", {})
 
             # 1. State Domicile Check
             if s.get("required_state") != state:
                 continue
 
             # 2. Caste Category Check
-            allowed_cats = s.get("allowed_categories", [])
+            allowed_cats = s.get("allowed_categories") or elig.get("allowed_categories") or []
             if allowed_cats and category not in allowed_cats:
                 continue
 
-            # 3. Age Range Check
-            min_age = s.get("min_age", 0)
-            max_age = s.get("max_age", 120)
+            # 3. Age Range Check (safely handle None bounds)
+            min_age = s.get("min_age") if s.get("min_age") is not None else (elig.get("min_age") or 0)
+            max_age = s.get("max_age") or elig.get("max_age") or 120
             if not (min_age <= age <= max_age):
                 continue
 
             # 4. Target Gender Check
-            target_gender = s.get("target_gender")
-            if target_gender and gender != target_gender:
+            target_gender = s.get("target_gender") or elig.get("required_gender")
+            if target_gender and gender.lower() != target_gender.lower():
                 continue
 
-            # 5. Income Cap Check
+            # 5. Event / Condition Gate so event-specific relief isn't mis-targeted
+            if scheme_id == "up_widow_pension" and not m.get("is_widow"):
+                continue
+            if scheme_id == "up_divyang_pension" and not m.get("disability_percent"):
+                continue
+            if scheme_id == "up_krishak_durghatna" and not m.get("accident_claim"):
+                continue
+            if scheme_id == "up_pm_kisan_agristack" and "farmer" not in occupation and "kisan" not in occupation and "agri" not in occupation and not m.get("has_land"):
+                continue
+
+            # 6. Income Cap Check (Rural/Urban, Flat cap, or No-cap schemes)
             income_passed = True
-            if "max_annual_income_rural_inr" in s and "max_annual_income_urban_inr" in s:
-                cap = s["max_annual_income_rural_inr"] if residence_area == "Rural" else s["max_annual_income_urban_inr"]
+            rural_cap = s.get("max_annual_income_rural_inr") or elig.get("max_annual_income_rural_inr")
+            urban_cap = s.get("max_annual_income_urban_inr") or elig.get("max_annual_income_urban_inr")
+            flat_cap = s.get("max_annual_income_inr") if s.get("max_annual_income_inr") is not None else elig.get("max_annual_income_inr")
+
+            if elig.get("no_income_cap"):
+                income_passed = True
+            elif rural_cap is not None and urban_cap is not None:
+                cap = rural_cap if residence_area == "Rural" else urban_cap
                 if annual_income > cap:
                     income_passed = False
-            elif "max_annual_income_inr" in s:
-                cap = s["max_annual_income_inr"]
-                if annual_income > cap:
+            elif flat_cap is not None:
+                if annual_income > flat_cap:
                     income_passed = False
 
             if not income_passed:
                 continue
 
             # If all deterministic conditions are met, member is eligible!
-            req_docs = REQUIRED_DOCUMENTS_BY_SCHEME.get(scheme_id, [
+            slot_labels = [
+                f"{sl.get('label_en') or sl.get('label') or sl['slot_id']} ({sl.get('portal_format', 'pdf').upper()} <= {sl.get('max_kb', 100)}KB)"
+                for sl in s.get("document_slots", [])
+                if sl.get("required")
+            ]
+            req_docs = REQUIRED_DOCUMENTS_BY_SCHEME.get(scheme_id) or slot_labels or [
                 "Aadhaar / Citizen Identity Credential",
                 "Income Certificate",
                 "UP Domicile Verification",
-            ])
+            ]
 
             reason = (
                 f"Citizen age {age} fits {min_age}-{max_age} bracket; "
@@ -267,6 +289,7 @@ def proactive_family_audit(
                 "department": s.get("department"),
                 "benefit_type": s.get("benefit_type"),
                 "description": s.get("description"),
+                "official_portal_url": s.get("official_portal_url"),
                 "required_documents": req_docs,
                 "proactive_reason": reason,
             })

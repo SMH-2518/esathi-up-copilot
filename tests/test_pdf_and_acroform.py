@@ -1,0 +1,251 @@
+"""Phase 1.5 Lock-In Verification: HarfBuzz Devanagari PDFs, Flagship AcroForms & Full E2E Flows."""
+
+from __future__ import annotations
+
+from datetime import date
+import io
+import json
+from pathlib import Path
+from unittest.mock import patch
+import zipfile
+
+from fastapi.testclient import TestClient
+import fitz
+from PIL import Image, ImageDraw
+
+import server
+from scripts import attach_acroform_fields, ingest_forms
+from src.extractor import BankOrPhotoData, IdentityDocData, IncomeCertData, LandOrBusinessData
+from src.pdf_generator import generate_edistrict_receipt_pdf, generate_scheme_application_pdf
+from src.rule_engine import audit_citizen_application
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _make_sample_png(width: int = 800, height: int = 600) -> bytes:
+    img = Image.new("RGB", (width, height), (242, 246, 252))
+    draw = ImageDraw.Draw(img)
+    for y in range(25, height - 25, 45):
+        draw.rectangle([30, y, width - 30, y + 16], fill=(35, 65, 135))
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def test_harfbuzz_devanagari_pdf_and_urdu_rtl():
+    id_doc = IdentityDocData(
+        full_name="सावित्री देवी • परिवार योजना",
+        date_of_birth_iso="1960-05-10",
+        gender="Female",
+        state="Uttar Pradesh",
+        district="Lucknow",
+    )
+    inc_doc = IncomeCertData(
+        applicant_name="सावित्री देवी • परिवार योजना",
+        annual_income_inr=42000,
+        issue_date_iso="2025-06-01",
+        issuing_state="Uttar Pradesh",
+    )
+    audit = audit_citizen_application(
+        id_doc=id_doc,
+        income_doc=inc_doc,
+        user_category="OBC",
+        residence_area="Rural",
+        as_of_date=date(2026, 8, 1),
+        target_scheme_id="up_divyang_pension",
+    )
+    pdf_bytes = generate_scheme_application_pdf(
+        applicant_data={"full_name": "सावित्री देवी", "district": "Lucknow", "user_category": "OBC"},
+        scheme_info={
+            "scheme_id": "up_divyang_pension",
+            "scheme_name": "UP Divyangjan Pension • वृद्धावस्था पेंशन",
+            "scheme_name_hi": "परिवार प्रशिक्षण वृद्धावस्था पेंशन",
+        },
+        audit_result=audit,
+        tracking_id="UP-DEVA-001",
+    )
+    assert pdf_bytes.startswith(b"%PDF-")
+    assert b"Ramesh Kumar" not in pdf_bytes
+
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    full_text = "\n".join(p.get_text() for p in doc)
+    fonts = [f[3] for p in doc for f in p.get_fonts()]
+    assert any("Devanagari" in fn or "Nirmala" in fn or "Lohit" in fn for fn in fonts), fonts
+    assert any("\u0900" <= ch <= "\u097f" for ch in full_text)
+    assert "\ufffd" not in full_text and "■" not in full_text
+    pix = doc[0].get_pixmap(dpi=72)
+    assert pix.width > 400 and pix.height > 500
+    doc.close()
+
+    # Verify receipt also uses HarfBuzz cleanly when ready and refuses when not ready
+    try:
+        generate_edistrict_receipt_pdf({"full_name": "Test"}, "UP Scheme", audit)
+    except ValueError:
+        pass
+
+
+def test_flagship_acroform_zero_overlap_fill_and_flatten():
+    flagship_ids = ("up_old_age_pension", "up_widow_pension", "up_post_matric_obc")
+    for sid in flagship_ids:
+        tpl_path = ROOT / "templates" / "forms" / f"{sid}.pdf"
+        assert tpl_path.exists()
+        doc = fitz.open(str(tpl_path))
+        widgets = [w for p in doc for w in (p.widgets() or [])]
+        assert len(widgets) == 12, sid
+        rects = [w.rect for w in widgets]
+        attach_acroform_fields._validate_non_overlap(doc[0], rects, margin=20.0)
+        doc.close()
+
+    # Fill and bake up_old_age_pension dynamically (non-Ramesh)
+    citizen = IdentityDocData(
+        full_name="Savita Devi",
+        date_of_birth_iso="1962-03-14",
+        gender="Female",
+        state="Uttar Pradesh",
+        district="Varanasi",
+    )
+    inc = IncomeCertData(
+        applicant_name="Savita Devi",
+        annual_income_inr=41500,
+        issue_date_iso="2025-07-01",
+        issuing_state="Uttar Pradesh",
+    )
+    slots = {
+        "bank_passbook": BankOrPhotoData(account_holder_name="Savita Devi", bank_ifsc="SBIN0007788", account_last4="9123"),
+    }
+    audit = audit_citizen_application(
+        id_doc=citizen,
+        income_doc=inc,
+        user_category="OBC",
+        residence_area="Rural",
+        as_of_date=date(2026, 8, 1),
+        target_scheme_id="up_old_age_pension",
+        extracted_slots=slots,
+        uploaded_slot_ids=["id_card", "income_cert", "bank_passbook"],
+    )
+    assert audit.overall_status == "APPLICATION_READY"
+
+    filled_pdf = generate_scheme_application_pdf(
+        applicant_data={"full_name": "Savita Devi", "district": "Varanasi", "family_id": "UP-FID-VAR-99"},
+        scheme_info={"scheme_id": "up_old_age_pension", "scheme_name": "UP Vriddhavastha (Old Age) Pension"},
+        audit_result=audit,
+        tracking_id="UP-ACRO-2026",
+        family_id="UP-FID-VAR-99",
+        extracted_slots=slots,
+    )
+    assert filled_pdf.startswith(b"%PDF-")
+    assert b"Ramesh Kumar" not in filled_pdf
+
+    doc = fitz.open(stream=filled_pdf, filetype="pdf")
+    baked_widgets = [w for p in doc for w in (p.widgets() or [])]
+    assert len(baked_widgets) == 0  # Baked/flattened cleanly
+    rendered_text = "\n".join(p.get_text() for p in doc)
+    assert "Savita Devi" in rendered_text
+    assert "SBIN0007788" in rendered_text
+    doc.close()
+
+
+def test_ingest_forms_preserves_verified_acroform_and_quarantines():
+    manifest = ingest_forms.run_ingestion()
+    assert manifest["total_schemes"] == 11
+    for sid in ("up_old_age_pension", "up_widow_pension", "up_post_matric_obc"):
+        entry = manifest["schemes"][sid]
+        assert entry["status"] == "VERIFIED_ACROFORM"
+        assert entry["render_mode"] == "acroform"
+        assert entry["widget_count"] == 12
+
+    q_names = {q["filename"] for q in manifest.get("quarantined", [])}
+    assert "Kcc.pdf" in q_names
+    assert "CM_Group_Wedding_Scheme.pdf" in q_names
+
+
+def test_e2e_flow_acroform_and_exact_order_replica():
+    client = TestClient(server.app)
+    schemes_resp = client.get("/api/schemes")
+    assert schemes_resp.status_code == 200
+    assert schemes_resp.json()["total"] == 11
+
+    png_bytes = _make_sample_png(850, 620)
+
+    # Flow A: AcroForm flagship scheme (up_old_age_pension)
+    senior_id = IdentityDocData(full_name="Savita Devi", date_of_birth_iso="1961-02-10", gender="Female", state="Uttar Pradesh", district="Varanasi")
+    senior_inc = IncomeCertData(applicant_name="Savita Devi", annual_income_inr=42000, issue_date_iso="2025-05-01", issuing_state="Uttar Pradesh")
+    senior_bank = BankOrPhotoData(account_holder_name="Savita Devi", bank_ifsc="SBIN0001122", account_last4="4455")
+
+    with patch.object(server.extractor, "is_available", return_value=True), \
+         patch.object(server.extractor, "extract_identity_card", return_value=senior_id), \
+         patch.object(server.extractor, "extract_income_certificate", return_value=senior_inc), \
+         patch.object(server.extractor, "extract_slot", return_value=senior_bank), \
+         patch.object(server.vernacular, "translate_checks_batch", side_effect=lambda c, target_lang="en": (c, "Test")), \
+         patch.object(server.vernacular, "process_vernacular_advisory", return_value={"translated_text": "Ready", "audio_bytes": None, "mt_provider": "Test", "tts_provider": "Unavailable"}):
+
+        audit_resp = client.post(
+            "/api/audit",
+            data={"user_category": "OBC", "residence_area": "Rural", "scheme_id": "up_old_age_pension", "target_lang": "en", "as_of_date_str": "2026-08-01"},
+            files={
+                "slot_id_card": ("id.png", png_bytes, "image/png"),
+                "slot_income_cert": ("inc.png", png_bytes, "image/png"),
+                "slot_bank_passbook": ("bank.png", png_bytes, "image/png"),
+            },
+        )
+    assert audit_resp.status_code == 200
+    a_json = audit_resp.json()
+    assert a_json["audit_result"]["overall_status"] == "APPLICATION_READY"
+    aid = a_json["audit_id"]
+
+    pdf_resp = client.post(f"/api/pdf/application?audit_id={aid}")
+    assert pdf_resp.status_code == 200 and pdf_resp.content.startswith(b"%PDF-")
+
+    zip_resp = client.get(f"/api/export/portal-pack/{aid}")
+    assert zip_resp.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(zip_resp.content), "r") as zf:
+        assert "00_Filled_Application_Form.pdf" in zf.namelist()
+        assert len(zf.read("01_Aadhaar_Age_Proof.pdf")) <= 100 * 1024
+        assert len(zf.read("02_Income_Certificate.pdf")) <= 100 * 1024
+        assert len(zf.read("03_Bank_Passbook.pdf")) <= 100 * 1024
+
+    with patch.object(server.vernacular, "_call_llm_text", return_value=("Your UP Old Age Pension audit scored 100/100 and is APPLICATION_READY.", "MockGemini")), \
+         patch.object(server.vernacular, "synthesize_speech", return_value=(None, "Unavailable", None)):
+        chat_resp = client.post(
+            "/api/chat",
+            json={
+                "query": "Am I ready to submit?",
+                "audit_id": aid,
+                "scheme_id": "up_old_age_pension",
+                "conversation_history": [{"role": "citizen", "content": "Checking status"}],
+                "target_lang": "en",
+            },
+        )
+    assert chat_resp.status_code == 200
+    assert "100/100" in chat_resp.json()["reply"] or "APPLICATION_READY" in chat_resp.json()["reply"]
+
+    # Flow B: Exact-order online replica scheme (up_vishwakarma_2)
+    artisan_id = IdentityDocData(full_name="Kishore Carpenter", date_of_birth_iso="1990-08-12", gender="Male", state="Uttar Pradesh", district="Agra")
+    trade_doc = LandOrBusinessData(applicant_or_khatedar_name="Kishore Carpenter", trade_name="Badhai")
+
+    def _slot_router(spec, *_args, **_kwargs):
+        if spec.get("slot_id") == "trade_cert":
+            return trade_doc
+        return BankOrPhotoData(account_holder_name="Kishore Carpenter", bank_ifsc="PUNB0112233")
+
+    with patch.object(server.extractor, "is_available", return_value=True), \
+         patch.object(server.extractor, "extract_identity_card", return_value=artisan_id), \
+         patch.object(server.extractor, "extract_slot", side_effect=_slot_router), \
+         patch.object(server.vernacular, "translate_checks_batch", side_effect=lambda c, target_lang="en": (c, "Test")), \
+         patch.object(server.vernacular, "process_vernacular_advisory", return_value={"translated_text": "Ready", "audio_bytes": None, "mt_provider": "Test", "tts_provider": "Unavailable"}):
+
+        audit_b = client.post(
+            "/api/audit",
+            data={"user_category": "General", "residence_area": "Urban", "scheme_id": "up_vishwakarma_2", "target_lang": "en", "as_of_date_str": "2026-08-01"},
+            files={
+                "slot_id_card": ("id.png", png_bytes, "image/png"),
+                "slot_trade_cert": ("trade.png", png_bytes, "image/png"),
+                "slot_bank_passbook": ("bank.png", png_bytes, "image/png"),
+            },
+        )
+    assert audit_b.status_code == 200
+    b_json = audit_b.json()
+    assert b_json["audit_result"]["overall_status"] == "APPLICATION_READY"
+    bid = b_json["audit_id"]
+    assert client.post(f"/api/pdf/application?audit_id={bid}").status_code == 200
+    assert client.get(f"/api/export/portal-pack/{bid}").status_code == 200

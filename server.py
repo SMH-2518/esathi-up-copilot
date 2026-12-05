@@ -17,6 +17,7 @@ import base64
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
+import json
 import os
 from pathlib import Path
 import time
@@ -24,20 +25,22 @@ from typing import Any, Dict, List, Optional
 import uuid
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from src.extractor import DocumentExtractor
+from src.extractor import DocumentExtractor, IdentityDocData, IncomeCertData
 from src.family_id import list_demo_families, proactive_family_audit
 from src.languages import LANGUAGES_REGISTRY, is_rtl_language
 from src.local_ocr import extract_raw_text_local
 from src.pdf_generator import (
+    _flatten_extracted_fields,
     generate_edistrict_receipt_pdf,
     generate_scheme_application_pdf,
 )
+from src.portal_pack import build_portal_pack_zip
 from src.preprocessor import (
     compress_for_portal,
     detect_blur,
@@ -54,7 +57,7 @@ FRONTEND_DIR = ROOT / "frontend"
 DEMO_ASSETS_DIR = ROOT / "demo_assets"
 
 AUDIT_SESSION_TTL_SECONDS = 30 * 60
-AUDIT_SESSION_MAX_ITEMS = 100
+AUDIT_SESSION_MAX_ITEMS = 50
 AUDIT_SESSIONS: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
 
 app = FastAPI(
@@ -123,6 +126,8 @@ class ChatRequest(BaseModel):
     audit_result: Optional[Dict[str, Any]] = None
     audit_id: Optional[str] = None
     household_data: Optional[Dict[str, Any]] = None
+    scheme_id: Optional[str] = None
+    selected_scheme: Optional[Dict[str, Any]] = None
     target_lang: str = "hi"
 
 
@@ -177,11 +182,49 @@ async def serve_app_js():
     return FileResponse(FRONTEND_DIR / "app.js", media_type="application/javascript")
 
 
+def _load_manifest_dict() -> Dict[str, Any]:
+    """Load templates/forms/manifest.json schemes map cleanly."""
+    manifest_path = ROOT / "templates" / "forms" / "manifest.json"
+    if not manifest_path.exists():
+        return {}
+    try:
+        return json.loads(manifest_path.read_text(encoding="utf-8")).get("schemes", {})
+    except Exception:
+        return {}
+
+
 @app.get("/api/schemes")
 async def get_supported_schemes():
-    """Return declarative UP welfare schemes from rules/up_schemes.json."""
+    """Return all 11 declarative UP welfare schemes merged with manifest form status."""
     schemes = load_schemes_config()
-    return {"schemes": schemes, "total": len(schemes)}
+    manifest_map = _load_manifest_dict()
+    merged = []
+    for s in schemes:
+        sid = s.get("scheme_id")
+        m_entry = manifest_map.get(sid, {})
+        item = dict(s)
+        item["form_status"] = m_entry.get("status", "ONLINE_PORTAL_DIRECT")
+        item["render_mode"] = m_entry.get("render_mode", "exact_order_replica")
+        item["widget_count"] = m_entry.get("widget_count", 0)
+        merged.append(item)
+    return {"schemes": merged, "total": len(merged)}
+
+
+@app.get("/api/schemes/{scheme_id}")
+async def get_scheme_detail(scheme_id: str):
+    """Return full declarative document matrix, form sections, and manifest metadata for one scheme."""
+    schemes = load_schemes_config()
+    manifest_map = _load_manifest_dict()
+    s = next((x for x in schemes if x.get("scheme_id") == scheme_id), None)
+    if not s:
+        raise HTTPException(status_code=404, detail=f"Scheme '{scheme_id}' not found.")
+    m_entry = manifest_map.get(scheme_id, {})
+    return {
+        **s,
+        "form_status": m_entry.get("status", "ONLINE_PORTAL_DIRECT"),
+        "render_mode": m_entry.get("render_mode", "exact_order_replica"),
+        "widget_count": m_entry.get("widget_count", 0),
+    }
 
 
 @app.get("/api/languages")
@@ -266,97 +309,186 @@ async def scan_document_local_ocr(file: UploadFile = File(...)):
 
 
 @app.post("/api/audit")
-async def run_document_audit(
-    id_card: UploadFile = File(...),
-    income_cert: UploadFile = File(...),
-    handwritten_slip: Optional[UploadFile] = None,
-    supporting_doc: Optional[UploadFile] = None,
-    user_category: str = Form("OBC"),
-    residence_area: str = Form("Rural"),
-    scheme_id: Optional[str] = Form(None),
-    family_id: Optional[str] = Form(None),
-    target_lang: str = Form("hi"),
-    as_of_date_str: Optional[str] = None,
-):
-    """Run concurrent hybrid OCR + deterministic symbolic audit + batch vernacular advisory."""
-    id_bytes = await id_card.read() if hasattr(id_card, "read") else b""
-    income_bytes = await income_cert.read() if hasattr(income_cert, "read") else b""
-    hw_bytes = await handwritten_slip.read() if (handwritten_slip and hasattr(handwritten_slip, "read")) else None
-    supp_bytes = await supporting_doc.read() if (supporting_doc and hasattr(supporting_doc, "read")) else None
+async def run_document_audit(request: Request):
+    """Run dynamic scheme-driven hybrid OCR + deterministic symbolic audit + vernacular advisory.
 
-    if not id_bytes or len(id_bytes) < 100:
+    Accepts both `slot_<slot_id>` multipart uploads (from dynamic 11-scheme matrix) and legacy
+    field names (`id_card`, `income_cert`, `handwritten_slip`, `supporting_doc`).
+    """
+    form = await request.form()
+
+    def _form_str(key: str, default: str = "") -> str:
+        val = form.get(key)
+        if val is None or hasattr(val, "read"):
+            return default
+        s = str(val).strip()
+        return default if s in ("None", "null", "") else s
+
+    cat_str = _form_str("user_category", "OBC")
+    area_str = _form_str("residence_area", "Rural")
+    scheme_str = _form_str("scheme_id", "")
+    raw_fam = _form_str("family_id", "")
+    fam_str = raw_fam if (raw_fam and raw_fam != "DIRECT_MODE") else f"UP-DIR-{datetime.now().strftime('%Y%m%d%H%M')}"
+    lang_str = _form_str("target_lang", "hi")
+    as_of_date_str = _form_str("as_of_date_str", "")
+
+    schemes_cfg = load_schemes_config()
+    matched_cfg = next((s for s in schemes_cfg if s.get("scheme_id") == scheme_str), None) if scheme_str else None
+    scheme_slots = (matched_cfg or {}).get("document_slots", [])
+    slot_spec_by_id = {sl["slot_id"]: sl for sl in scheme_slots}
+
+    # Collect uploaded binary payloads keyed by slot_id
+    uploaded_raw: Dict[str, tuple[bytes, str]] = {}
+    for field_name, field_val in form.multi_items():
+        if not hasattr(field_val, "read"):
+            continue
+        raw_b = await field_val.read()
+        if not raw_b or len(raw_b) < 50:
+            continue
+        mime = getattr(field_val, "content_type", None) or "image/png"
+        clean_key = field_name[5:] if field_name.startswith("slot_") else field_name
+        if clean_key == "handwritten_form":
+            clean_key = "handwritten_slip"
+        uploaded_raw[clean_key] = (raw_b, mime)
+
+    if "id_card" not in uploaded_raw or len(uploaded_raw["id_card"][0]) < 100:
         raise HTTPException(status_code=400, detail="Missing or invalid Identity Card upload.")
-    if not income_bytes or len(income_bytes) < 100:
+
+    requires_income_upload = (matched_cfg is None) or ("income_cert" in slot_spec_by_id)
+    if requires_income_upload and ("income_cert" not in uploaded_raw or len(uploaded_raw["income_cert"][0]) < 100):
         raise HTTPException(status_code=400, detail="Missing or invalid Income Certificate upload.")
 
-    cat_str = str(user_category.default if hasattr(user_category, "default") else user_category) if user_category else "OBC"
-    area_str = str(residence_area.default if hasattr(residence_area, "default") else residence_area) if residence_area else "Rural"
-    scheme_str = str(scheme_id.default if hasattr(scheme_id, "default") else scheme_id).strip() if scheme_id else ""
-    if scheme_str in ("None", "null"):
-        scheme_str = ""
-    raw_fam = str(family_id.default if hasattr(family_id, "default") else family_id) if family_id else ""
-    fam_str = raw_fam.strip() if raw_fam and raw_fam.strip() not in ("None", "DIRECT_MODE", "") else f"UP-DIR-{datetime.now().strftime('%Y%m%d%H%M')}"
-    lang_str = str(target_lang.default if hasattr(target_lang, "default") else target_lang) if target_lang else "hi"
-
-    # Step 1: In-Memory Pre-Processing & Privacy Masking
-    id_masked_bytes = mask_id_card_privacy(id_bytes)
-    id_blur_score, id_is_blurry = detect_blur(id_bytes)
-    income_blur_score, income_is_blurry = detect_blur(income_bytes)
-    income_deskewed_bytes, deskew_angle = enhance_and_deskew_scan(income_bytes)
-
-    _, orig_id_kb, comp_id_kb, _ = compress_for_portal(id_masked_bytes, max_kb=100)
-    _, orig_inc_kb, comp_inc_kb, _ = compress_for_portal(income_deskewed_bytes, max_kb=100)
-    id_data_url = f"data:image/png;base64,{base64.b64encode(id_masked_bytes).decode('ascii')}"
-
-    # Step 2: Concurrent Hybrid Multimodal OCR Extraction
     if not extractor.is_available():
         raise HTTPException(
             status_code=500,
             detail="No OCR engine configured. Set GEMINI_API_KEY or GROQ_API_KEY, or install tesseract-ocr.",
         )
 
+    # Pre-process all uploaded files strictly in RAM
+    slot_files: Dict[str, bytes] = {}
+    slot_metrics: Dict[str, Dict[str, Any]] = {}
+    slot_tasks: Dict[str, tuple[Dict[str, Any], bytes, str]] = {}
+
+    id_data_url = None
+    id_blur_score = 0.0
+    id_is_blurry = False
+    orig_id_kb = 0.0
+    comp_id_kb = 0.0
+    income_blur_score = 0.0
+    income_is_blurry = False
+    deskew_angle = 0.0
+    orig_inc_kb = 0.0
+    comp_inc_kb = 0.0
+
+    for sl_id, (raw_b, mime) in uploaded_raw.items():
+        spec = slot_spec_by_id.get(sl_id)
+        if not spec:
+            # Legacy fallback specs when no scheme or extra legacy field passed
+            if sl_id == "id_card":
+                spec = {"slot_id": "id_card", "extractor_type": "identity", "label_en": "Citizen Identity Proof"}
+            elif sl_id == "income_cert":
+                spec = {"slot_id": "income_cert", "extractor_type": "income_cert", "label_en": "Income Certificate"}
+            elif sl_id == "handwritten_slip":
+                spec = {"slot_id": "handwritten_slip", "extractor_type": "handwritten", "label_en": "Enrollment / Fee Slip"}
+            else:
+                spec = {"slot_id": sl_id, "extractor_type": "supporting", "label_en": "Supporting Document"}
+
+        blur_val, blurry_flag = detect_blur(raw_b)
+        max_kb = int(spec.get("max_kb") or 100)
+
+        if spec.get("extractor_type") == "identity":
+            processed_b = mask_id_card_privacy(raw_b)
+            angle = 0.0
+        elif spec.get("is_photo"):
+            processed_b = raw_b
+            angle = 0.0
+        else:
+            processed_b, angle = enhance_and_deskew_scan(raw_b)
+
+        _, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
+        slot_files[sl_id] = processed_b
+        slot_metrics[sl_id] = {
+            "blur_score": round(blur_val, 1),
+            "is_blurry": blurry_flag,
+            "deskew_angle": angle,
+            "orig_size_kb": orig_kb,
+            "compressed_size_kb": comp_kb,
+            "max_kb": max_kb,
+            "under_limit": under_limit,
+        }
+        slot_tasks[sl_id] = (spec, processed_b, mime)
+
+        if sl_id == "id_card":
+            id_blur_score, id_is_blurry = blur_val, blurry_flag
+            orig_id_kb, comp_id_kb = orig_kb, comp_kb
+            id_data_url = f"data:image/png;base64,{base64.b64encode(processed_b).decode('ascii')}"
+        elif sl_id == "income_cert":
+            income_blur_score, income_is_blurry, deskew_angle = blur_val, blurry_flag, angle
+            orig_inc_kb, comp_inc_kb = orig_kb, comp_kb
+
+    # Concurrent Hybrid Multimodal OCR across all uploaded slots
     loop = asyncio.get_running_loop()
-    id_future = loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_identity_card, id_masked_bytes)
-    inc_future = loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_income_certificate, income_deskewed_bytes)
 
-    async def _run_optional(fn, data_bytes):
-        if not data_bytes:
-            return None
+    async def _run_slot(sl_id: str, spec: Dict[str, Any], p_bytes: bytes, mime: str):
+        ex_type = spec.get("extractor_type")
+        if ex_type == "identity" and sl_id == "id_card":
+            return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_identity_card, p_bytes, mime), True
+        if ex_type == "income_cert" and sl_id == "income_cert":
+            return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_income_certificate, p_bytes, mime), True
+        if ex_type == "handwritten":
+            try:
+                return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_handwritten_form, p_bytes, mime), False
+            except Exception as err:
+                return sl_id, {"error": str(err)}, False
+        if ex_type == "supporting":
+            try:
+                return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_supporting_doc, p_bytes, mime), False
+            except Exception as err:
+                return sl_id, {"error": str(err)}, False
+        is_req = bool(spec.get("required"))
         try:
-            return await loop.run_in_executor(_OCR_EXECUTOR, fn, data_bytes)
+            res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_slot, spec, p_bytes, mime)
+            return sl_id, res, is_req
         except Exception as err:
-            return {"error": str(err)}
-
-    hw_future = _run_optional(extractor.extract_handwritten_form, hw_bytes)
-    supp_future = _run_optional(extractor.extract_supporting_doc, supp_bytes)
+            if is_req:
+                raise err
+            return sl_id, {"error": str(err)}, False
 
     try:
-        id_data, inc_data, hw_res, supp_res = await asyncio.gather(
-            id_future, inc_future, hw_future, supp_future
+        gathered = await asyncio.gather(
+            *[_run_slot(sl_id, spec, p_bytes, mime) for sl_id, (spec, p_bytes, mime) in slot_tasks.items()]
         )
     except Exception as ocr_err:
         err_msg = str(ocr_err)
         if "blocked this network" in err_msg or "FAILED_PRECONDITION" in err_msg:
             raise HTTPException(status_code=502, detail=err_msg)
-        raise HTTPException(
-            status_code=502,
-            detail=f"Document OCR failed: {err_msg}",
-        )
+        raise HTTPException(status_code=502, detail=f"Document OCR failed: {err_msg}")
 
-    hw_data = hw_res.model_dump() if hasattr(hw_res, "model_dump") else hw_res
-    supp_data = supp_res.model_dump() if hasattr(supp_res, "model_dump") else supp_res
+    extracted_models: Dict[str, Any] = {}
+    extracted_dicts: Dict[str, Any] = {}
+    local_ocr_trace: Dict[str, Any] = {}
+    ocr_provider = ""
 
-    ocr_provider = getattr(id_data, "_ocr_provider", "") or getattr(inc_data, "_ocr_provider", "") or "Gemini Vision"
-    local_ocr_trace = {
-        "id_card": getattr(id_data, "_local_ocr", {}),
-        "income_cert": getattr(inc_data, "_local_ocr", {}),
-        "handwritten_slip": getattr(hw_res, "_local_ocr", {}) if hasattr(hw_res, "_local_ocr") else {},
-        "supporting_doc": getattr(supp_res, "_local_ocr", {}) if hasattr(supp_res, "_local_ocr") else {},
-    }
+    for sl_id, res, _ in gathered:
+        extracted_models[sl_id] = res
+        extracted_dicts[sl_id] = res.model_dump() if hasattr(res, "model_dump") else res
+        if hasattr(res, "_local_ocr"):
+            local_ocr_trace[sl_id] = res._local_ocr
+        if not ocr_provider and getattr(res, "_ocr_provider", ""):
+            ocr_provider = res._ocr_provider
 
-    # Step 3: Pure Deterministic Symbolic Rule Engine
+    id_data: IdentityDocData = extracted_models["id_card"]
+    inc_data: IncomeCertData = extracted_models.get("income_cert") or IncomeCertData(
+        applicant_name=id_data.full_name or "",
+        issuing_state=id_data.state,
+    )
+    hw_data = extracted_dicts.get("handwritten_slip")
+    supp_data = extracted_dicts.get("supporting_doc")
+    ocr_provider = ocr_provider or "Gemini Vision"
+
+    # Step 3: Pure Deterministic Symbolic Rule Engine across all 11 schemes
     audit_date = date.today()
-    if as_of_date_str and isinstance(as_of_date_str, str) and len(as_of_date_str) >= 10:
+    if as_of_date_str and len(as_of_date_str) >= 10:
         try:
             audit_date = date.fromisoformat(as_of_date_str)
         except Exception:
@@ -369,15 +501,15 @@ async def run_document_audit(
         residence_area=area_str,
         as_of_date=audit_date,
         target_scheme_id=scheme_str or None,
+        extracted_slots=extracted_models,
+        uploaded_slot_ids=list(slot_files.keys()) if scheme_str else None,
     )
 
-    # Resolve real target scheme metadata from rules/up_schemes.json
-    schemes_cfg = load_schemes_config()
-    matched_cfg = next((s for s in schemes_cfg if s.get("scheme_id") == scheme_str), None)
     if not matched_cfg:
         ready_match = next((m for m in audit_res.scheme_matches if m.currently_ready), None)
         if ready_match:
             matched_cfg = next((s for s in schemes_cfg if s.get("scheme_id") == ready_match.scheme_id), None)
+
     resolved_scheme_id = matched_cfg.get("scheme_id") if matched_cfg else (scheme_str or None)
     resolved_scheme_name = matched_cfg.get("scheme_name") if matched_cfg else "Uttar Pradesh Welfare Scheme"
     resolved_department = matched_cfg.get("department") if matched_cfg else "Department of Social Welfare, Uttar Pradesh"
@@ -409,26 +541,61 @@ async def run_document_audit(
     mt_provider = adv.get("mt_provider") if adv.get("mt_provider") not in (None, "Native") else batch_mt_provider
     tts_provider = adv.get("tts_provider", "Unavailable")
 
-    # Store real audited session in RAM (zero disk persistence, zero hardcoded fallbacks)
-    audit_id = _save_audit_session({
-        "audit_result": audit_res,
-        "applicant_data": {
-            "full_name": id_data.full_name,
-            "date_of_birth_iso": id_data.date_of_birth_iso,
-            "gender": id_data.gender,
-            "user_category": cat_str,
-            "residence_area": area_str,
-            "state": id_data.state or inc_data.issuing_state or "Uttar Pradesh",
-            "district": id_data.district or "Unspecified",
-            "issuing_authority": inc_data.issuing_authority or "Tehsildar",
-            "issue_date_iso": inc_data.issue_date_iso,
-            "annual_income_inr": inc_data.annual_income_inr,
-            "family_id": fam_str,
-        },
+    applicant_data_payload = {
+        "full_name": id_data.full_name,
+        "date_of_birth_iso": id_data.date_of_birth_iso,
+        "gender": id_data.gender,
+        "user_category": cat_str,
+        "residence_area": area_str,
+        "state": id_data.state or inc_data.issuing_state or "Uttar Pradesh",
+        "district": id_data.district or "Unspecified",
+        "issuing_authority": inc_data.issuing_authority or "Competent Authority",
+        "issue_date_iso": inc_data.issue_date_iso,
+        "annual_income_inr": inc_data.annual_income_inr,
         "family_id": fam_str,
+    }
+
+    # Ordered Copy-Paste Assist Panel data derived strictly from rules/up_schemes.json form_sections
+    flat_fields = _flatten_extracted_fields(applicant_data_payload, audit_res, extracted_models)
+    copy_paste_fields: List[Dict[str, Any]] = []
+    for sec in (matched_cfg or {}).get("form_sections", []):
+        sec_fields = []
+        for fkey in sec.get("fields", []):
+            sec_fields.append({
+                "field_key": fkey,
+                "label": fkey.replace("_", " ").title(),
+                "value": flat_fields.get(fkey, ""),
+            })
+        copy_paste_fields.append({
+            "section": sec.get("section", "Form Section"),
+            "fields": sec_fields,
+        })
+
+    manifest_map = _load_manifest_dict()
+    m_entry = manifest_map.get(resolved_scheme_id or "", {})
+    scheme_meta = {
         "scheme_id": resolved_scheme_id,
         "scheme_name": resolved_scheme_name,
         "department": resolved_department,
+        "official_portal_url": (matched_cfg or {}).get("official_portal_url"),
+        "direct_apply_url": (matched_cfg or {}).get("direct_apply_url"),
+        "secondary_portal_url": (matched_cfg or {}).get("secondary_portal_url"),
+        "form_status": m_entry.get("status", "ONLINE_PORTAL_DIRECT"),
+        "render_mode": m_entry.get("render_mode", "exact_order_replica"),
+    }
+
+    # Store audited session + in-RAM processed files (zero disk writes)
+    audit_id = _save_audit_session({
+        "audit_result": audit_res,
+        "applicant_data": applicant_data_payload,
+        "family_id": fam_str,
+        "scheme_id": resolved_scheme_id,
+        "target_scheme_id": resolved_scheme_id,
+        "scheme_name": resolved_scheme_name,
+        "department": resolved_department,
+        "scheme_meta": scheme_meta,
+        "extracted_slots": extracted_models,
+        "slot_files": slot_files,
         "tracking_id": None,
     })
 
@@ -445,8 +612,9 @@ async def run_document_audit(
         "income_size_kb": comp_inc_kb,
         "income_orig_size_kb": orig_inc_kb,
         "income_under_100kb": comp_inc_kb <= 100.0,
-        "portal_compression_ready": (comp_id_kb <= 100.0 and comp_inc_kb <= 100.0),
+        "portal_compression_ready": all(m.get("under_limit", True) for m in slot_metrics.values()),
         "privacy_masked_zone": "Lower band (70%-88% height) masked before API transmission",
+        "slot_metrics": slot_metrics,
     }
 
     return {
@@ -455,6 +623,9 @@ async def run_document_audit(
         "audit_result": audit_dict,
         "id_extraction": id_data.model_dump(),
         "income_extraction": inc_data.model_dump(),
+        "extracted_slots": extracted_dicts,
+        "copy_paste_fields": copy_paste_fields,
+        "scheme_meta": scheme_meta,
         "preprocessor_metrics": preprocessor_metrics,
         "local_ocr": local_ocr_trace,
         "providers": {
@@ -485,15 +656,20 @@ async def run_document_audit(
 async def chat_with_sathi(req: ChatRequest):
     """Grounded multi-turn Sathi assistant with real audit_result & conversation_history."""
     active_audit = req.audit_result
+    active_scheme = req.selected_scheme or ({"scheme_id": req.scheme_id} if req.scheme_id else None)
     if req.audit_id and req.audit_id in AUDIT_SESSIONS:
-        active_audit = AUDIT_SESSIONS[req.audit_id]["audit_result"]
+        sess = AUDIT_SESSIONS[req.audit_id]
+        active_audit = sess["audit_result"]
+        if not active_scheme and sess.get("scheme_id"):
+            active_scheme = {"scheme_id": sess["scheme_id"]}
 
     ans = vernacular.explain_fine_print_conversational(
         citizen_query=req.query,
         audit_result=active_audit,
         household_data=req.household_data,
-        conversation_history=req.conversation_history,
+        conversation_history=(req.conversation_history or [])[-6:],
         target_lang=req.target_lang,
+        selected_scheme=active_scheme,
     )
 
     reply_text = ans.get("reply_text") or ans.get("reply") or ""
@@ -600,17 +776,46 @@ async def download_scheme_application_pdf(
     pdf_bytes = generate_scheme_application_pdf(
         applicant_data=session["applicant_data"],
         scheme_info={
+            "scheme_id": session.get("scheme_id"),
             "scheme_name": session["scheme_name"],
             "department": session["department"],
         },
         audit_result=audit_res,
         tracking_id=actual_tracking_id,
         family_id=session["family_id"],
+        extracted_slots=session.get("extracted_slots"),
     )
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename=UP_Application_{actual_tracking_id}.pdf"},
+    )
+
+
+@app.get("/api/export/portal-pack/{audit_id}")
+@app.post("/api/export/portal-pack/{audit_id}")
+async def export_portal_pack_zip(audit_id: str):
+    """Stream an in-memory Portal-Ready Attachments ZIP formatted strictly to UP portal specs."""
+    session = _get_valid_audit_session(audit_id)
+    audit_res = session["audit_result"]
+    if audit_res.overall_status != "APPLICATION_READY":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Cannot export Portal-Ready ZIP: audit status is '{audit_res.overall_status}'. Resolve all discrepancies first.",
+        )
+
+    try:
+        zip_bytes = build_portal_pack_zip(session)
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err))
+
+    scheme_slug = (session.get("scheme_id") or "up_scheme").replace("/", "_")
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f"attachment; filename=eSathi_Portal_Pack_{scheme_slug}_{audit_id[:8]}.zip"
+        },
     )
 
 

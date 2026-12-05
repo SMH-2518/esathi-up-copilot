@@ -277,6 +277,47 @@ body.high-contrast .dropzone-container.dragover {
   transform: scaleX(-1);
 }
 
+/* Global Floating Sathi FAB & Popover (RTL-aware & GIGW 3.0 High Contrast compliant) */
+[dir="rtl"] .sathi-fab,
+[dir="rtl"] .sathi-popover {
+  right: auto;
+  left: 1.5rem;
+}
+
+body.high-contrast #sathiFab,
+body.high-contrast .sathi-fab {
+  background-color: #FFD700 !important;
+  color: #000000 !important;
+  border: 2px solid #FFFFFF !important;
+}
+
+body.high-contrast #sathiPopover,
+body.high-contrast .sathi-popover,
+body.high-contrast #portalFilingKitCard,
+body.high-contrast #copyPasteAssistCard,
+body.high-contrast #portalLinkHeaderBar {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+  border: 2px solid #FFD700 !important;
+}
+
+body.high-contrast #sathiPopover > div:first-child {
+  background-color: #111111 !important;
+  color: #FFD700 !important;
+  border-bottom: 1px solid #FFD700 !important;
+}
+
+body.high-contrast #chatMessages {
+  background-color: #000000 !important;
+}
+
+body.high-contrast .slot-card,
+body.high-contrast .dropzone-container {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+  border: 2px dashed #FFD700 !important;
+}
+
 /* Stepper Component */
 .step-item.active .step-circle {
   background-color: var(--up-blue);

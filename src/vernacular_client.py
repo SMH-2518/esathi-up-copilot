@@ -377,6 +377,7 @@ class VernacularClient:
         conversation_history: Optional[List[Dict[str, str]]] = None,
         schemes_config_path: Optional[str] = None,
         target_lang: str = DEFAULT_LANGUAGE_CODE,
+        selected_scheme: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Grounded multi-turn Sathi explainer accepting both dict and Pydantic AuditResult."""
         lang_style = _lang_style_instruction(target_lang)
@@ -386,10 +387,37 @@ class VernacularClient:
             schemes_config_path = str(base_dir / "rules" / "up_schemes.json")
 
         schemes_text = ""
+        selected_block = "None selected"
         try:
             with open(schemes_config_path, "r", encoding="utf-8") as f:
                 schemes_raw = json.load(f)
-                schemes_text = json.dumps(schemes_raw.get("schemes", []), indent=2, ensure_ascii=False)
+                all_schemes = schemes_raw.get("schemes", [])
+                compact = [
+                    {
+                        "scheme_id": s.get("scheme_id"),
+                        "scheme_name": s.get("scheme_name"),
+                        "department": s.get("department"),
+                        "official_portal_url": s.get("official_portal_url"),
+                        "eligibility_rules": s.get("eligibility_rules"),
+                        "min_age": s.get("min_age"),
+                        "max_age": s.get("max_age"),
+                        "target_gender": s.get("target_gender"),
+                        "allowed_categories": s.get("allowed_categories"),
+                        "benefit_summary": s.get("benefit_summary"),
+                    }
+                    for s in all_schemes
+                ]
+                schemes_text = json.dumps(compact, indent=2, ensure_ascii=False)
+                if selected_scheme:
+                    sid = selected_scheme.get("scheme_id")
+                    full_sel = next((s for s in all_schemes if s.get("scheme_id") == sid), None) or selected_scheme
+                    selected_block = json.dumps({
+                        "scheme_id": full_sel.get("scheme_id"),
+                        "scheme_name": full_sel.get("scheme_name"),
+                        "official_portal_url": full_sel.get("official_portal_url"),
+                        "eligibility_rules": full_sel.get("eligibility_rules"),
+                        "required_documents": [sl.get("label_en") for sl in full_sel.get("document_slots", [])],
+                    }, indent=2, ensure_ascii=False)
         except Exception:
             schemes_text = "[]"
 
@@ -474,6 +502,7 @@ class VernacularClient:
             "this portal and direct them to edistrict.up.gov.in instead of guessing.\n"
             f"3. Answer strictly in {lang_style} ({target_lang}). Keep your response concise (2-4 sentences).\n\n"
             f"OFFICIAL UP SCHEME RULES (rules/up_schemes.json):\n{schemes_text}\n\n"
+            f"ACTIVE SELECTED SCHEME:\n{selected_block}\n\n"
             f"ACTIVE CITIZEN CONTEXT:\n{household_context}\n\n"
             f"CURRENT DETERMINISTIC AUDIT OUTCOME:\n{audit_context}\n\n"
             f"RECENT CONVERSATION HISTORY:\n{history_block}\n"
