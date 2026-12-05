@@ -84,7 +84,7 @@ def _match_notified_trade(raw_trade: Optional[str], notified_trades: List[str], 
     """Match an extracted artisan trade against the 25 UP Vishwakarma 2.0 notified trades."""
     if not raw_trade or not notified_trades:
         return None
-    low = raw_trade.strip().lower()
+    low = raw_trade.strip().lower().replace("_", " ")
     if not low:
         return None
     for canonical in notified_trades:

@@ -32,7 +32,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from src.extractor import DocumentExtractor, IdentityDocData, IncomeCertData
-from src.family_id import list_demo_families, proactive_family_audit
+from src.family_id import (
+    REGISTRY_LABEL,
+    list_demo_families,
+    list_sandbox_samples,
+    proactive_family_audit,
+)
 from src.languages import LANGUAGES_REGISTRY, is_rtl_language
 from src.local_ocr import extract_raw_text_local
 from src.pdf_generator import (
@@ -245,13 +250,19 @@ async def get_supported_languages():
     return {"languages": languages_list, "total": len(languages_list)}
 
 
+@app.get("/api/family/samples")
+async def get_sandbox_family_samples():
+    """Return compact directory of all 20 sandbox households grouped into Groups 1-4."""
+    return list_sandbox_samples()
+
+
 @app.get("/api/family/{family_id}")
 async def lookup_family_id(family_id: str):
     """Proactively audit all household members under UP Family ID against rules/up_schemes.json."""
     clean_id = family_id.strip()
     try:
         audit_data = proactive_family_audit(clean_id)
-        return {"success": True, "data": audit_data}
+        return {"success": True, "registry_label": REGISTRY_LABEL, "data": audit_data}
     except KeyError:
         available = list_demo_families()
         raise HTTPException(
@@ -263,7 +274,7 @@ async def lookup_family_id(family_id: str):
 @app.get("/api/demo-families")
 async def get_demo_families():
     """Return list of available demo Family ID households for 1-click citizen intake."""
-    return {"families": list_demo_families()}
+    return {"registry_label": REGISTRY_LABEL, "families": list_demo_families()}
 
 
 @app.get("/api/demo-docs/{doc_name}")

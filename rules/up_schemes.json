@@ -488,7 +488,7 @@
       "trade_aliases": {
         "Carpenter": ["carpenter", "badhai", "woodwork", "wood worker", "furniture"],
         "Tailor": ["tailor", "darzi", "stitching", "sewing"],
-        "Basket Maker": ["basket", "tokri", "bunkar"],
+        "Basket Maker": ["basket", "tokri", "bunkar", "basket weaver"],
         "Barber": ["barber", "nai", "hair", "salon"],
         "Goldsmith": ["goldsmith", "sunar", "jewellery", "jewelry"],
         "Blacksmith": ["blacksmith", "lohar", "iron"],
@@ -500,7 +500,7 @@
         "Weaver": ["weaver", "bunkar", "handloom", "weaving"],
         "Locksmith": ["locksmith", "tala", "lock"],
         "Toy Maker": ["toy", "khilona"],
-        "Brassware Artisan": ["brass", "peetal", "metalcraft"],
+        "Brassware Artisan": ["brass", "peetal", "metalcraft", "brassware", "handicraft metal"],
         "Bamboo and Cane Artisan": ["bamboo", "cane", "bans", "bent"],
         "Electrician": ["electrician", "electrical", "wiring"],
         "Plumber": ["plumber", "plumbing", "pipe"],

@@ -1,19 +1,31 @@
-"""UP Family ID (Ek Parivar, Ek Pehchan) Registry & Proactive Entitlement Engine.
+"""UP Family ID (Ek Parivar, Ek Pehchan) Sandbox Registry & Deterministic Entitlement Engine.
 
 Implements:
-1. Real mock database of Uttar Pradesh Family ID households (Rural Lucknow OBC & Urban Varanasi SC).
-2. Deterministic proactive scheme eligibility audit based on rules/up_schemes.json without hallucination.
+1. Dynamic loader over `data/family_registry.json` (20 UP Sandbox Households across Groups 1-4)
+   storing raw household/member attributes ONLY (zero hardcoded eligible_schemes verdicts).
+2. 100% deterministic proactive scheme matching + near-miss rejection explanations evaluated
+   at runtime against `rules/up_schemes.json`.
 """
+
+from __future__ import annotations
 
 from datetime import date, datetime
 import json
 from pathlib import Path
+import re
 from typing import Any, Dict, List, Optional
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+SANDBOX_REGISTRY_PATH = BASE_DIR / "data" / "family_registry.json"
+REGISTRY_LABEL = "Sandbox Registry (20 UP Households — API Setu / familyid.up.gov.in Adapter Ready)"
 
-DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = {
+# Legacy demo households kept strictly for backwards compatibility with earlier unit tests
+LEGACY_DEMO_FAMILIES: Dict[str, Dict[str, Any]] = {
     "UP-FID-DEMO-01": {
         "family_id": "UP-FID-DEMO-01",
+        "group": "Legacy Demo Reference",
+        "group_number": 0,
+        "note": "Rural Lucknow OBC household",
         "ration_card_no": "218492019482",
         "household_head": "Ram Prasad",
         "state": "Uttar Pradesh",
@@ -24,6 +36,7 @@ DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = {
         "caste_category": "OBC",
         "sub_caste": "Kushwaha",
         "annual_income_inr": 185000,
+        "children_count": 2,
         "members": [
             {
                 "member_id": "UP-MEM-01",
@@ -33,6 +46,7 @@ DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = {
                 "gender": "Male",
                 "occupation": "Small Artisan / Farmer",
                 "education_level": "Secondary",
+                "trade": "carpenter",
             },
             {
                 "member_id": "UP-MEM-02",
@@ -41,7 +55,8 @@ DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = {
                 "date_of_birth_iso": "2004-06-15",
                 "gender": "Male",
                 "occupation": "Student",
-                "education_level": "Undergraduate (B.A. 2nd Year)",
+                "is_student": True,
+                "education_level": "ug",
             },
             {
                 "member_id": "UP-MEM-03",
@@ -50,7 +65,9 @@ DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = {
                 "date_of_birth_iso": "2009-03-20",
                 "gender": "Female",
                 "occupation": "Student",
-                "education_level": "Secondary (Class 10th)",
+                "is_student": True,
+                "education_level": "class_12",
+                "is_girl_child_milestone": True,
             },
             {
                 "member_id": "UP-MEM-04",
@@ -60,11 +77,15 @@ DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = {
                 "gender": "Female",
                 "occupation": "Homemaker / Senior Citizen",
                 "education_level": "Non-literate",
+                "has_other_pension": False,
             },
         ],
     },
     "UP-FID-DEMO-02": {
         "family_id": "UP-FID-DEMO-02",
+        "group": "Legacy Demo Reference",
+        "group_number": 0,
+        "note": "Urban Varanasi SC household",
         "ration_card_no": "219502910481",
         "household_head": "Sunita Gautam",
         "state": "Uttar Pradesh",
@@ -75,6 +96,7 @@ DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = {
         "caste_category": "SC",
         "sub_caste": "Chamar",
         "annual_income_inr": 52000,
+        "children_count": 1,
         "members": [
             {
                 "member_id": "UP-MEM-05",
@@ -92,7 +114,8 @@ DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = {
                 "date_of_birth_iso": "2006-02-18",
                 "gender": "Male",
                 "occupation": "Student",
-                "education_level": "Diploma (Polytechnic)",
+                "is_student": True,
+                "education_level": "diploma",
             },
             {
                 "member_id": "UP-MEM-07",
@@ -102,44 +125,60 @@ DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = {
                 "gender": "Male",
                 "occupation": "Retired / Senior Citizen",
                 "education_level": "Primary",
+                "has_other_pension": False,
             },
         ],
     },
 }
 
-# Alias standard demo Family ID used in government prompts and hackathon tests
-DEMO_UP_FAMILY_REGISTRY["UP-FID-2026-881942"] = {
-    **DEMO_UP_FAMILY_REGISTRY["UP-FID-DEMO-01"],
-    "family_id": "UP-FID-2026-881942",
-}
-
 REQUIRED_DOCUMENTS_BY_SCHEME: Dict[str, List[str]] = {
     "up_post_matric_obc": [
         "Aadhaar Card / Citizen Identity Credential",
-        "Valid Income Certificate (<= ₹2,00,000/year, valid within 3 years)",
+        "Valid Income Certificate (<= Rs. 2,00,000/year, valid within 3 years)",
         "OBC Caste Certificate issued by UP Revenue Department",
         "College Enrollment Verification Slip & Fee Receipt",
     ],
     "up_post_matric_sc_st": [
         "Aadhaar Card / Citizen Identity Credential",
-        "Valid Income Certificate (<= ₹2,50,000/year, valid within 3 years)",
+        "Valid Income Certificate (<= Rs. 2,50,000/year, valid within 3 years)",
         "SC/ST Caste Certificate issued by UP Revenue Department",
         "College / Polytechnic Enrollment Slip & Fee Receipt",
     ],
     "up_old_age_pension": [
         "Aadhaar Card / Age Proof (Age 60+)",
-        "BPL / Low Income Certificate (<= ₹46,080 Rural / ₹56,460 Urban)",
+        "BPL / Low Income Certificate (<= Rs. 46,080 Rural / Rs. 56,460 Urban)",
         "Bank Passbook seeded with DBT / Aadhaar NPCI",
         "UP Domicile Verification",
     ],
     "up_kanya_sumangala": [
         "Aadhaar Card of Parent/Guardian & Girl Child",
-        "Annual Income Certificate (<= ₹3,00,000/year)",
-        "UP Domicile Certificate / Family ID Record",
+        "Annual Income Certificate (<= Rs. 3,00,000/year)",
+        "Birth Certificate / Stage Admission Proof",
         "Bank Account details (Parent or Girl Child) with DBT active",
-        "Birth Certificate or School/College Admission Proof",
     ],
 }
+
+
+def _load_sandbox_households() -> Dict[str, Dict[str, Any]]:
+    """Load the 20 raw UP households from data/family_registry.json."""
+    records: Dict[str, Dict[str, Any]] = {}
+    if SANDBOX_REGISTRY_PATH.exists():
+        raw = json.loads(SANDBOX_REGISTRY_PATH.read_text(encoding="utf-8"))
+        for hh in raw.get("households", []):
+            fid = str(hh.get("family_id", "")).strip()
+            if fid:
+                records[fid] = hh
+    return records
+
+
+def _merged_registry() -> Dict[str, Dict[str, Any]]:
+    combined = dict(LEGACY_DEMO_FAMILIES)
+    combined.update(_load_sandbox_households())
+    return combined
+
+
+# Maintain module-level name for backwards compatibility
+DEMO_UP_FAMILY_REGISTRY: Dict[str, Dict[str, Any]] = _merged_registry()
 
 
 def _calculate_age(dob_iso: str, as_of_date: date) -> int:
@@ -151,13 +190,56 @@ def _calculate_age(dob_iso: str, as_of_date: date) -> int:
         return 0
 
 
+def _is_post_class10(edu_level: Optional[str]) -> bool:
+    raw = (edu_level or "").strip().lower()
+    if not raw:
+        return False
+    if raw in {"class_11", "class_12", "diploma", "ug", "pg"}:
+        return True
+    return any(
+        tok in raw
+        for tok in ("class 11", "class 12", "11th", "12th", "diploma", "polytechnic", "undergraduate", "b.a", "b.sc", "b.tech", "b.com", "b.ed", "mba", "master", "post graduate")
+    )
+
+
+def _meets_class8(edu_level: Optional[str]) -> bool:
+    raw = (edu_level or "").strip().lower()
+    if not raw:
+        return False
+    if raw in {"class_8", "class_9", "class_10", "class_11", "class_12", "diploma", "ug", "pg"}:
+        return True
+    if any(tok in raw for tok in ("diploma", "polytechnic", "graduate", "degree", "iti", "b.a", "b.sc", "b.tech", "b.com", "secondary")):
+        return True
+    m = re.search(r"(\d{1,2})", raw)
+    return bool(m and int(m.group(1)) >= 8)
+
+
+def _matches_vishwakarma_trade(trade_raw: Optional[str], scheme_cfg: Dict[str, Any]) -> Optional[str]:
+    if not trade_raw:
+        return None
+    low = trade_raw.strip().lower().replace("_", " ")
+    if not low:
+        return None
+    for canonical in scheme_cfg.get("notified_trades", []):
+        if canonical.lower() == low or canonical.lower() in low:
+            return canonical
+    for canonical, aliases in (scheme_cfg.get("trade_aliases") or {}).items():
+        for alias in aliases:
+            a_low = alias.lower().replace("_", " ")
+            if a_low == low or re.search(rf"\b{re.escape(a_low)}\b", low):
+                return canonical
+    return None
+
+
 def get_family_record(family_id: str) -> Optional[Dict[str, Any]]:
-    """Retrieve full household profile from mock UP Family ID database."""
-    return DEMO_UP_FAMILY_REGISTRY.get(family_id.strip())
+    """Retrieve full household profile from the Sandbox Registry or legacy fallback."""
+    return _merged_registry().get(family_id.strip())
 
 
 def list_demo_families() -> List[Dict[str, Any]]:
-    """List summary of all mock families for quick inspection."""
+    """List summary of the 20 Sandbox UP households grouped cleanly."""
+    sandbox = _load_sandbox_households()
+    source = sandbox if sandbox else LEGACY_DEMO_FAMILIES
     return [
         {
             "family_id": fid,
@@ -166,10 +248,35 @@ def list_demo_families() -> List[Dict[str, Any]]:
             "residence_area": f["residence_area"],
             "caste_category": f["caste_category"],
             "annual_income_inr": f["annual_income_inr"],
-            "member_count": len(f["members"]),
+            "member_count": len(f.get("members", [])),
+            "group": f.get("group", "Sandbox Group"),
+            "group_number": f.get("group_number", 1),
+            "note": f.get("note", ""),
         }
-        for fid, f in DEMO_UP_FAMILY_REGISTRY.items()
+        for fid, f in source.items()
     ]
+
+
+def list_sandbox_samples() -> Dict[str, Any]:
+    """Return compact directory of all 20 sandbox households grouped into Groups 1-4."""
+    items = list_demo_families()
+    groups: Dict[int, Dict[str, Any]] = {}
+    for item in items:
+        gnum = int(item.get("group_number", 1))
+        if gnum not in groups:
+            groups[gnum] = {
+                "group_number": gnum,
+                "group_label": item.get("group", f"Group {gnum}"),
+                "households": [],
+            }
+        groups[gnum]["households"].append(item)
+
+    return {
+        "registry_label": REGISTRY_LABEL,
+        "total": len(items),
+        "groups": [groups[k] for k in sorted(groups.keys())],
+        "households": items,
+    }
 
 
 def proactive_family_audit(
@@ -178,95 +285,232 @@ def proactive_family_audit(
     as_of_date: Optional[date] = None,
 ) -> Dict[str, Any]:
     """
-    Deterministically audit all members of a UP Family ID household against rules/up_schemes.json.
-    Surfaces eligible schemes and required documents per member without any LLM hallucination.
+    Deterministically audit every member of a UP Family ID household against `rules/up_schemes.json`.
+    Computes all eligible_schemes AND boundary rejected_explanations live at runtime.
     """
     family = get_family_record(family_id)
     if not family:
         raise KeyError(f"Family ID '{family_id}' not found in UP Ek Parivar, Ek Pehchan registry.")
 
     as_of = as_of_date or date.today()
-
-    # Load deterministic schemes definition
-    if schemes_config_path:
-        cfg_path = Path(schemes_config_path)
-    else:
-        cfg_path = Path(__file__).resolve().parent.parent / "rules" / "up_schemes.json"
-
-    with open(cfg_path, "r", encoding="utf-8") as f:
-        schemes_data = json.load(f)
-
-    schemes_list = schemes_data.get("schemes", [])
+    cfg_path = Path(schemes_config_path) if schemes_config_path else (BASE_DIR / "rules" / "up_schemes.json")
+    schemes_list = json.loads(cfg_path.read_text(encoding="utf-8")).get("schemes", [])
 
     state = family.get("state", "Uttar Pradesh")
     category = family.get("caste_category", "General")
     residence_area = family.get("residence_area", "Rural")
-    annual_income = family.get("annual_income_inr", 0)
+    annual_income = int(family.get("annual_income_inr") or 0)
+    children_count = int(family.get("children_count") if family.get("children_count") is not None else 2)
 
-    audited_members = []
+    audited_members: List[Dict[str, Any]] = []
     total_schemes_found = 0
 
     for m in family.get("members", []):
         dob = m.get("date_of_birth_iso", "")
-        age = _calculate_age(dob, as_of)
-        gender = m.get("gender", "")
-        occupation = (m.get("occupation") or "").lower()
-        eligible_schemes = []
+        if m.get("age") is not None:
+            age = int(m["age"])
+            if not dob:
+                dob = f"{as_of.year - age:04d}-01-01"
+        else:
+            age = _calculate_age(dob, as_of)
+
+        gender = (m.get("gender") or "").strip()
+        is_student = bool(m.get("is_student"))
+        edu_level = m.get("education_level")
+        is_girl_milestone = bool(m.get("is_girl_child_milestone"))
+        is_widow = bool(m.get("is_widow"))
+        is_unmarried = bool(m.get("is_unmarried"))
+        marriage_planned = bool(m.get("marriage_planned"))
+        has_other_pension = bool(m.get("has_other_pension"))
+        disability_pct = m.get("disability_percent")
+        has_khatauni = bool(m.get("has_khatauni"))
+        is_bataidar = bool(m.get("is_bataidar"))
+        accident_days_ago = m.get("accident_days_ago")
+        is_taxpayer = bool(m.get("is_taxpayer"))
+        govt_pension_monthly = int(m.get("govt_pension_monthly") or 0)
+        has_active_loan_subsidy = bool(m.get("has_active_loan_subsidy"))
+        has_skill_cert = bool(m.get("has_skill_cert"))
+        seeking_enterprise_loan = bool(m.get("seeking_enterprise_loan"))
+        trade_raw = m.get("trade")
+        toolkit_months_ago = m.get("toolkit_months_ago")
+        birth_order = m.get("birth_order")
+
+        eligible_schemes: List[Dict[str, Any]] = []
+        rejected_explanations: List[str] = []
 
         for s in schemes_list:
             scheme_id = s.get("scheme_id")
             elig = s.get("eligibility_rules", {})
 
-            # 1. State Domicile Check
             if s.get("required_state") != state:
                 continue
 
-            # 2. Caste Category Check
             allowed_cats = s.get("allowed_categories") or elig.get("allowed_categories") or []
-            if allowed_cats and category not in allowed_cats:
-                continue
-
-            # 3. Age Range Check (safely handle None bounds)
             min_age = s.get("min_age") if s.get("min_age") is not None else (elig.get("min_age") or 0)
             max_age = s.get("max_age") or elig.get("max_age") or 120
-            if not (min_age <= age <= max_age):
+
+            matched = False
+            reason = ""
+
+            if scheme_id == "up_post_matric_obc":
+                if category in allowed_cats and is_student and _is_post_class10(edu_level):
+                    cap = int(elig.get("max_annual_income_inr") or 200000)
+                    if annual_income <= cap:
+                        matched = True
+                        reason = f"OBC post-Class 10 student ({edu_level}), income Rs. {annual_income:,} <= Rs. {cap:,}."
+                    else:
+                        rejected_explanations.append(
+                            f"OBC Post-Matric Scholarship blocked: Rs. {annual_income:,} > Rs. {cap:,} cap"
+                        )
+
+            elif scheme_id == "up_post_matric_sc_st":
+                if category in allowed_cats and is_student and _is_post_class10(edu_level):
+                    cap = int(elig.get("max_annual_income_inr") or 250000)
+                    if annual_income <= cap:
+                        matched = True
+                        reason = f"{category} post-Class 10 student ({edu_level}), income Rs. {annual_income:,} <= Rs. {cap:,}."
+                    else:
+                        rejected_explanations.append(
+                            f"SC/ST Post-Matric Scholarship blocked: Rs. {annual_income:,} > Rs. {cap:,} cap"
+                        )
+
+            elif scheme_id == "up_kanya_sumangala":
+                if gender.lower() == "female" and is_girl_milestone:
+                    cap = int(elig.get("max_annual_income_inr") or 300000)
+                    max_children = int(elig.get("max_children_per_family") or 2)
+                    if children_count > max_children or (birth_order is not None and int(birth_order) > max_children):
+                        rejected_explanations.append(
+                            f"MKSY blocked: {max(children_count, int(birth_order or 0))} children exceeds 2-child norm"
+                        )
+                    elif annual_income > cap:
+                        rejected_explanations.append(
+                            f"MKSY blocked: Rs. {annual_income:,} > Rs. {cap:,} cap"
+                        )
+                    elif min_age <= age <= max_age:
+                        matched = True
+                        reason = f"Female milestone beneficiary (age {age}), <= {max_children} children, income Rs. {annual_income:,} <= Rs. {cap:,}."
+
+            elif scheme_id == "up_old_age_pension":
+                if age >= int(elig.get("min_age") or 60):
+                    cap = int(
+                        elig.get("max_annual_income_rural_inr", 46080)
+                        if residence_area == "Rural"
+                        else elig.get("max_annual_income_urban_inr", 56460)
+                    )
+                    if has_other_pension or govt_pension_monthly > 0:
+                        rejected_explanations.append("Old Age Pension blocked: already receiving another govt pension")
+                    elif annual_income > cap:
+                        rejected_explanations.append(
+                            f"Old Age Pension blocked: Rs. {annual_income:,} > Rs. {cap:,} {residence_area} cap"
+                        )
+                    else:
+                        matched = True
+                        reason = f"Senior citizen (age {age} >= 60), {residence_area} income Rs. {annual_income:,} <= Rs. {cap:,}."
+
+            elif scheme_id == "up_widow_pension":
+                if gender.lower() == "female" and is_widow and age >= int(elig.get("min_age") or 18):
+                    cap = int(elig.get("max_annual_income_inr") or 200000)
+                    if has_other_pension or govt_pension_monthly > 0:
+                        rejected_explanations.append("Widow Pension blocked: receiving another govt pension")
+                    elif annual_income > cap:
+                        rejected_explanations.append(
+                            f"Widow Pension blocked: Rs. {annual_income:,} > Rs. {cap:,} cap"
+                        )
+                    else:
+                        matched = True
+                        reason = f"Widow beneficiary (age {age}), income Rs. {annual_income:,} <= Rs. {cap:,}."
+
+            elif scheme_id == "up_divyang_pension":
+                if disability_pct is not None and age >= int(elig.get("min_age") or 18):
+                    min_pct = int(elig.get("min_disability_percent") or 40)
+                    cap = int(
+                        elig.get("max_annual_income_rural_inr", 46080)
+                        if residence_area == "Rural"
+                        else elig.get("max_annual_income_urban_inr", 56460)
+                    )
+                    if m.get("is_leprosy_cured") and elig.get("leprosy_max_annual_income_inr"):
+                        cap = int(elig["leprosy_max_annual_income_inr"])
+                    if int(disability_pct) < min_pct:
+                        rejected_explanations.append(f"Divyangjan blocked: {disability_pct}% < {min_pct}% cutoff")
+                    elif has_other_pension or govt_pension_monthly > 0:
+                        rejected_explanations.append("Divyangjan blocked: receiving another govt pension")
+                    elif annual_income > cap:
+                        rejected_explanations.append(
+                            f"Divyangjan blocked: Rs. {annual_income:,} > Rs. {cap:,} {residence_area} cap"
+                        )
+                    else:
+                        matched = True
+                        reason = f"Divyang beneficiary ({disability_pct}% >= {min_pct}%), {residence_area} income Rs. {annual_income:,} <= Rs. {cap:,}."
+
+            elif scheme_id == "up_samuhik_vivah":
+                if gender.lower() == "female" and (is_unmarried or is_widow) and marriage_planned:
+                    bride_min = int(elig.get("bride_min_age") or 18)
+                    cap = int(elig.get("max_annual_income_inr") or 300000)
+                    if age < bride_min:
+                        rejected_explanations.append(f"Samuhik Vivah blocked: bride age {age} < {bride_min} minimum")
+                    elif annual_income > cap:
+                        rejected_explanations.append(
+                            f"Samuhik Vivah blocked: Rs. {annual_income:,} > Rs. {cap:,} cap"
+                        )
+                    else:
+                        matched = True
+                        reason = f"Eligible bride (age {age} >= {bride_min}), income Rs. {annual_income:,} <= Rs. {cap:,}."
+
+            elif scheme_id == "up_pm_kisan_agristack":
+                if has_khatauni and age >= 18:
+                    if is_taxpayer or govt_pension_monthly >= 10000:
+                        rejected_explanations.append(
+                            "PM-KISAN blocked: income taxpayer or govt pensioner (>= Rs. 10,000/mo) exclusion"
+                        )
+                    else:
+                        matched = True
+                        reason = "Khatauni landholding UP farmer with zero income-tax / high-pension exclusions."
+
+            elif scheme_id == "up_krishak_durghatna":
+                if (has_khatauni or is_bataidar) and accident_days_ago is not None:
+                    hard_cap = int(elig.get("claim_hard_cap_days") or 75)
+                    if not (18 <= age <= 70):
+                        rejected_explanations.append(f"Krishak Durghatna blocked: age {age} outside 18-70 range")
+                    elif int(accident_days_ago) > hard_cap or int(accident_days_ago) < 0:
+                        rejected_explanations.append(
+                            f"Krishak Durghatna blocked: {accident_days_ago} days > {hard_cap}-day hard cap"
+                        )
+                    else:
+                        matched = True
+                        reason = f"Farmer / Bataidar claim within {accident_days_ago} days (<= {hard_cap}-day window)."
+
+            elif scheme_id == "up_cm_yuva":
+                if seeking_enterprise_loan:
+                    if not (21 <= age <= 40):
+                        rejected_explanations.append(f"CM-YUVA blocked: age {age} outside 21-40 bracket")
+                    elif not _meets_class8(edu_level):
+                        rejected_explanations.append("CM-YUVA blocked: minimum Class 8 qualification required")
+                    elif not has_skill_cert:
+                        rejected_explanations.append("CM-YUVA blocked: recognized skill training certificate required")
+                    elif has_active_loan_subsidy:
+                        rejected_explanations.append("CM-YUVA blocked: active central/state loan subsidy present")
+                    else:
+                        matched = True
+                        reason = f"Youth entrepreneur (age {age}, {edu_level}, skill cert verified, no prior loan subsidy)."
+
+            elif scheme_id == "up_vishwakarma_2":
+                canonical_trade = _matches_vishwakarma_trade(trade_raw, s)
+                if trade_raw:
+                    if age < 18:
+                        rejected_explanations.append(f"VSSY 2.0 blocked: age {age} < 18 minimum")
+                    elif toolkit_months_ago is not None and int(toolkit_months_ago) < 24:
+                        rejected_explanations.append(
+                            f"VSSY 2.0 blocked: toolkit taken {toolkit_months_ago} months ago (<24 mo cooldown)"
+                        )
+                    elif not canonical_trade:
+                        rejected_explanations.append(f"VSSY 2.0 blocked: '{trade_raw}' not in 25 notified trades")
+                    else:
+                        matched = True
+                        reason = f"Artisan trade '{canonical_trade}' in 25 notified crafts, no toolkit cooldown conflict."
+
+            if not matched:
                 continue
 
-            # 4. Target Gender Check
-            target_gender = s.get("target_gender") or elig.get("required_gender")
-            if target_gender and gender.lower() != target_gender.lower():
-                continue
-
-            # 5. Event / Condition Gate so event-specific relief isn't mis-targeted
-            if scheme_id == "up_widow_pension" and not m.get("is_widow"):
-                continue
-            if scheme_id == "up_divyang_pension" and not m.get("disability_percent"):
-                continue
-            if scheme_id == "up_krishak_durghatna" and not m.get("accident_claim"):
-                continue
-            if scheme_id == "up_pm_kisan_agristack" and "farmer" not in occupation and "kisan" not in occupation and "agri" not in occupation and not m.get("has_land"):
-                continue
-
-            # 6. Income Cap Check (Rural/Urban, Flat cap, or No-cap schemes)
-            income_passed = True
-            rural_cap = s.get("max_annual_income_rural_inr") or elig.get("max_annual_income_rural_inr")
-            urban_cap = s.get("max_annual_income_urban_inr") or elig.get("max_annual_income_urban_inr")
-            flat_cap = s.get("max_annual_income_inr") if s.get("max_annual_income_inr") is not None else elig.get("max_annual_income_inr")
-
-            if elig.get("no_income_cap"):
-                income_passed = True
-            elif rural_cap is not None and urban_cap is not None:
-                cap = rural_cap if residence_area == "Rural" else urban_cap
-                if annual_income > cap:
-                    income_passed = False
-            elif flat_cap is not None:
-                if annual_income > flat_cap:
-                    income_passed = False
-
-            if not income_passed:
-                continue
-
-            # If all deterministic conditions are met, member is eligible!
             slot_labels = [
                 f"{sl.get('label_en') or sl.get('label') or sl['slot_id']} ({sl.get('portal_format', 'pdf').upper()} <= {sl.get('max_kb', 100)}KB)"
                 for sl in s.get("document_slots", [])
@@ -274,14 +518,8 @@ def proactive_family_audit(
             ]
             req_docs = REQUIRED_DOCUMENTS_BY_SCHEME.get(scheme_id) or slot_labels or [
                 "Aadhaar / Citizen Identity Credential",
-                "Income Certificate",
                 "UP Domicile Verification",
             ]
-
-            reason = (
-                f"Citizen age {age} fits {min_age}-{max_age} bracket; "
-                f"caste category '{category}' and annual income Rs. {annual_income:,} satisfy criteria."
-            )
 
             eligible_schemes.append({
                 "scheme_id": scheme_id,
@@ -295,12 +533,11 @@ def proactive_family_audit(
             })
             total_schemes_found += 1
 
-        # Build clean vernacular advisory string for this member
         if eligible_schemes:
             scheme_names = ", ".join(es["scheme_name"] for es in eligible_schemes)
             proactive_alert = f"Proactive Entitlement Alert: {m['name']} is eligible for {len(eligible_schemes)} scheme(s): {scheme_names}."
         else:
-            proactive_alert = f"No proactive schemes surfaced for {m['name']} under current income/age brackets."
+            proactive_alert = f"No proactive schemes surfaced for {m['name']} under current rules."
 
         audited_members.append({
             "member_id": m.get("member_id"),
@@ -310,13 +547,17 @@ def proactive_family_audit(
             "age": age,
             "gender": gender,
             "occupation": m.get("occupation"),
-            "education_level": m.get("education_level"),
+            "education_level": edu_level,
             "eligible_schemes": eligible_schemes,
+            "rejected_explanations": rejected_explanations,
             "proactive_alert": proactive_alert,
         })
 
     return {
         "family_id": family_id,
+        "registry_label": REGISTRY_LABEL,
+        "group": family.get("group", "Sandbox Group"),
+        "note": family.get("note", ""),
         "household_head": family.get("household_head"),
         "state": state,
         "district": family.get("district"),
@@ -325,6 +566,7 @@ def proactive_family_audit(
         "residence_area": residence_area,
         "caste_category": category,
         "annual_income_inr": annual_income,
+        "children_count": children_count,
         "ration_card_no": family.get("ration_card_no"),
         "members": audited_members,
         "total_proactive_schemes_found": total_schemes_found,

@@ -718,6 +718,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupAccessibilityControls();
   setupFamilyInputListeners();
   loadSchemesDropdown();
+  loadSandboxFamiliesPicker();
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && state.sathiOpen) {
@@ -725,6 +726,80 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+
+function toggleSandboxPicker(forceState) {
+  const panel = document.getElementById("sandboxPickerPanel");
+  const btn = document.getElementById("toggleSandboxPickerBtn");
+  const chev = document.getElementById("sandboxPickerChevron");
+  if (!panel || !btn) return;
+  const open = typeof forceState === "boolean" ? forceState : panel.classList.contains("hidden");
+  if (open) {
+    panel.classList.remove("hidden");
+    btn.setAttribute("aria-expanded", "true");
+    if (chev) chev.classList.add("rotate-180");
+  } else {
+    panel.classList.add("hidden");
+    btn.setAttribute("aria-expanded", "false");
+    if (chev) chev.classList.remove("rotate-180");
+  }
+}
+
+function selectSandboxFamily(fid) {
+  const inp = document.getElementById("familyIdInput");
+  if (inp) inp.value = fid;
+  toggleSandboxPicker(false);
+  loadDemoFamily(fid);
+}
+
+async function loadSandboxFamiliesPicker() {
+  const container = document.getElementById("sandboxPickerGroups");
+  const badge = document.getElementById("registryTransparencyBadge");
+  if (!container) return;
+  try {
+    const res = await fetch("/api/family/samples");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (badge && data.registry_label) {
+      badge.textContent = data.registry_label;
+    }
+    const groups = data.groups || [];
+    container.innerHTML = "";
+    groups.forEach((grp) => {
+      const isTrap = grp.group_number === 4;
+      const sec = document.createElement("div");
+      const title = document.createElement("div");
+      title.className = isTrap
+        ? "font-bold text-red-800 uppercase tracking-wide text-[11px] mb-2"
+        : "font-bold text-[#1D0A69] uppercase tracking-wide text-[11px] mb-2";
+      title.textContent = isTrap ? "Boundary Rejection Traps (Group 4)" : grp.group_label;
+      sec.appendChild(title);
+
+      const grid = document.createElement("div");
+      grid.className = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2";
+      (grp.households || []).forEach((hh) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = isTrap
+          ? "text-left p-2.5 rounded-lg bg-white border border-red-200 hover:border-red-500 hover:bg-red-50 transition shadow-sm"
+          : "text-left p-2.5 rounded-lg bg-white border border-slate-200 hover:border-[#1D0A69] hover:bg-indigo-50 transition shadow-sm";
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <code class="font-mono font-bold text-[11px] ${isTrap ? "text-red-700" : "text-[#1D0A69]"}">${hh.family_id}</code>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${hh.caste_category} • ${hh.residence_area}</span>
+          </div>
+          <div class="font-bold text-slate-900 mt-1 text-[11px]">${hh.household_head} • ${hh.district}</div>
+          <div class="text-[10px] text-slate-600 mt-0.5">Income: Rs. ${Number(hh.annual_income_inr || 0).toLocaleString("en-IN")}/yr • ${hh.note || ""}</div>
+        `;
+        card.addEventListener("click", () => selectSandboxFamily(hh.family_id));
+        grid.appendChild(card);
+      });
+      sec.appendChild(grid);
+      container.appendChild(sec);
+    });
+  } catch (err) {
+    console.warn("Could not load sandbox families:", err);
+  }
+}
 
 function getSelectedSchemeConfig() {
   return (
@@ -1012,7 +1087,13 @@ function renderFamilyDisplay(d) {
   document.getElementById("hHead").textContent = d.household_head;
   document.getElementById("hLocation").textContent = `${d.district} (${d.tehsil})`;
   document.getElementById("hCategory").textContent = `${d.caste_category} • ${d.residence_area}`;
-  document.getElementById("hIncome").textContent = strings.hIncomePending;
+  document.getElementById("hIncome").textContent = d.annual_income_inr != null
+    ? `Rs. ${Number(d.annual_income_inr).toLocaleString("en-IN")}/yr`
+    : strings.hIncomePending;
+  const badgeEl = document.getElementById("registryTransparencyBadge");
+  if (badgeEl && d.registry_label) {
+    badgeEl.textContent = d.registry_label;
+  }
   document.getElementById("hRation").textContent = d.ration_card_no;
   document.getElementById("proactiveCountBadge").textContent =
     `${d.total_proactive_schemes_found} ${strings.proactiveDiscoveredSuffix}`;
@@ -1048,10 +1129,22 @@ function renderFamilyDisplay(d) {
         tdSchemes.appendChild(badge);
       });
     } else {
-      const noneSpan = document.createElement("span");
-      noneSpan.className = "text-xs text-slate-400";
+      const noneSpan = document.createElement("div");
+      noneSpan.className = "text-xs text-slate-400 font-medium";
       noneSpan.textContent = strings.noActiveSchemes;
       tdSchemes.appendChild(noneSpan);
+    }
+
+    if (m.rejected_explanations && m.rejected_explanations.length > 0) {
+      const rejWrap = document.createElement("div");
+      rejWrap.className = "mt-1 flex flex-wrap gap-1";
+      m.rejected_explanations.forEach((msg) => {
+        const chip = document.createElement("span");
+        chip.className = "inline-block bg-slate-100 text-slate-600 border border-slate-200 px-1.5 py-0.5 rounded text-[10px]";
+        chip.textContent = `✕ ${msg}`;
+        rejWrap.appendChild(chip);
+      });
+      tdSchemes.appendChild(rejWrap);
     }
 
     const tdAction = document.createElement("td");

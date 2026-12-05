@@ -295,7 +295,8 @@ body.high-contrast #sathiPopover,
 body.high-contrast .sathi-popover,
 body.high-contrast #portalFilingKitCard,
 body.high-contrast #copyPasteAssistCard,
-body.high-contrast #portalLinkHeaderBar {
+body.high-contrast #portalLinkHeaderBar,
+body.high-contrast #sandboxPickerPanel {
   background-color: #000000 !important;
   color: #FFFFFF !important;
   border: 2px solid #FFD700 !important;

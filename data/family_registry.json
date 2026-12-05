@@ -1,0 +1,1146 @@
+{
+  "registry_label": "Sandbox Registry (20 UP Households — API Setu / familyid.up.gov.in Adapter Ready)",
+  "households": [
+    {
+      "family_id": "UP-FID-2026-881942",
+      "group": "Group 1: Multi-Scheme Showcase",
+      "group_number": 1,
+      "note": "Lucknow Urban OBC (3 schemes across family; senior blocked by Urban Rs. 56,460 cap)",
+      "ration_card_no": "218492019482",
+      "household_head": "Ram Prasad",
+      "state": "Uttar Pradesh",
+      "district": "Lucknow",
+      "tehsil": "Sadar",
+      "village_or_ward": "Alambagh Ward 12",
+      "residence_area": "Urban",
+      "caste_category": "OBC",
+      "annual_income_inr": 185000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-881942-1",
+          "name": "Ram Prasad",
+          "relationship": "Self",
+          "age": 52,
+          "gender": "Male",
+          "occupation": "Carpenter",
+          "trade": "carpenter",
+          "toolkit_months_ago": null
+        },
+        {
+          "member_id": "UP-M-881942-2",
+          "name": "Ramesh Kumar",
+          "relationship": "Son",
+          "age": 22,
+          "gender": "Male",
+          "occupation": "Student B.Tech",
+          "is_student": true,
+          "education_level": "ug"
+        },
+        {
+          "member_id": "UP-M-881942-3",
+          "name": "Priya Kumar",
+          "relationship": "Daughter",
+          "age": 17,
+          "gender": "Female",
+          "occupation": "Student Class 12",
+          "is_student": true,
+          "education_level": "class_12",
+          "is_girl_child_milestone": true
+        },
+        {
+          "member_id": "UP-M-881942-4",
+          "name": "Shanti Devi",
+          "relationship": "Mother",
+          "age": 64,
+          "gender": "Female",
+          "occupation": "Homemaker / Senior",
+          "has_other_pension": false
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-410285",
+      "group": "Group 1: Multi-Scheme Showcase",
+      "group_number": 1,
+      "note": "Varanasi Rural SC BPL (Old Age, Widow, Post-Matric SC, MKSY, Samuhik Vivah)",
+      "ration_card_no": "219502910485",
+      "household_head": "Harihar Ram",
+      "state": "Uttar Pradesh",
+      "district": "Varanasi",
+      "tehsil": "Pindra",
+      "village_or_ward": "Phoolpur Gram Sabha",
+      "residence_area": "Rural",
+      "caste_category": "SC",
+      "annual_income_inr": 44000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-410285-1",
+          "name": "Harihar Ram",
+          "relationship": "Self",
+          "age": 68,
+          "gender": "Male",
+          "occupation": "Senior Citizen",
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-410285-2",
+          "name": "Sunita Devi",
+          "relationship": "Daughter-in-Law",
+          "age": 42,
+          "gender": "Female",
+          "occupation": "Homemaker",
+          "is_widow": true,
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-410285-3",
+          "name": "Kavita Kumari",
+          "relationship": "Granddaughter",
+          "age": 19,
+          "gender": "Female",
+          "occupation": "Student B.A.",
+          "is_student": true,
+          "education_level": "ug",
+          "is_girl_child_milestone": true,
+          "is_unmarried": true,
+          "marriage_planned": true
+        },
+        {
+          "member_id": "UP-M-410285-4",
+          "name": "Riya Kumari",
+          "relationship": "Granddaughter",
+          "age": 11,
+          "gender": "Female",
+          "occupation": "Student Class 6",
+          "is_student": true,
+          "education_level": "class_6",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-520194",
+      "group": "Group 1: Multi-Scheme Showcase",
+      "group_number": 1,
+      "note": "Prayagraj Rural OBC (PM-KISAN, CM-YUVA, OBC Scholarship, MKSY, Samuhik Vivah)",
+      "ration_card_no": "217309184512",
+      "household_head": "Shiv Shankar Patel",
+      "state": "Uttar Pradesh",
+      "district": "Prayagraj",
+      "tehsil": "Phulpur",
+      "village_or_ward": "Sahson Block",
+      "residence_area": "Rural",
+      "caste_category": "OBC",
+      "annual_income_inr": 140000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-520194-1",
+          "name": "Shiv Shankar Patel",
+          "relationship": "Self",
+          "age": 54,
+          "gender": "Male",
+          "occupation": "Landholding Farmer",
+          "has_khatauni": true,
+          "is_taxpayer": false
+        },
+        {
+          "member_id": "UP-M-520194-2",
+          "name": "Meena Patel",
+          "relationship": "Wife",
+          "age": 49,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-520194-3",
+          "name": "Deepak Patel",
+          "relationship": "Son",
+          "age": 25,
+          "gender": "Male",
+          "occupation": "Diploma Holder",
+          "education_level": "diploma",
+          "has_skill_cert": true,
+          "seeking_enterprise_loan": true
+        },
+        {
+          "member_id": "UP-M-520194-4",
+          "name": "Anjali Patel",
+          "relationship": "Daughter",
+          "age": 21,
+          "gender": "Female",
+          "occupation": "Student B.A. Final Yr",
+          "is_student": true,
+          "education_level": "ug",
+          "is_girl_child_milestone": true,
+          "is_unmarried": true,
+          "marriage_planned": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-339812",
+      "group": "Group 1: Multi-Scheme Showcase",
+      "group_number": 1,
+      "note": "Gorakhpur Urban General (Old Age, 60% Divyangjan Pension, MKSY)",
+      "ration_card_no": "216884012938",
+      "household_head": "Rajendra Mishra",
+      "state": "Uttar Pradesh",
+      "district": "Gorakhpur",
+      "tehsil": "Sadar",
+      "village_or_ward": "Rustampur Ward 8",
+      "residence_area": "Urban",
+      "caste_category": "General",
+      "annual_income_inr": 54000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-339812-1",
+          "name": "Rajendra Mishra",
+          "relationship": "Self",
+          "age": 63,
+          "gender": "Male",
+          "occupation": "Former Daily Wager",
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-339812-2",
+          "name": "Kamla Mishra",
+          "relationship": "Wife",
+          "age": 58,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-339812-3",
+          "name": "Vivek Mishra",
+          "relationship": "Son",
+          "age": 32,
+          "gender": "Male",
+          "occupation": "Unemployed / Divyang",
+          "disability_percent": 60,
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-339812-4",
+          "name": "Nidhi Mishra",
+          "relationship": "Daughter",
+          "age": 16,
+          "gender": "Female",
+          "occupation": "Student Class 11",
+          "is_student": true,
+          "education_level": "class_11",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-614720",
+      "group": "Group 2: Agri, Accident, Marriage & Girl Child",
+      "group_number": 2,
+      "note": "Jhansi Rural OBC (PM-KISAN, Vishwakarma Tailor, OBC Scholarship, MKSY)",
+      "ration_card_no": "215019283746",
+      "household_head": "Mahendra Singh Yadav",
+      "state": "Uttar Pradesh",
+      "district": "Jhansi",
+      "tehsil": "Moth",
+      "village_or_ward": "Chirgaon Rural",
+      "residence_area": "Rural",
+      "caste_category": "OBC",
+      "annual_income_inr": 95000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-614720-1",
+          "name": "Mahendra Singh Yadav",
+          "relationship": "Self",
+          "age": 47,
+          "gender": "Male",
+          "occupation": "Landholding Farmer",
+          "has_khatauni": true,
+          "is_taxpayer": false
+        },
+        {
+          "member_id": "UP-M-614720-2",
+          "name": "Savitri Yadav",
+          "relationship": "Wife",
+          "age": 43,
+          "gender": "Female",
+          "occupation": "Tailor / Artisan",
+          "trade": "tailor",
+          "toolkit_months_ago": null
+        },
+        {
+          "member_id": "UP-M-614720-3",
+          "name": "Rohit Yadav",
+          "relationship": "Son",
+          "age": 20,
+          "gender": "Male",
+          "occupation": "Student B.Sc. 2nd Yr",
+          "is_student": true,
+          "education_level": "ug"
+        },
+        {
+          "member_id": "UP-M-614720-4",
+          "name": "Pooja Yadav",
+          "relationship": "Daughter",
+          "age": 14,
+          "gender": "Female",
+          "occupation": "Student Class 9",
+          "is_student": true,
+          "education_level": "class_9",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-728451",
+      "group": "Group 2: Agri, Accident, Marriage & Girl Child",
+      "group_number": 2,
+      "note": "Banda Rural SC (Krishak Durghatna 22d window + Widow Pension + SC Scholarship + MKSY)",
+      "ration_card_no": "214908172635",
+      "household_head": "Kusum Devi",
+      "state": "Uttar Pradesh",
+      "district": "Banda",
+      "tehsil": "Atarra",
+      "village_or_ward": "Mahuta",
+      "residence_area": "Rural",
+      "caste_category": "SC",
+      "annual_income_inr": 42000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-728451-1",
+          "name": "Kusum Devi",
+          "relationship": "Self",
+          "age": 39,
+          "gender": "Female",
+          "occupation": "Bataidar Farmer / Widow",
+          "is_bataidar": true,
+          "is_widow": true,
+          "accident_days_ago": 22,
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-728451-2",
+          "name": "Suraj Kumar",
+          "relationship": "Son",
+          "age": 18,
+          "gender": "Male",
+          "occupation": "Student Class 12",
+          "is_student": true,
+          "education_level": "class_12"
+        },
+        {
+          "member_id": "UP-M-728451-3",
+          "name": "Gudiya Devi",
+          "relationship": "Daughter",
+          "age": 13,
+          "gender": "Female",
+          "occupation": "Student Class 8",
+          "is_student": true,
+          "education_level": "class_8",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-845109",
+      "group": "Group 2: Agri, Accident, Marriage & Girl Child",
+      "group_number": 2,
+      "note": "Sitapur Rural General (PM-KISAN, CM-YUVA Electrician, MKSY)",
+      "ration_card_no": "213847561029",
+      "household_head": "Dinesh Tiwari",
+      "state": "Uttar Pradesh",
+      "district": "Sitapur",
+      "tehsil": "Biswan",
+      "village_or_ward": "Mahmudabad Road",
+      "residence_area": "Rural",
+      "caste_category": "General",
+      "annual_income_inr": 160000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-845109-1",
+          "name": "Dinesh Tiwari",
+          "relationship": "Self",
+          "age": 51,
+          "gender": "Male",
+          "occupation": "Landholding Farmer",
+          "has_khatauni": true,
+          "is_taxpayer": false
+        },
+        {
+          "member_id": "UP-M-845109-2",
+          "name": "Rekha Tiwari",
+          "relationship": "Wife",
+          "age": 46,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-845109-3",
+          "name": "Abhishek Tiwari",
+          "relationship": "Son",
+          "age": 24,
+          "gender": "Male",
+          "occupation": "Class 10 + Electrician ITI cert",
+          "education_level": "class_10",
+          "has_skill_cert": true,
+          "seeking_enterprise_loan": true
+        },
+        {
+          "member_id": "UP-M-845109-4",
+          "name": "Sakshi Tiwari",
+          "relationship": "Daughter",
+          "age": 19,
+          "gender": "Female",
+          "occupation": "Student B.A. 1st Yr",
+          "is_student": true,
+          "education_level": "ug",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-912340",
+      "group": "Group 2: Agri, Accident, Marriage & Girl Child",
+      "group_number": 2,
+      "note": "Agra Urban OBC Rs 2.60L (Vishwakarma Cobbler + Samuhik Vivah; income > 2L blocks OBC Scholarship)",
+      "ration_card_no": "212948571023",
+      "household_head": "Mohammad Salim",
+      "state": "Uttar Pradesh",
+      "district": "Agra",
+      "tehsil": "Etmadpur",
+      "village_or_ward": "Tajganj Ward 19",
+      "residence_area": "Urban",
+      "caste_category": "OBC",
+      "annual_income_inr": 260000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-912340-1",
+          "name": "Mohammad Salim",
+          "relationship": "Self",
+          "age": 48,
+          "gender": "Male",
+          "occupation": "Cobbler / Leather Artisan",
+          "trade": "cobbler"
+        },
+        {
+          "member_id": "UP-M-912340-2",
+          "name": "Shabana Begum",
+          "relationship": "Wife",
+          "age": 44,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-912340-3",
+          "name": "Sana Parveen",
+          "relationship": "Daughter",
+          "age": 20,
+          "gender": "Female",
+          "occupation": "Homemaker",
+          "is_unmarried": true,
+          "marriage_planned": true,
+          "is_student": false,
+          "is_girl_child_milestone": false
+        },
+        {
+          "member_id": "UP-M-912340-4",
+          "name": "Faizan Khan",
+          "relationship": "Son",
+          "age": 18,
+          "gender": "Male",
+          "occupation": "Student Polytechnic",
+          "is_student": true,
+          "education_level": "diploma"
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-234891",
+      "group": "Group 2: Agri, Accident, Marriage & Girl Child",
+      "group_number": 2,
+      "note": "Bareilly Rural SC (SC B.Ed Scholarship, Samuhik Vivah, MKSY Stages)",
+      "ration_card_no": "211847362910",
+      "household_head": "Prempal Jatav",
+      "state": "Uttar Pradesh",
+      "district": "Bareilly",
+      "tehsil": "Aonla",
+      "village_or_ward": "Bhamora",
+      "residence_area": "Rural",
+      "caste_category": "SC",
+      "annual_income_inr": 190000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-234891-1",
+          "name": "Prempal Jatav",
+          "relationship": "Self",
+          "age": 46,
+          "gender": "Male",
+          "occupation": "Agricultural Labourer",
+          "has_khatauni": false
+        },
+        {
+          "member_id": "UP-M-234891-2",
+          "name": "Geeta Devi",
+          "relationship": "Wife",
+          "age": 41,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-234891-3",
+          "name": "Komal Bharti",
+          "relationship": "Daughter",
+          "age": 21,
+          "gender": "Female",
+          "occupation": "Student B.Ed.",
+          "is_student": true,
+          "education_level": "pg",
+          "is_girl_child_milestone": true,
+          "is_unmarried": true,
+          "marriage_planned": true
+        },
+        {
+          "member_id": "UP-M-234891-4",
+          "name": "Khushi Bharti",
+          "relationship": "Daughter",
+          "age": 6,
+          "gender": "Female",
+          "occupation": "Student Class 1",
+          "is_student": true,
+          "education_level": "class_1",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-309184",
+      "group": "Group 2: Agri, Accident, Marriage & Girl Child",
+      "group_number": 2,
+      "note": "Ayodhya Rural General (Vishwakarma Potter + 2-Daughter MKSY Milestone Showcase)",
+      "ration_card_no": "210984756123",
+      "household_head": "Arvind Pandey",
+      "state": "Uttar Pradesh",
+      "district": "Ayodhya",
+      "tehsil": "Bikapur",
+      "village_or_ward": "Sohawal",
+      "residence_area": "Rural",
+      "caste_category": "General",
+      "annual_income_inr": 280000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-309184-1",
+          "name": "Arvind Pandey",
+          "relationship": "Self",
+          "age": 34,
+          "gender": "Male",
+          "occupation": "Potter / Kumhar",
+          "trade": "potter"
+        },
+        {
+          "member_id": "UP-M-309184-2",
+          "name": "Pooja Pandey",
+          "relationship": "Wife",
+          "age": 30,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-309184-3",
+          "name": "Aaradhya Pandey",
+          "relationship": "Daughter",
+          "age": 7,
+          "gender": "Female",
+          "occupation": "Student Class 2",
+          "is_student": true,
+          "education_level": "class_2",
+          "is_girl_child_milestone": true
+        },
+        {
+          "member_id": "UP-M-309184-4",
+          "name": "Shanaya Pandey",
+          "relationship": "Daughter",
+          "age": 1,
+          "gender": "Female",
+          "occupation": "Infant immunized girl child",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-447621",
+      "group": "Group 3: Pensions, Disability, ST & Youth MSME",
+      "group_number": 3,
+      "note": "Azamgarh Rural OBC BPL (Old Age, Widow, OBC Scholarship, MKSY)",
+      "ration_card_no": "209876543210",
+      "household_head": "Ramfer Verma",
+      "state": "Uttar Pradesh",
+      "district": "Azamgarh",
+      "tehsil": "Lalganj",
+      "village_or_ward": "Tarwa",
+      "residence_area": "Rural",
+      "caste_category": "OBC",
+      "annual_income_inr": 45000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-447621-1",
+          "name": "Ramfer Verma",
+          "relationship": "Self",
+          "age": 65,
+          "gender": "Male",
+          "occupation": "Senior Citizen",
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-447621-2",
+          "name": "Malti Verma",
+          "relationship": "Daughter-in-Law",
+          "age": 38,
+          "gender": "Female",
+          "occupation": "Homemaker",
+          "is_widow": true,
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-447621-3",
+          "name": "Saurabh Verma",
+          "relationship": "Grandson",
+          "age": 17,
+          "gender": "Male",
+          "occupation": "Student Class 12",
+          "is_student": true,
+          "education_level": "class_12"
+        },
+        {
+          "member_id": "UP-M-447621-4",
+          "name": "Neha Verma",
+          "relationship": "Granddaughter",
+          "age": 12,
+          "gender": "Female",
+          "occupation": "Student Class 7",
+          "is_student": true,
+          "education_level": "class_7",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-558903",
+      "group": "Group 3: Pensions, Disability, ST & Youth MSME",
+      "group_number": 3,
+      "note": "Kanpur Nagar Urban General Rs 55k (Old Age, 50% Divyangjan, Women CM-YUVA Entrepreneur)",
+      "ration_card_no": "208765432109",
+      "household_head": "Bimla Shukla",
+      "state": "Uttar Pradesh",
+      "district": "Kanpur Nagar",
+      "tehsil": "Sadar",
+      "village_or_ward": "Kalyanpur Ward 22",
+      "residence_area": "Urban",
+      "caste_category": "General",
+      "annual_income_inr": 55000,
+      "children_count": 1,
+      "members": [
+        {
+          "member_id": "UP-M-558903-1",
+          "name": "Bimla Shukla",
+          "relationship": "Self",
+          "age": 62,
+          "gender": "Female",
+          "occupation": "Homemaker / Senior",
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-558903-2",
+          "name": "Rahul Shukla",
+          "relationship": "Son",
+          "age": 29,
+          "gender": "Male",
+          "occupation": "Unemployed / Divyang",
+          "disability_percent": 50,
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-558903-3",
+          "name": "Ananya Shukla",
+          "relationship": "Daughter-in-Law",
+          "age": 26,
+          "gender": "Female",
+          "occupation": "Class 10 + tailoring cert",
+          "education_level": "class_10",
+          "has_skill_cert": true,
+          "seeking_enterprise_loan": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-662418",
+      "group": "Group 3: Pensions, Disability, ST & Youth MSME",
+      "group_number": 3,
+      "note": "Mirzapur Rural ST (70% Divyangjan + PM-KISAN, Vishwakarma Basket Weaver, ST Scholarship, MKSY)",
+      "ration_card_no": "207654321098",
+      "household_head": "Birsa Gond",
+      "state": "Uttar Pradesh",
+      "district": "Mirzapur",
+      "tehsil": "Chunar",
+      "village_or_ward": "Marihan Block",
+      "residence_area": "Rural",
+      "caste_category": "ST",
+      "annual_income_inr": 40000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-662418-1",
+          "name": "Birsa Gond",
+          "relationship": "Self",
+          "age": 45,
+          "gender": "Male",
+          "occupation": "Divyang Farmer",
+          "disability_percent": 70,
+          "has_khatauni": true,
+          "is_taxpayer": false,
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-662418-2",
+          "name": "Phoolmati Gond",
+          "relationship": "Wife",
+          "age": 41,
+          "gender": "Female",
+          "occupation": "Basket Weaver",
+          "trade": "basket_weaver"
+        },
+        {
+          "member_id": "UP-M-662418-3",
+          "name": "Vikas Gond",
+          "relationship": "Son",
+          "age": 19,
+          "gender": "Male",
+          "occupation": "Student B.A. 2nd Yr",
+          "is_student": true,
+          "education_level": "ug"
+        },
+        {
+          "member_id": "UP-M-662418-4",
+          "name": "Sunaina Gond",
+          "relationship": "Daughter",
+          "age": 15,
+          "gender": "Female",
+          "occupation": "Student Class 10",
+          "is_student": true,
+          "education_level": "class_10",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-771532",
+      "group": "Group 3: Pensions, Disability, ST & Youth MSME",
+      "group_number": 3,
+      "note": "Meerut Urban OBC Rs 2.40L (CM-YUVA + Vishwakarma Mobile Repair; income > 2L blocks OBC scholarship)",
+      "ration_card_no": "206543210987",
+      "household_head": "Suresh Saini",
+      "state": "Uttar Pradesh",
+      "district": "Meerut",
+      "tehsil": "Sadar",
+      "village_or_ward": "Shastri Nagar Ward 31",
+      "residence_area": "Urban",
+      "caste_category": "OBC",
+      "annual_income_inr": 240000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-771532-1",
+          "name": "Suresh Saini",
+          "relationship": "Self",
+          "age": 50,
+          "gender": "Male",
+          "occupation": "Private Shop Helper"
+        },
+        {
+          "member_id": "UP-M-771532-2",
+          "name": "Babita Saini",
+          "relationship": "Wife",
+          "age": 46,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-771532-3",
+          "name": "Manish Saini",
+          "relationship": "Son",
+          "age": 26,
+          "gender": "Male",
+          "occupation": "Mobile Repair Technician",
+          "education_level": "class_12",
+          "has_skill_cert": true,
+          "seeking_enterprise_loan": true,
+          "trade": "mobile_repair"
+        },
+        {
+          "member_id": "UP-M-771532-4",
+          "name": "Aditya Saini",
+          "relationship": "Son",
+          "age": 18,
+          "gender": "Male",
+          "occupation": "Student B.Com 1st Yr",
+          "is_student": true,
+          "education_level": "ug"
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-883210",
+      "group": "Group 3: Pensions, Disability, ST & Youth MSME",
+      "group_number": 3,
+      "note": "Mathura Urban SC Rs 2.35L (SC Scholarship Rs 2.50L limit passes + CM-YUVA)",
+      "ration_card_no": "205432109876",
+      "household_head": "Omprakash Valmiki",
+      "state": "Uttar Pradesh",
+      "district": "Mathura",
+      "tehsil": "Sadar",
+      "village_or_ward": "Dampier Nagar Ward 4",
+      "residence_area": "Urban",
+      "caste_category": "SC",
+      "annual_income_inr": 235000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-883210-1",
+          "name": "Omprakash Valmiki",
+          "relationship": "Self",
+          "age": 53,
+          "gender": "Male",
+          "occupation": "Contractual Sanitation Worker"
+        },
+        {
+          "member_id": "UP-M-883210-2",
+          "name": "Saroj Devi",
+          "relationship": "Wife",
+          "age": 48,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-883210-3",
+          "name": "Harsh Valmiki",
+          "relationship": "Son",
+          "age": 21,
+          "gender": "Male",
+          "occupation": "Student B.Sc. Final Yr",
+          "is_student": true,
+          "education_level": "ug"
+        },
+        {
+          "member_id": "UP-M-883210-4",
+          "name": "Gaurav Valmiki",
+          "relationship": "Son",
+          "age": 28,
+          "gender": "Male",
+          "occupation": "Polytechnic Diploma",
+          "education_level": "diploma",
+          "has_skill_cert": true,
+          "seeking_enterprise_loan": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-994075",
+      "group": "Group 3: Pensions, Disability, ST & Youth MSME",
+      "group_number": 3,
+      "note": "Moradabad Urban OBC Rs 3.40L (No-Income-Cap Schemes Only: Vishwakarma Brassware + CM-YUVA)",
+      "ration_card_no": "204321098765",
+      "household_head": "Imran Ansari",
+      "state": "Uttar Pradesh",
+      "district": "Moradabad",
+      "tehsil": "Sadar",
+      "village_or_ward": "Peerzada Ward 16",
+      "residence_area": "Urban",
+      "caste_category": "OBC",
+      "annual_income_inr": 340000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-994075-1",
+          "name": "Imran Ansari",
+          "relationship": "Self",
+          "age": 42,
+          "gender": "Male",
+          "occupation": "Brassware Artisan",
+          "trade": "handicraft_metal"
+        },
+        {
+          "member_id": "UP-M-994075-2",
+          "name": "Farhana Ansari",
+          "relationship": "Wife",
+          "age": 38,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-994075-3",
+          "name": "Danish Ansari",
+          "relationship": "Son",
+          "age": 23,
+          "gender": "Male",
+          "occupation": "Graduate + craft training cert",
+          "education_level": "ug",
+          "has_skill_cert": true,
+          "seeking_enterprise_loan": true
+        },
+        {
+          "member_id": "UP-M-994075-4",
+          "name": "Zoya Ansari",
+          "relationship": "Daughter",
+          "age": 16,
+          "gender": "Female",
+          "occupation": "Student Class 11",
+          "is_student": true,
+          "education_level": "class_11",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-105492",
+      "group": "Group 4: Boundary Rejection Traps",
+      "group_number": 4,
+      "note": "TRAP: Aligarh Rural Rs 50k exceeds Rural Rs 46,080 cap for Seniors; Pradeep qualifies for Vishwakarma Barber",
+      "ration_card_no": "203210987654",
+      "household_head": "Jagdish Sharma",
+      "state": "Uttar Pradesh",
+      "district": "Aligarh",
+      "tehsil": "Koil",
+      "village_or_ward": "Lodha Block",
+      "residence_area": "Rural",
+      "caste_category": "General",
+      "annual_income_inr": 50000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-105492-1",
+          "name": "Jagdish Sharma",
+          "relationship": "Self",
+          "age": 65,
+          "gender": "Male",
+          "occupation": "Senior Citizen",
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-105492-2",
+          "name": "Sharda Sharma",
+          "relationship": "Wife",
+          "age": 61,
+          "gender": "Female",
+          "occupation": "Homemaker / Senior",
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-105492-3",
+          "name": "Pradeep Sharma",
+          "relationship": "Son",
+          "age": 35,
+          "gender": "Male",
+          "occupation": "Barber / Nai",
+          "trade": "barber"
+        },
+        {
+          "member_id": "UP-M-105492-4",
+          "name": "Ritu Sharma",
+          "relationship": "Daughter-in-Law",
+          "age": 31,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-206814",
+      "group": "Group 4: Boundary Rejection Traps",
+      "group_number": 4,
+      "note": "TRAP: 0-Match Fail-Closed (Taxpayer/Govt Pension >= 10k blocks PM-KISAN & Old Age; Subsidy blocks CM-YUVA; Rs 4.8L blocks MKSY)",
+      "ration_card_no": "202109876543",
+      "household_head": "Ashok Kumar Tyagi",
+      "state": "Uttar Pradesh",
+      "district": "Ghaziabad",
+      "tehsil": "Modinagar",
+      "village_or_ward": "Raj Nagar Ward 3",
+      "residence_area": "Urban",
+      "caste_category": "General",
+      "annual_income_inr": 480000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-206814-1",
+          "name": "Ashok Kumar Tyagi",
+          "relationship": "Self",
+          "age": 63,
+          "gender": "Male",
+          "occupation": "Retired Govt Clerk",
+          "govt_pension_monthly": 22000,
+          "is_taxpayer": true,
+          "has_khatauni": true,
+          "has_other_pension": true
+        },
+        {
+          "member_id": "UP-M-206814-2",
+          "name": "Vandana Tyagi",
+          "relationship": "Wife",
+          "age": 59,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-206814-3",
+          "name": "Nikhil Tyagi",
+          "relationship": "Son",
+          "age": 29,
+          "gender": "Male",
+          "occupation": "Private Executive",
+          "education_level": "ug",
+          "has_skill_cert": true,
+          "is_taxpayer": true,
+          "seeking_enterprise_loan": true,
+          "has_active_loan_subsidy": true
+        },
+        {
+          "member_id": "UP-M-206814-4",
+          "name": "Priya Tyagi",
+          "relationship": "Daughter",
+          "age": 22,
+          "gender": "Female",
+          "occupation": "Student MBA",
+          "is_student": true,
+          "education_level": "pg",
+          "is_girl_child_milestone": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-307925",
+      "group": "Group 4: Boundary Rejection Traps",
+      "group_number": 4,
+      "note": "TRAP: Mason 14-mo cooldown (<24 mo); Sandeep 35% disability (<40%); Aarti age 17 (<18 Samuhik Vivah)",
+      "ration_card_no": "201098765432",
+      "household_head": "Rameshwar Maurya",
+      "state": "Uttar Pradesh",
+      "district": "Jaunpur",
+      "tehsil": "Mariahu",
+      "village_or_ward": "Barsathi",
+      "residence_area": "Rural",
+      "caste_category": "OBC",
+      "annual_income_inr": 42000,
+      "children_count": 2,
+      "members": [
+        {
+          "member_id": "UP-M-307925-1",
+          "name": "Rameshwar Maurya",
+          "relationship": "Self",
+          "age": 49,
+          "gender": "Male",
+          "occupation": "Mason",
+          "trade": "mason",
+          "toolkit_months_ago": 14
+        },
+        {
+          "member_id": "UP-M-307925-2",
+          "name": "Suman Maurya",
+          "relationship": "Wife",
+          "age": 44,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-307925-3",
+          "name": "Sandeep Maurya",
+          "relationship": "Son",
+          "age": 30,
+          "gender": "Male",
+          "occupation": "Divyang",
+          "disability_percent": 35,
+          "has_other_pension": false
+        },
+        {
+          "member_id": "UP-M-307925-4",
+          "name": "Aarti Maurya",
+          "relationship": "Daughter",
+          "age": 17,
+          "gender": "Female",
+          "occupation": "Student Class 12",
+          "is_student": true,
+          "education_level": "class_12",
+          "is_girl_child_milestone": true,
+          "is_unmarried": true,
+          "marriage_planned": true
+        }
+      ]
+    },
+    {
+      "family_id": "UP-FID-2026-408136",
+      "group": "Group 4: Boundary Rejection Traps",
+      "group_number": 4,
+      "note": "TRAP: 80-day accident > 75-day cap blocks Krishak Durghatna; 3 children blocks MKSY for Tannu; PM-KISAN & OBC Scholarship pass",
+      "ration_card_no": "200198765431",
+      "household_head": "Kamleshwar Chauhan",
+      "state": "Uttar Pradesh",
+      "district": "Ballia",
+      "tehsil": "Bansdih",
+      "village_or_ward": "Maniar",
+      "residence_area": "Rural",
+      "caste_category": "OBC",
+      "annual_income_inr": 150000,
+      "children_count": 3,
+      "members": [
+        {
+          "member_id": "UP-M-408136-1",
+          "name": "Kamleshwar Chauhan",
+          "relationship": "Self",
+          "age": 44,
+          "gender": "Male",
+          "occupation": "Landholding Farmer",
+          "has_khatauni": true,
+          "accident_days_ago": 80,
+          "is_taxpayer": false
+        },
+        {
+          "member_id": "UP-M-408136-2",
+          "name": "Usha Devi",
+          "relationship": "Wife",
+          "age": 40,
+          "gender": "Female",
+          "occupation": "Homemaker"
+        },
+        {
+          "member_id": "UP-M-408136-3",
+          "name": "Aman Chauhan",
+          "relationship": "Son",
+          "age": 19,
+          "gender": "Male",
+          "occupation": "Student B.A. 1st Yr",
+          "is_student": true,
+          "education_level": "ug"
+        },
+        {
+          "member_id": "UP-M-408136-4",
+          "name": "Tannu Chauhan",
+          "relationship": "Daughter",
+          "age": 9,
+          "gender": "Female",
+          "occupation": "Student Class 4",
+          "is_student": true,
+          "education_level": "class_4",
+          "is_girl_child_milestone": true,
+          "birth_order": 3
+        }
+      ]
+    }
+  ]
+}

@@ -149,11 +149,29 @@
             <span id="btnVerifyFamily" data-i18n="btnVerifyFamily">Verify Family ID</span>
           </button>
         </div>
-        <p class="text-xs text-slate-500 mb-2">
-          <span data-i18n="testFamilyHint">Official Test Family ID:</span>
-          <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 cursor-pointer border border-slate-200" onclick="document.getElementById('familyIdInput').value='UP-FID-2026-881942'">UP-FID-2026-881942</code>
-          <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 cursor-pointer border border-slate-200 ml-1" onclick="document.getElementById('familyIdInput').value='UP-FID-DEMO-02'">UP-FID-DEMO-02</code>
-        </p>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 mb-3">
+          <div>
+            <span data-i18n="testFamilyHint">Quick Sample IDs:</span>
+            <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 cursor-pointer border border-slate-200" onclick="selectSandboxFamily('UP-FID-2026-881942')">UP-FID-2026-881942</code>
+            <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 cursor-pointer border border-slate-200 ml-1" onclick="selectSandboxFamily('UP-FID-2026-307925')">UP-FID-2026-307925 (Trap)</code>
+          </div>
+          <span id="registryTransparencyBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200">
+            Sandbox Registry (20 UP Households — API Setu / familyid.up.gov.in Adapter Ready)
+          </span>
+        </div>
+
+        <!-- Collapsible Judge-Friendly 20-Household Sandbox Picker -->
+        <div class="mb-3">
+          <button type="button" id="toggleSandboxPickerBtn" onclick="toggleSandboxPicker()" aria-expanded="false" class="w-full sm:w-auto px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-[#1D0A69] flex items-center justify-between sm:justify-start space-x-2 transition">
+            <span>Try Sandbox Family IDs (20 UP Profiles · Groups 1–4)</span>
+            <svg id="sandboxPickerChevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <div id="sandboxPickerPanel" class="hidden mt-3 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
+            <div id="sandboxPickerGroups" class="space-y-4 text-xs">
+              <div class="text-slate-500">Loading 20 UP Sandbox Households...</div>
+            </div>
+          </div>
+        </div>
 
         <!-- Localized Inline Error Container -->
         <div id="familyErrorContainer" class="hidden text-xs text-red-700 bg-red-50 border border-red-300 rounded-lg p-3 my-2 flex items-center space-x-2">
@@ -579,6 +597,6 @@
   </footer>
 
   <!-- Frontend JavaScript -->
-  <script src="/app.js?v=4"></script>
+  <script src="/app.js?v=5"></script>
 </body>
 </html>
