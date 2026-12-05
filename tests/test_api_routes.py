@@ -263,15 +263,16 @@ def test_extractor_handles_400_failed_precondition_failovers_and_error_message()
     png_bytes = _make_dummy_png_bytes()
     precondition_err = RuntimeError("400 FAILED_PRECONDITION: User location is not supported for the API use.")
 
-    # 1. Failover to Groq when GROQ_API_KEY is set
+    # 1. Failover to Groq qwen/qwen3.8-27b when GROQ_API_KEY is set (with reasoning_format=hidden & <think>/fence strip)
     ext_groq = DocumentExtractor(api_key="fake-gem", groq_api_key="fake-groq")
     groq_resp = MagicMock()
-    groq_resp.raise_for_status.return_value = None
+    groq_resp.status_code = 200
     groq_resp.json.return_value = {
         "choices": [
             {
                 "message": {
-                    "content": json.dumps({
+                    "content": "<think>internal reasoning</think>\n```json\n"
+                    + json.dumps({
                         "full_name": "Sita Devi",
                         "date_of_birth_iso": "2002-01-10",
                         "gender": "Female",
@@ -279,16 +280,30 @@ def test_extractor_handles_400_failed_precondition_failovers_and_error_message()
                         "district": "Kanpur",
                         "extraction_confidence": 0.91,
                     })
+                    + "\n```"
                 }
             }
         ]
     }
     with patch("src.extractor.extract_raw_text_local", return_value={"raw_text": "", "char_count": 0, "engine": "Tesseract-OCR (eng+hin)", "available": False}), \
          patch.object(ext_groq, "_generate_with_retry", side_effect=precondition_err), \
-         patch("src.extractor.requests.post", return_value=groq_resp):
+         patch("src.extractor.requests.post", return_value=groq_resp) as mock_post:
         id_res = ext_groq.extract_identity_card(png_bytes)
         assert id_res.full_name == "Sita Devi"
-        assert id_res._ocr_provider == "Groq Llama-4 Scout (Failover)"
+        assert "qwen/qwen3.8-27b" in id_res._ocr_provider
+        sent_payload = mock_post.call_args.kwargs["json"]
+        assert sent_payload["model"] == "qwen/qwen3.8-27b"
+        assert sent_payload["reasoning_format"] == "hidden"
+
+    # 1b. OCR_PRIMARY_PROVIDER=groq skips Gemini on primary path
+    ext_groq_first = DocumentExtractor(api_key="fake-gem", groq_api_key="fake-groq", primary_provider="groq")
+    with patch("src.extractor.extract_raw_text_local", return_value={"raw_text": "", "char_count": 0, "engine": "Tesseract-OCR (eng+hin)", "available": False}), \
+         patch.object(ext_groq_first, "_generate_with_retry") as mock_gem, \
+         patch("src.extractor.requests.post", return_value=groq_resp):
+        id_primary_groq = ext_groq_first.extract_identity_card(png_bytes)
+        assert id_primary_groq.full_name == "Sita Devi"
+        assert "(Primary)" in id_primary_groq._ocr_provider
+        mock_gem.assert_not_called()
 
     # 2. Failover to Local Tesseract Regex when Vision APIs blocked and local text >= 25 chars
     ext_local = DocumentExtractor(api_key="fake-gem", groq_api_key="")
@@ -306,14 +321,19 @@ def test_extractor_handles_400_failed_precondition_failovers_and_error_message()
         assert id_local.state == "Uttar Pradesh"
         assert id_local._ocr_provider == "Local Tesseract-OCR (Fallback)"
 
-    # 3. Surface location error (never blame scan quality) when no failover succeeds
-    ext_none = DocumentExtractor(api_key="fake-gem", groq_api_key="")
+    # 3. Unmasked provider error chaining when Gemini 400 + Groq 401 + Tesseract unavailable all fail
+    ext_chain = DocumentExtractor(api_key="fake-gem", groq_api_key="bad-groq")
+    groq_err_resp = MagicMock()
+    groq_err_resp.status_code = 401
+    groq_err_resp.text = "Invalid Groq API Key"
     with patch("src.extractor.extract_raw_text_local", return_value={"raw_text": "", "char_count": 0, "engine": "Tesseract-OCR (eng+hin)", "available": False}), \
-         patch.object(ext_none, "_generate_with_retry", side_effect=precondition_err):
+         patch.object(ext_chain, "_generate_with_retry", side_effect=precondition_err), \
+         patch("src.extractor.requests.post", return_value=groq_err_resp):
         with pytest.raises(RuntimeError) as exc_info:
-            ext_none.extract_identity_card(png_bytes)
+            ext_chain.extract_identity_card(png_bytes)
         msg = str(exc_info.value)
         assert "IP/location" in msg
+        assert "Groq HTTP 401" in msg
         assert "clear, valid scans" not in msg
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 import io
 import os
 import shutil
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from PIL import Image
 
@@ -21,16 +21,38 @@ except ImportError:  # pragma: no cover - defensive fallback
 
 ENGINE_NAME = "Tesseract-OCR (eng+hin)"
 
+WINDOWS_TESSERACT_CANDIDATES = (
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe",
+    r"C:\Program Files (x86)\Tesseract-OCR\tesseract.exe",
+    os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe"),
+)
+
+
+def _resolve_tesseract_cmd() -> Optional[str]:
+    """Locate tesseract binary via TESSERACT_CMD, PATH, or common Windows install dirs."""
+    cmd = os.getenv("TESSERACT_CMD", "").strip()
+    if cmd:
+        if os.path.isfile(cmd) or shutil.which(cmd):
+            return cmd
+        return None
+    in_path = shutil.which("tesseract")
+    if in_path:
+        return in_path
+    for cand in WINDOWS_TESSERACT_CANDIDATES:
+        if cand and os.path.isfile(cand):
+            return cand
+    return None
+
 
 def is_tesseract_available() -> bool:
     """Return True if pytesseract is importable and the tesseract binary is reachable."""
     if pytesseract is None:
         return False
-    cmd = os.getenv("TESSERACT_CMD", "").strip()
-    if cmd:
-        pytesseract.pytesseract.tesseract_cmd = cmd
-        return os.path.exists(cmd) or shutil.which(cmd) is not None
-    return shutil.which("tesseract") is not None
+    resolved = _resolve_tesseract_cmd()
+    if not resolved:
+        return False
+    pytesseract.pytesseract.tesseract_cmd = resolved
+    return True
 
 
 def extract_raw_text_local(image_bytes: bytes) -> Dict[str, Any]:

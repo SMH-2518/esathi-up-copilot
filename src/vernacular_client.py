@@ -8,6 +8,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -23,7 +24,7 @@ load_dotenv()
 PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
 FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash")
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
+GROQ_MODEL = "qwen/qwen3.8-27b"
 
 EDGE_TTS_VOICES: Dict[str, str] = {
     "hi": "hi-IN-SwaraNeural",
@@ -120,7 +121,7 @@ class VernacularClient:
                 self._gemini_client = None
 
     def _call_llm_text(self, prompt: str, json_mode: bool = False) -> Tuple[Optional[str], str]:
-        """Execute text generation via Gemini with Groq Llama-4 Scout failover."""
+        """Execute text generation via Gemini with Groq failover."""
         last_exc: Optional[Exception] = None
 
         if self._gemini_client is not None:
@@ -140,6 +141,8 @@ class VernacularClient:
                         return resp.text.strip(), f"Gemini ({m})"
                 except Exception as exc:
                     last_exc = exc
+                    if "FAILED_PRECONDITION" in str(exc).upper():
+                        break
                     if _is_failover_err(exc):
                         continue
                     break
@@ -154,6 +157,8 @@ class VernacularClient:
                     "temperature": 0.1 if json_mode else 0.2,
                     "messages": [{"role": "user", "content": prompt}],
                 }
+                if GROQ_MODEL.startswith("qwen/qwen3"):
+                    payload["reasoning_format"] = "hidden"
                 if json_mode:
                     payload["response_format"] = {"type": "json_object"}
                 resp = requests.post(
@@ -162,13 +167,18 @@ class VernacularClient:
                     headers={
                         "Authorization": f"Bearer {self.groq_api_key}",
                         "Content-Type": "application/json",
+                        "User-Agent": "esathi-up-copilot/3.0",
                     },
                     timeout=25.0,
                 )
                 resp.raise_for_status()
                 text = resp.json()["choices"][0]["message"]["content"].strip()
+                text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
+                if text.startswith("```"):
+                    text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
+                    text = re.sub(r"\s*```$", "", text).strip()
                 if text:
-                    return text, "Groq Llama-4 Scout (Failover)"
+                    return text, f"Groq ({GROQ_MODEL}) (Failover)"
             except Exception:
                 pass
 

@@ -3,7 +3,7 @@
 Strict Neuro-Symbolic Separation:
 - Local Tesseract-OCR (eng+hin) runs 100% in RAM first to capture raw OCR text.
 - Primary structured extraction uses Gemini Vision (gemini-3.5-flash-lite, fallback gemini-2.5-flash-lite).
-- Failover 1: Groq Llama-4 Scout (meta-llama/llama-4-scout-17b-16e-instruct) when GROQ_API_KEY is set.
+- Failover 1: Groq Llama-4 Scout (qwen/qwen3.8-27b) when GROQ_API_KEY is set.
 - Failover 2: Deterministic regex extraction from local Tesseract OCR text (marks missing fields None so rule_engine fails closed).
 - Sensitive ID numbers (Aadhaar/UID) are intentionally absent from all schemas and prompts.
 """
@@ -31,7 +31,7 @@ load_dotenv()
 PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
 FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash")
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
+GROQ_VISION_MODEL = "qwen/qwen3.8-27b"
 
 
 class IdentityDocData(BaseModel):
@@ -326,13 +326,23 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
     )
 
 
+def _clean_json_text(raw: str) -> str:
+    """Strip accidental <think>...</think> blocks or markdown fences from model JSON output."""
+    text = (raw or "").strip()
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"\s*```$", "", text)
+    return text.strip()
+
+
 class DocumentExtractor:
     """Hybrid multimodal extractor and speech transcriber.
 
     Pipeline:
     1. Local Tesseract-OCR (eng+hin) in RAM.
-    2. Gemini Vision (gemini-3.5-flash-lite, fallback gemini-2.5-flash-lite).
-    3. Groq Llama-4 Scout Vision/JSON failover when GROQ_API_KEY is set.
+    2. Primary Vision (Gemini 3.5 Flash-Lite -> 2.5 Flash, or Groq Qwen3.8-27B if OCR_PRIMARY_PROVIDER=groq).
+    3. Automatic cross-provider failover on FAILED_PRECONDITION / 429 / 503 / 404.
     4. Local Tesseract regex fallback when readable text (>= 25 chars) was extracted.
     """
 
@@ -341,6 +351,7 @@ class DocumentExtractor:
         api_key: Optional[str] = None,
         groq_api_key: Optional[str] = None,
         proxy_url: Optional[str] = None,
+        primary_provider: Optional[str] = None,
     ):
         self.api_key = (
             api_key.strip()
@@ -359,6 +370,11 @@ class DocumentExtractor:
                 os.getenv("GEMINI_PROXY_URL", "").strip()
                 or os.getenv("HTTPS_PROXY", "").strip()
             )
+        )
+        self.primary_provider = (
+            primary_provider.strip().lower()
+            if primary_provider is not None
+            else (os.getenv("OCR_PRIMARY_PROVIDER", "gemini") or "gemini").strip().lower()
         )
 
         if not self.api_key:
@@ -419,7 +435,7 @@ class DocumentExtractor:
         prompt: str,
         local_hint: str,
     ) -> T:
-        """Failover structured extraction via Groq Llama-4 Scout Vision / JSON API."""
+        """Structured extraction via Groq Vision / JSON API (e.g. qwen/qwen3.8-27b)."""
         schema_json = json.dumps(schema.model_json_schema(), indent=2)
         b64_img = base64.b64encode(image_bytes).decode("ascii")
         data_url = f"data:{mime_type};base64,{b64_img}"
@@ -431,9 +447,10 @@ class DocumentExtractor:
         if local_hint:
             full_prompt += f"\n\nLocal Tesseract OCR Hint:\n{local_hint[:1500]}"
 
-        payload = {
+        payload: Dict[str, Any] = {
             "model": GROQ_VISION_MODEL,
             "temperature": 0.0,
+            "max_completion_tokens": 700,
             "response_format": {"type": "json_object"},
             "messages": [
                 {
@@ -445,15 +462,21 @@ class DocumentExtractor:
                 }
             ],
         }
+        if GROQ_VISION_MODEL.startswith("qwen/qwen3"):
+            payload["reasoning_format"] = "hidden"
+
         headers = {
             "Authorization": f"Bearer {self.groq_api_key}",
             "Content-Type": "application/json",
+            "User-Agent": "esathi-up-copilot/3.0",
         }
         resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=30.0)
-        resp.raise_for_status()
+        if resp.status_code >= 400:
+            raise RuntimeError(f"Groq HTTP {resp.status_code}: {resp.text[:300]}")
         data = resp.json()
         raw_content = data["choices"][0]["message"]["content"]
-        return schema.model_validate_json(raw_content)
+        cleaned_json = _clean_json_text(raw_content)
+        return schema.model_validate_json(cleaned_json)
 
     def _extract_structured(
         self,
@@ -463,7 +486,7 @@ class DocumentExtractor:
         prompt: str,
         doc_kind: str,
     ) -> T:
-        """Execute Hybrid OCR Pipeline: Tesseract RAM scan -> Gemini -> Groq -> Regex."""
+        """Execute Hybrid OCR Pipeline with ordered provider failover and unmasked error chaining."""
         local_ocr = extract_raw_text_local(image_bytes)
         local_hint = local_ocr.get("raw_text", "")
         augmented_prompt = prompt
@@ -474,11 +497,14 @@ class DocumentExtractor:
                 f"{local_hint[:1500]}"
             )
 
-        last_exc: Optional[Exception] = None
+        provider_errors: Dict[str, str] = {}
         saw_failed_precondition = False
 
-        # 1. Primary Vision: Gemini (gemini-3.5-flash-lite -> gemini-2.5-flash-lite)
-        if self.client is not None:
+        def _try_gemini() -> Optional[T]:
+            nonlocal saw_failed_precondition
+            if self.client is None:
+                provider_errors["gemini"] = "GEMINI_API_KEY not configured"
+                return None
             try:
                 part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
                 response, used_model = self._generate_with_retry(
@@ -490,20 +516,20 @@ class DocumentExtractor:
                         temperature=0.0,
                     ),
                 )
-                parsed = schema.model_validate_json(response.text)
+                parsed = schema.model_validate_json(_clean_json_text(response.text))
                 parsed._ocr_provider = f"Gemini Vision ({used_model})"
                 parsed._local_ocr = local_ocr
                 return parsed
             except Exception as exc:
-                last_exc = exc
+                provider_errors["gemini"] = str(exc)
                 if _is_failed_precondition(exc):
                     saw_failed_precondition = True
+                return None
 
-        # 2. Failover 1: Groq Llama-4 Scout Vision/JSON
-        should_try_groq = bool(self.groq_api_key) and (
-            self.client is None or (last_exc is not None and _is_retryable_or_failover(last_exc))
-        )
-        if should_try_groq:
+        def _try_groq(is_primary: bool = False) -> Optional[T]:
+            if not self.groq_api_key:
+                provider_errors["groq"] = "GROQ_API_KEY not configured"
+                return None
             try:
                 parsed = self._extract_via_groq(
                     image_bytes=image_bytes,
@@ -512,11 +538,35 @@ class DocumentExtractor:
                     prompt=prompt,
                     local_hint=local_hint,
                 )
-                parsed._ocr_provider = "Groq Llama-4 Scout (Failover)"
+                suffix = "Primary" if is_primary else "Failover"
+                parsed._ocr_provider = f"Groq Vision ({GROQ_VISION_MODEL}) ({suffix})"
                 parsed._local_ocr = local_ocr
                 return parsed
-            except Exception as groq_exc:
-                last_exc = groq_exc
+            except Exception as exc:
+                provider_errors["groq"] = str(exc)
+                return None
+
+        # 1 & 2. Execute Vision APIs in configured priority order
+        if self.primary_provider == "groq" and self.groq_api_key:
+            res = _try_groq(is_primary=True)
+            if res is not None:
+                return res
+            res = _try_gemini()
+            if res is not None:
+                return res
+        else:
+            res = _try_gemini()
+            if res is not None:
+                return res
+            # Failover to Groq if Gemini unavailable or hit a failover-eligible error
+            gem_err = provider_errors.get("gemini", "")
+            if self.client is None or any(
+                tok in gem_err.upper()
+                for tok in ("FAILED_PRECONDITION", "LOCATION", "429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE", "404", "NOT_FOUND")
+            ):
+                res = _try_groq(is_primary=False)
+                if res is not None:
+                    return res
 
         # 3. Failover 2: Zero-External-Vision Local Tesseract Regex Fallback
         if local_ocr.get("char_count", 0) >= 25:
@@ -525,20 +575,23 @@ class DocumentExtractor:
             parsed._local_ocr = local_ocr
             return parsed  # type: ignore[return-value]
 
-        # 4. Accurate, honest failure reporting (never blame image quality for 400 FAILED_PRECONDITION)
-        if saw_failed_precondition:
-            raise RuntimeError(
-                "Gemini API blocked this network's IP/location — disable VPN/WARP, "
-                "try mobile hotspot, set GROQ_API_KEY, or ensure tesseract-ocr is installed."
-            ) from last_exc
+        provider_errors["tesseract"] = (
+            f"available={local_ocr.get('available')}, char_count={local_ocr.get('char_count', 0)}"
+        )
 
+        # 4. Transparent unmasked error reporting across all attempted providers
         if self.client is None and not self.groq_api_key:
             raise ValueError(
-                "GEMINI_API_KEY is not configured. Please set GEMINI_API_KEY in your environment or .env file."
+                f"No OCR Vision API keys configured and local Tesseract returned insufficient text. Details: {json.dumps(provider_errors)}"
             )
 
-        assert last_exc is not None
-        raise last_exc
+        if saw_failed_precondition:
+            raise RuntimeError(
+                "Gemini API blocked this network's IP/location (400 FAILED_PRECONDITION) and all OCR failovers failed. "
+                f"Provider errors: {json.dumps(provider_errors)}"
+            )
+
+        raise RuntimeError(f"All OCR providers failed: {json.dumps(provider_errors)}")
 
     def extract_identity_card(self, image_bytes: bytes, mime_type: str = "image/png") -> IdentityDocData:
         """Extract structured fields from Identity Card image using hybrid OCR pipeline."""
