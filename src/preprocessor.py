@@ -7,18 +7,26 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 
-def _bytes_to_cv2(image_bytes: bytes) -> np.ndarray:
-    """Decode image bytes directly into an OpenCV BGR numpy array in memory."""
+def _bytes_to_cv2(image_bytes: bytes, max_dim: int = 1400) -> np.ndarray:
+    """Decode image bytes into an OpenCV BGR numpy array capped safely for 512MB RAM."""
     nparr = np.frombuffer(image_bytes, np.uint8)
     img = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
     if img is None:
         raise ValueError("Could not decode image bytes into image array.")
+    h, w = img.shape[:2]
+    if max_dim and max(h, w) > max_dim:
+        scale = max_dim / float(max(h, w))
+        img = cv2.resize(
+            img,
+            (max(1, int(w * scale)), max(1, int(h * scale))),
+            interpolation=cv2.INTER_AREA,
+        )
     return img
 
 
-def _cv2_to_bytes(img: np.ndarray, format: str = ".png", quality: int = 90) -> bytes:
+def _cv2_to_bytes(img: np.ndarray, format: str = ".png", quality: int = 88) -> bytes:
     """Encode OpenCV BGR image into memory bytes."""
-    encode_params = [int(cv2.IMWRITE_JPEG_QUALITY), quality] if format.lower() in [".jpg", ".jpeg"] else []
+    encode_params = [int(cv2.IMWRITE_JPEG_QUALITY), quality] if format.lower() in [".jpg", ".jpeg"] else [int(cv2.IMWRITE_PNG_COMPRESSION), 6]
     success, buffer = cv2.imencode(format, img, encode_params)
     if not success:
         raise ValueError("Failed to encode image to memory.")
@@ -31,7 +39,7 @@ def detect_blur(image_bytes: bytes, threshold: float = 80.0) -> Tuple[float, boo
     Score < threshold indicates a blurry, illegible image.
     Returns (blur_score, is_blurry).
     """
-    img = _bytes_to_cv2(image_bytes)
+    img = _bytes_to_cv2(image_bytes, max_dim=1200)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     variance = float(cv2.Laplacian(gray, cv2.CV_64F).var())
     is_blurry = variance < threshold
@@ -41,20 +49,23 @@ def detect_blur(image_bytes: bytes, threshold: float = 80.0) -> Tuple[float, boo
 def enhance_and_deskew_scan(image_bytes: bytes) -> Tuple[bytes, float]:
     """
     Pre-process messy camera scans of citizen documents:
-    1. Correctly formats coordinates as (x, y) for cv2.minAreaRect.
-    2. Estimates skew angle and clamps rotation strictly to 1.0 < abs(angle) < 15.0 degrees.
+    1. Caps huge scans cleanly to 1400px max side so 512MB servers stay OOM-safe.
+    2. Estimates skew angle on a compact thumbnail and clamps rotation strictly to 1.0 < abs(angle) < 15.0 degrees.
     3. Applies Contrast Limited Adaptive Histogram Equalization (CLAHE) on the luminance channel
        to eliminate phone shadows and enhance ink contrast for revenue seals and signatures.
-    
+
     Returns (enhanced_image_bytes, detected_skew_angle).
     """
-    img = _bytes_to_cv2(image_bytes)
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    img = _bytes_to_cv2(image_bytes, max_dim=1400)
+    h, w = img.shape[:2]
 
-    # Detect skew angle: convert (y, x) indices from np.where to (x, y) coordinates
+    # Estimate skew on a <= 640px downscaled copy to keep numpy memory tiny
+    angle = 0.0
+    thumb_scale = min(1.0, 640.0 / float(max(h, w)))
+    small = cv2.resize(img, (max(1, int(w * thumb_scale)), max(1, int(h * thumb_scale))), interpolation=cv2.INTER_AREA) if thumb_scale < 1.0 else img
+    gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
     thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)[1]
     coords = np.column_stack(np.where(thresh > 0))[:, ::-1]  # Fix (y,x) -> (x,y) axis alignment
-    angle = 0.0
 
     if len(coords) > 50:
         rect = cv2.minAreaRect(coords.astype(np.float32))
@@ -65,9 +76,9 @@ def enhance_and_deskew_scan(image_bytes: bytes) -> Tuple[bytes, float]:
             angle = 90 - angle
         else:
             angle = -angle
+    del gray, thresh, coords
 
     # Clamp deskew strictly to 1.0 < abs(angle) < 15.0 degrees
-    h, w = img.shape[:2]
     if 1.0 < abs(angle) < 15.0:
         center = (w // 2, h // 2)
         M = cv2.getRotationMatrix2D(center, angle, 1.0)
@@ -80,8 +91,10 @@ def enhance_and_deskew_scan(image_bytes: bytes) -> Tuple[bytes, float]:
     enhanced_l = clahe.apply(l_channel)
     lab_enhanced = cv2.merge((enhanced_l, a_channel, b_channel))
     enhanced_bgr = cv2.cvtColor(lab_enhanced, cv2.COLOR_LAB2BGR)
+    del img, lab, l_channel, a_channel, b_channel, enhanced_l, lab_enhanced
 
-    enhanced_bytes = _cv2_to_bytes(enhanced_bgr, format=".png")
+    out_fmt = ".jpg" if (w * h) > 700_000 else ".png"
+    enhanced_bytes = _cv2_to_bytes(enhanced_bgr, format=out_fmt, quality=88)
     return enhanced_bytes, round(angle, 1)
 
 
@@ -95,6 +108,8 @@ def mask_id_card_privacy(image_bytes: bytes) -> bytes:
     shield badge while keeping name, DOB, gender, and state fully visible.
     """
     pil_img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    if max(pil_img.size) > 1400:
+        pil_img.thumbnail((1400, 1400), Image.Resampling.LANCZOS)
     width, height = pil_img.size
     draw = ImageDraw.Draw(pil_img)
     

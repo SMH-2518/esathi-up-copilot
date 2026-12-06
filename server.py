@@ -86,7 +86,7 @@ GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GROQ_KEY = os.getenv("GROQ_API_KEY", "").strip()
 vernacular = VernacularClient(gemini_api_key=GEMINI_KEY, groq_api_key=GROQ_KEY)
 extractor = DocumentExtractor(api_key=GEMINI_KEY, groq_api_key=GROQ_KEY)
-_OCR_EXECUTOR = ThreadPoolExecutor(max_workers=4)
+_OCR_EXECUTOR = ThreadPoolExecutor(max_workers=2)
 
 FRONTEND_DIR.mkdir(parents=True, exist_ok=True)
 if (FRONTEND_DIR / "styles.css").exists() or (FRONTEND_DIR / "app.js").exists():
@@ -441,9 +441,10 @@ async def run_document_audit(request: Request):
             proc_dims = orig_dims
             thumb_data_url = None
 
-        _, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
+        comp_b, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
         raw_kb_actual = round(len(raw_b) / 1024.0, 2)
-        slot_files[sl_id] = processed_b
+        slot_files[sl_id] = comp_b
+        proc_mime = "image/jpeg" if processed_b.startswith(b"\xff\xd8") else ("image/png" if processed_b.startswith(b"\x89PNG") else mime)
         slot_metrics[sl_id] = {
             "label": spec.get("label_en") or sl_id,
             "blur_score": round(blur_val, 1),
@@ -459,12 +460,12 @@ async def run_document_audit(request: Request):
             "under_limit": under_limit,
             "thumbnail_data_url": thumb_data_url,
         }
-        slot_tasks[sl_id] = (spec, processed_b, mime)
+        slot_tasks[sl_id] = (spec, processed_b, proc_mime)
 
         if sl_id == "id_card":
             id_blur_score, id_is_blurry = blur_val, blurry_flag
             orig_id_kb, comp_id_kb = orig_kb, comp_kb
-            id_data_url = f"data:image/png;base64,{base64.b64encode(processed_b).decode('ascii')}"
+            id_data_url = f"data:{proc_mime};base64,{base64.b64encode(comp_b).decode('ascii')}"
         elif sl_id == "income_cert":
             income_blur_score, income_is_blurry, deskew_angle = blur_val, blurry_flag, angle
             orig_inc_kb, comp_inc_kb = orig_kb, comp_kb
