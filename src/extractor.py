@@ -556,6 +556,16 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
     )
 
 
+def _compact_schema_hint(schema: Type[BaseModel]) -> str:
+    """Build a compact ~60-token schema specification instead of verbose Pydantic JSON Schema."""
+    fields_desc = []
+    for fname, finfo in schema.model_fields.items():
+        ann = getattr(finfo.annotation, "__name__", str(finfo.annotation)).replace("typing.", "")
+        desc = (finfo.description or "").strip()
+        fields_desc.append(f"- {fname} ({ann}): {desc}" if desc else f"- {fname} ({ann})")
+    return "\n".join(fields_desc)
+
+
 def _clean_json_text(raw: str) -> str:
     """Strip accidental <think>...</think> blocks or markdown fences from model JSON output."""
     text = (raw or "").strip()
@@ -665,22 +675,38 @@ class DocumentExtractor:
         prompt: str,
         local_hint: str,
     ) -> T:
-        """Structured extraction via Groq Vision / JSON API (e.g. qwen/qwen3.8-27b)."""
-        schema_json = json.dumps(schema.model_json_schema(), indent=2)
-        b64_img = base64.b64encode(image_bytes).decode("ascii")
-        data_url = f"data:{mime_type};base64,{b64_img}"
+        """Structured extraction via Groq Vision / JSON API (e.g. qwen/qwen3.8-27b) with 429 backoff."""
+        schema_hint = _compact_schema_hint(schema)
+
+        # Normalize to <= 1024px JPEG in RAM to keep payloads fast & compact
+        encoded_bytes = image_bytes
+        out_mime = mime_type
+        try:
+            with Image.open(io.BytesIO(image_bytes)) as im:
+                im_rgb = im.convert("RGB")
+                if max(im_rgb.size) > 1024:
+                    im_rgb.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+                buf = io.BytesIO()
+                im_rgb.save(buf, format="JPEG", quality=85, optimize=True)
+                encoded_bytes = buf.getvalue()
+                out_mime = "image/jpeg"
+        except Exception:
+            pass
+
+        b64_img = base64.b64encode(encoded_bytes).decode("ascii")
+        data_url = f"data:{out_mime};base64,{b64_img}"
 
         full_prompt = (
             f"{prompt}\n\n"
-            f"Return ONLY a single valid JSON object matching this JSON Schema:\n{schema_json}"
+            f"Return ONLY one valid JSON object matching these fields:\n{schema_hint}"
         )
         if local_hint:
-            full_prompt += f"\n\nLocal Tesseract OCR Hint:\n{local_hint[:1500]}"
+            full_prompt += f"\n\nOCR Hint:\n{local_hint[:1000]}"
 
         payload: Dict[str, Any] = {
             "model": GROQ_VISION_MODEL,
             "temperature": 0.0,
-            "max_completion_tokens": 700,
+            "max_completion_tokens": 500,
             "response_format": {"type": "json_object"},
             "messages": [
                 {
@@ -700,13 +726,33 @@ class DocumentExtractor:
             "Content-Type": "application/json",
             "User-Agent": "esathi-up-copilot/3.0",
         }
-        resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=30.0)
-        if resp.status_code >= 400:
-            raise RuntimeError(f"Groq HTTP {resp.status_code}: {resp.text[:300]}")
-        data = resp.json()
-        raw_content = data["choices"][0]["message"]["content"]
-        cleaned_json = _clean_json_text(raw_content)
-        return schema.model_validate_json(cleaned_json)
+
+        last_err = ""
+        for attempt in range(4):
+            resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=35.0)
+            if resp.status_code == 429 and attempt < 3:
+                wait_s = 12.0 * (attempt + 1)
+                hdr_wait = resp.headers.get("retry-after")
+                if hdr_wait:
+                    try:
+                        wait_s = min(30.0, max(2.0, float(hdr_wait) + 1.0))
+                    except ValueError:
+                        pass
+                else:
+                    m_wait = re.search(r"try again in (\d+(?:\.\d+)?)s", resp.text, re.IGNORECASE)
+                    if m_wait:
+                        wait_s = min(30.0, max(2.0, float(m_wait.group(1)) + 1.2))
+                time.sleep(wait_s)
+                continue
+            if resp.status_code >= 400:
+                last_err = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
+                raise RuntimeError(last_err)
+            data = resp.json()
+            raw_content = data["choices"][0]["message"]["content"]
+            cleaned_json = _clean_json_text(raw_content)
+            return schema.model_validate_json(cleaned_json)
+
+        raise RuntimeError(last_err or "Groq HTTP 429: Rate limit exceeded after retries")
 
     def _extract_structured(
         self,

@@ -469,33 +469,35 @@ async def run_document_audit(request: Request):
             income_blur_score, income_is_blurry, deskew_angle = blur_val, blurry_flag, angle
             orig_inc_kb, comp_inc_kb = orig_kb, comp_kb
 
-    # Concurrent Hybrid Multimodal OCR across all uploaded slots
+    # Controlled Hybrid Multimodal OCR across uploaded slots (pacer keeps free Groq TPM safe)
     loop = asyncio.get_running_loop()
+    ocr_sem = asyncio.Semaphore(2)
 
     async def _run_slot(sl_id: str, spec: Dict[str, Any], p_bytes: bytes, mime: str):
-        ex_type = spec.get("extractor_type")
-        if ex_type == "identity" and sl_id == "id_card":
-            return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_identity_card, p_bytes, mime), True
-        if ex_type == "income_cert" and sl_id == "income_cert":
-            return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_income_certificate, p_bytes, mime), True
-        if ex_type == "handwritten":
+        async with ocr_sem:
+            ex_type = spec.get("extractor_type")
+            if ex_type == "identity" and sl_id == "id_card":
+                return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_identity_card, p_bytes, mime), True
+            if ex_type == "income_cert" and sl_id == "income_cert":
+                return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_income_certificate, p_bytes, mime), True
+            if ex_type == "handwritten":
+                try:
+                    return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_handwritten_form, p_bytes, mime), False
+                except Exception as err:
+                    return sl_id, {"error": str(err)}, False
+            if ex_type == "supporting":
+                try:
+                    return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_supporting_doc, p_bytes, mime), False
+                except Exception as err:
+                    return sl_id, {"error": str(err)}, False
+            is_req = bool(spec.get("required"))
             try:
-                return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_handwritten_form, p_bytes, mime), False
+                res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_slot, spec, p_bytes, mime)
+                return sl_id, res, is_req
             except Exception as err:
+                if is_req:
+                    raise err
                 return sl_id, {"error": str(err)}, False
-        if ex_type == "supporting":
-            try:
-                return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_supporting_doc, p_bytes, mime), False
-            except Exception as err:
-                return sl_id, {"error": str(err)}, False
-        is_req = bool(spec.get("required"))
-        try:
-            res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_slot, spec, p_bytes, mime)
-            return sl_id, res, is_req
-        except Exception as err:
-            if is_req:
-                raise err
-            return sl_id, {"error": str(err)}, False
 
     try:
         gathered = await asyncio.gather(

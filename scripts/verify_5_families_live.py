@@ -216,6 +216,8 @@ def main() -> int:
     })
 
     # Check 1B: Ramesh Kumar VALID
+    print("Waiting 65s for Groq 8,000-TPM window before Kit 1B...", flush=True)
+    time.sleep(65)
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-881942", "Ramesh Kumar", "up_post_matric_obc", "OBC", "Urban",
         {
@@ -231,6 +233,8 @@ def main() -> int:
     ))
 
     # Check 2: Sunita Devi Widow Pension
+    print("Waiting 65s for Groq 8,000-TPM window before Kit 2...", flush=True)
+    time.sleep(65)
     k2 = KITS_DIR / "02_sunita_devi_widow_pension"
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-410285", "Sunita Devi", "up_widow_pension", "SC", "Rural",
@@ -245,6 +249,8 @@ def main() -> int:
     ))
 
     # Check 3: Mahendra Singh Yadav PM-KISAN
+    print("Waiting 65s for Groq 8,000-TPM window before Kit 3...", flush=True)
+    time.sleep(65)
     k3 = KITS_DIR / "03_mahendra_yadav_pm_kisan"
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-614720", "Mahendra Singh Yadav", "up_pm_kisan_agristack", "OBC", "Rural",
@@ -258,6 +264,8 @@ def main() -> int:
     ))
 
     # Check 4: Shanaya Pandey MKSY
+    print("Waiting 65s for Groq 8,000-TPM window before Kit 4...", flush=True)
+    time.sleep(65)
     k4 = KITS_DIR / "04_shanaya_pandey_mksy"
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-309184", "Shanaya Pandey", "up_kanya_sumangala", "General", "Rural",
@@ -273,6 +281,8 @@ def main() -> int:
     ))
 
     # Check 5: Manish Saini CM-YUVA (6 slots -> verify < 4.5MB / no 413) + Vishwakarma link check
+    print("Waiting 65s for Groq 8,000-TPM window before Kit 5...", flush=True)
+    time.sleep(65)
     k5 = KITS_DIR / "05_manish_saini_cm_yuva_vishwakarma"
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-771532", "Manish Saini", "up_cm_yuva", "OBC", "Urban",
