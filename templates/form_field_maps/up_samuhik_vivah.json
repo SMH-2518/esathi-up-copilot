@@ -1,0 +1,203 @@
+{
+  "scheme_id": "up_samuhik_vivah",
+  "title": "Mukhyamantri Samuhik Vivah Official Form Direct Overlay",
+  "stamp_labels": false,
+  "fields": [
+    {
+      "field_key": "district",
+      "name": "district",
+      "label": "District",
+      "page": 0,
+      "rect": [
+        432,
+        174,
+        495,
+        188
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "full_name",
+      "name": "full_name",
+      "label": "Bride Name",
+      "page": 0,
+      "rect": [
+        228,
+        286,
+        405,
+        300
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "father_or_husband_name",
+      "name": "father_or_husband_name",
+      "label": "Father Name",
+      "page": 0,
+      "rect": [
+        306,
+        301,
+        416,
+        315
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "state",
+      "name": "state",
+      "label": "State / Residence",
+      "page": 0,
+      "rect": [
+        205,
+        329,
+        395,
+        343
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "date_of_birth_iso",
+      "name": "date_of_birth_iso",
+      "label": "Bride DOB",
+      "page": 0,
+      "rect": [
+        312,
+        342,
+        438,
+        356
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "applicant_age",
+      "name": "applicant_age",
+      "label": "Bride Age",
+      "page": 0,
+      "rect": [
+        328,
+        356,
+        420,
+        370
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "caste_category",
+      "name": "caste_category",
+      "label": "Category",
+      "page": 0,
+      "rect": [
+        450,
+        369,
+        530,
+        383
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "annual_income_inr",
+      "name": "annual_income_inr",
+      "label": "Annual Income",
+      "page": 0,
+      "rect": [
+        342,
+        383,
+        470,
+        395
+      ],
+      "fontsize": 8.2,
+      "align": "left"
+    },
+    {
+      "field_key": "bank_name",
+      "name": "bank_name",
+      "label": "Bank Name",
+      "page": 0,
+      "rect": [
+        195,
+        437,
+        275,
+        451
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "account_number_masked",
+      "name": "account_number_masked",
+      "label": "Account No",
+      "page": 0,
+      "rect": [
+        400,
+        437,
+        515,
+        451
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "ifsc_code",
+      "name": "ifsc_code",
+      "label": "IFSC Code",
+      "page": 0,
+      "rect": [
+        212,
+        452,
+        345,
+        466
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "groom_name",
+      "name": "groom_name",
+      "label": "Groom Name",
+      "page": 0,
+      "rect": [
+        212,
+        502,
+        395,
+        516
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "groom_dob",
+      "name": "groom_dob",
+      "label": "Groom DOB",
+      "page": 0,
+      "rect": [
+        265,
+        552,
+        430,
+        566
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "groom_age",
+      "name": "groom_age",
+      "label": "Groom Age",
+      "page": 0,
+      "rect": [
+        265,
+        566,
+        385,
+        580
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    }
+  ]
+}

@@ -27,6 +27,8 @@ templates/forms/_quarantine/
 templates/forms/_preview_*.png
 *.bak
 demo_kits/
+dummy_templates/
 verification_previews/
 reference_templates/
 live_verification_report.md
+Dummy Data.zip

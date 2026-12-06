@@ -1,0 +1,288 @@
+{
+  "scheme_id": "up_post_matric_sc_st",
+  "title": "OFFICIAL PRE-FILLED CITIZEN APPLICATION FIELDS (POST-MATRIC SC/ST SCHOLARSHIP)",
+  "header_y": 462,
+  "stamp_labels": true,
+  "fields": [
+    {
+      "field_key": "full_name",
+      "name": "applicant_name",
+      "label": "Student Name",
+      "page": 0,
+      "label_rect": [
+        38,
+        486,
+        152,
+        508
+      ],
+      "rect": [
+        156,
+        486,
+        288,
+        508
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "father_or_husband_name",
+      "name": "father_or_husband_name",
+      "label": "Father / Guardian Name",
+      "page": 0,
+      "label_rect": [
+        304,
+        486,
+        418,
+        508
+      ],
+      "rect": [
+        422,
+        486,
+        556,
+        508
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "date_of_birth_iso",
+      "name": "dob",
+      "label": "Date of Birth",
+      "page": 0,
+      "label_rect": [
+        38,
+        520,
+        152,
+        542
+      ],
+      "rect": [
+        156,
+        520,
+        288,
+        542
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "gender",
+      "name": "gender",
+      "label": "Gender",
+      "page": 0,
+      "label_rect": [
+        304,
+        520,
+        418,
+        542
+      ],
+      "rect": [
+        422,
+        520,
+        556,
+        542
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "caste_category",
+      "name": "category",
+      "label": "Caste Category",
+      "page": 0,
+      "label_rect": [
+        38,
+        554,
+        152,
+        576
+      ],
+      "rect": [
+        156,
+        554,
+        288,
+        576
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "district",
+      "name": "district",
+      "label": "District",
+      "page": 0,
+      "label_rect": [
+        304,
+        554,
+        418,
+        576
+      ],
+      "rect": [
+        422,
+        554,
+        556,
+        576
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "state",
+      "name": "state",
+      "label": "Domicile State",
+      "page": 0,
+      "label_rect": [
+        38,
+        588,
+        152,
+        610
+      ],
+      "rect": [
+        156,
+        588,
+        288,
+        610
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "annual_income_inr",
+      "name": "annual_income_inr",
+      "label": "Annual Income (INR)",
+      "page": 0,
+      "label_rect": [
+        304,
+        588,
+        418,
+        610
+      ],
+      "rect": [
+        422,
+        588,
+        556,
+        610
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "institute_name",
+      "name": "institution_name",
+      "label": "Institution Name",
+      "page": 0,
+      "label_rect": [
+        38,
+        622,
+        152,
+        644
+      ],
+      "rect": [
+        156,
+        622,
+        288,
+        644
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "highest_class_or_degree",
+      "name": "course_or_class",
+      "label": "Course / Class",
+      "page": 0,
+      "label_rect": [
+        304,
+        622,
+        418,
+        644
+      ],
+      "rect": [
+        422,
+        622,
+        556,
+        644
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "account_number_masked",
+      "name": "account_number_masked",
+      "label": "Bank Account (Masked)",
+      "page": 0,
+      "label_rect": [
+        38,
+        656,
+        152,
+        678
+      ],
+      "rect": [
+        156,
+        656,
+        288,
+        678
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "ifsc_code",
+      "name": "bank_ifsc",
+      "label": "Bank IFSC Code",
+      "page": 0,
+      "label_rect": [
+        304,
+        656,
+        418,
+        678
+      ],
+      "rect": [
+        422,
+        656,
+        556,
+        678
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "family_id",
+      "name": "family_id",
+      "label": "UP Family ID",
+      "page": 0,
+      "label_rect": [
+        38,
+        690,
+        152,
+        712
+      ],
+      "rect": [
+        156,
+        690,
+        288,
+        712
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "application_date",
+      "name": "application_date",
+      "label": "Application Date",
+      "page": 0,
+      "label_rect": [
+        304,
+        690,
+        418,
+        712
+      ],
+      "rect": [
+        422,
+        690,
+        556,
+        712
+      ],
+      "fontsize": 9,
+      "align": "left"
+    }
+  ]
+}

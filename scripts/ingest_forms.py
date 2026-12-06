@@ -290,12 +290,14 @@ def run_ingestion(
             dest_pdf = TEMPLATES_DIR / f"{sid}.pdf"
             dest_pdf.write_bytes(winner_bytes)
 
-            # Re-attach declarative AcroForm fields when field map exists so VERIFIED_ACROFORM never downgrades
             field_map_file = ROOT / "templates" / "form_field_maps" / f"{sid}.json"
-            if field_map_file.exists():
-                from scripts.attach_acroform_fields import attach_fields_for_scheme
-                attach_fields_for_scheme(sid)
-                winner_info = inspect_pdf_bytes(dest_pdf.read_bytes(), winner_info["source_filename"])
+            has_field_map = field_map_file.exists()
+            mapped_fields = []
+            if has_field_map:
+                try:
+                    mapped_fields = json.loads(field_map_file.read_text(encoding="utf-8")).get("fields", []) or []
+                except Exception:
+                    mapped_fields = []
 
             for dup_info, dup_bytes in cands_sorted[1:]:
                 dup_name = Path(dup_info["source_filename"]).name
@@ -314,8 +316,12 @@ def run_ingestion(
                 })
 
             w_count = winner_info["widget_count"]
-            status = "VERIFIED_ACROFORM" if w_count > 0 else "VERIFIED_FLAT_SCAN"
-            render_mode = "acroform" if w_count > 0 else "exact_order_replica"
+            if has_field_map or sid not in ONLINE_ONLY_SCHEMES:
+                status = "VERIFIED_OFFICIAL_OVERLAY"
+                render_mode = "official_overlay"
+            else:
+                status = "VERIFIED_ACROFORM" if w_count > 0 else "VERIFIED_FLAT_SCAN"
+                render_mode = "acroform" if w_count > 0 else "online_summary_replica"
             manifest_schemes[sid] = {
                 "scheme_id": sid,
                 "scheme_name": s["scheme_name"],
@@ -324,6 +330,8 @@ def run_ingestion(
                 "source_filename": winner_info["source_filename"],
                 "page_count": winner_info["page_count"],
                 "widget_count": w_count,
+                "mapped_field_count": len(mapped_fields),
+                "field_map_path": f"templates/form_field_maps/{sid}.json" if has_field_map else None,
                 "widget_names": winner_info["widget_names"],
                 "render_mode": render_mode,
                 "official_portal_url": s.get("official_portal_url"),
@@ -335,8 +343,20 @@ def run_ingestion(
             dest_pdf = TEMPLATES_DIR / f"{sid}.pdf"
             existing_info = inspect_pdf_bytes(dest_pdf.read_bytes(), dest_pdf.name)
             w_count = existing_info["widget_count"]
-            status = "VERIFIED_ACROFORM" if w_count > 0 else "VERIFIED_FLAT_SCAN"
-            render_mode = "acroform" if w_count > 0 else "exact_order_replica"
+            field_map_file = ROOT / "templates" / "form_field_maps" / f"{sid}.json"
+            has_field_map = field_map_file.exists()
+            mapped_fields = []
+            if has_field_map:
+                try:
+                    mapped_fields = json.loads(field_map_file.read_text(encoding="utf-8")).get("fields", []) or []
+                except Exception:
+                    mapped_fields = []
+            if has_field_map or sid not in ONLINE_ONLY_SCHEMES:
+                status = "VERIFIED_OFFICIAL_OVERLAY"
+                render_mode = "official_overlay"
+            else:
+                status = "VERIFIED_ACROFORM" if w_count > 0 else "VERIFIED_FLAT_SCAN"
+                render_mode = "acroform" if w_count > 0 else "online_summary_replica"
             manifest_schemes[sid] = {
                 "scheme_id": sid,
                 "scheme_name": s["scheme_name"],
@@ -345,6 +365,8 @@ def run_ingestion(
                 "source_filename": dest_pdf.name,
                 "page_count": existing_info["page_count"],
                 "widget_count": w_count,
+                "mapped_field_count": len(mapped_fields),
+                "field_map_path": f"templates/form_field_maps/{sid}.json" if has_field_map else None,
                 "widget_names": existing_info["widget_names"],
                 "render_mode": render_mode,
                 "official_portal_url": s.get("official_portal_url"),
@@ -360,8 +382,10 @@ def run_ingestion(
                 "source_filename": None,
                 "page_count": 0,
                 "widget_count": 0,
+                "mapped_field_count": 0,
+                "field_map_path": None,
                 "widget_names": [],
-                "render_mode": "exact_order_replica",
+                "render_mode": "online_summary_replica",
                 "official_portal_url": s.get("official_portal_url"),
                 "direct_apply_url": s.get("direct_apply_url"),
                 "secondary_portal_url": s.get("secondary_portal_url"),
@@ -375,8 +399,10 @@ def run_ingestion(
                 "source_filename": None,
                 "page_count": 0,
                 "widget_count": 0,
+                "mapped_field_count": 0,
+                "field_map_path": None,
                 "widget_names": [],
-                "render_mode": "exact_order_replica",
+                "render_mode": "online_summary_replica",
                 "official_portal_url": s.get("official_portal_url"),
                 "direct_apply_url": s.get("direct_apply_url"),
                 "secondary_portal_url": s.get("secondary_portal_url"),

@@ -1,0 +1,239 @@
+{
+  "scheme_id": "up_divyang_pension",
+  "title": "Divyangjan Pension Official Web Portal Form Overlay",
+  "stamp_labels": false,
+  "fields": [
+    {
+      "field_key": "district",
+      "name": "district",
+      "label": "District",
+      "page": 0,
+      "rect": [
+        90,
+        72,
+        215,
+        85
+      ],
+      "fontsize": 8,
+      "align": "left",
+      "mask_fill": true
+    },
+    {
+      "field_key": "residence_area",
+      "name": "residence_area",
+      "label": "Residence Area",
+      "page": 0,
+      "rect": [
+        316,
+        73,
+        372,
+        85
+      ],
+      "fontsize": 7.5,
+      "align": "left"
+    },
+    {
+      "field_key": "full_name",
+      "name": "full_name",
+      "label": "Applicant Name",
+      "page": 0,
+      "rect": [
+        90,
+        121,
+        224,
+        134
+      ],
+      "fontsize": 8,
+      "align": "left",
+      "mask_fill": true
+    },
+    {
+      "field_key": "gender",
+      "name": "gender",
+      "label": "Gender",
+      "page": 0,
+      "rect": [
+        306,
+        108,
+        368,
+        120
+      ],
+      "fontsize": 7.5,
+      "align": "left"
+    },
+    {
+      "field_key": "date_of_birth_iso",
+      "name": "date_of_birth_iso",
+      "label": "Date of Birth",
+      "page": 0,
+      "rect": [
+        384,
+        122,
+        464,
+        135
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "father_or_husband_name",
+      "name": "father_or_husband_name",
+      "label": "Father / Spouse",
+      "page": 0,
+      "rect": [
+        90,
+        152,
+        224,
+        165
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "user_category",
+      "name": "user_category",
+      "label": "Category",
+      "page": 0,
+      "rect": [
+        256,
+        152,
+        336,
+        165
+      ],
+      "fontsize": 8,
+      "align": "left",
+      "mask_fill": true
+    },
+    {
+      "field_key": "state",
+      "name": "state",
+      "label": "Complete Address / State",
+      "page": 0,
+      "rect": [
+        90,
+        182,
+        224,
+        206
+      ],
+      "fontsize": 7.5,
+      "align": "left",
+      "mask_fill": true
+    },
+    {
+      "field_key": "bank_name",
+      "name": "bank_name",
+      "label": "Bank Name",
+      "page": 0,
+      "rect": [
+        90,
+        273,
+        285,
+        286
+      ],
+      "fontsize": 8,
+      "align": "left",
+      "mask_fill": true
+    },
+    {
+      "field_key": "account_number_masked",
+      "name": "account_number_masked",
+      "label": "Account Number",
+      "page": 0,
+      "rect": [
+        90,
+        301,
+        186,
+        314
+      ],
+      "fontsize": 8,
+      "align": "left",
+      "mask_fill": true
+    },
+    {
+      "field_key": "ifsc_code",
+      "name": "ifsc_code",
+      "label": "IFSC Code",
+      "page": 0,
+      "rect": [
+        216,
+        301,
+        310,
+        314
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "annual_income_inr",
+      "name": "annual_income_inr",
+      "label": "Annual Income",
+      "page": 0,
+      "rect": [
+        90,
+        355,
+        264,
+        368
+      ],
+      "fontsize": 8,
+      "align": "left",
+      "mask_fill": true
+    },
+    {
+      "field_key": "certificate_number",
+      "name": "certificate_number",
+      "label": "Income Cert No",
+      "page": 0,
+      "rect": [
+        344,
+        355,
+        506,
+        368
+      ],
+      "fontsize": 8,
+      "align": "left",
+      "mask_fill": true
+    },
+    {
+      "field_key": "disability_percent",
+      "name": "disability_percent",
+      "label": "Disability %",
+      "page": 0,
+      "rect": [
+        256,
+        412,
+        390,
+        425
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "udid_number",
+      "name": "udid_number",
+      "label": "UDID / Cert No",
+      "page": 0,
+      "rect": [
+        428,
+        412,
+        564,
+        425
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "issue_date_iso",
+      "name": "issue_date_iso",
+      "label": "Cert Issue Date",
+      "page": 0,
+      "rect": [
+        90,
+        446,
+        216,
+        459
+      ],
+      "fontsize": 8,
+      "align": "left"
+    }
+  ]
+}

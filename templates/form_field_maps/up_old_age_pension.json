@@ -2,18 +2,247 @@
   "scheme_id": "up_old_age_pension",
   "title": "OFFICIAL PRE-FILLED CITIZEN APPLICATION FIELDS (VRIDDHAVASTHA PENSION)",
   "header_y": 366,
+  "stamp_labels": true,
   "fields": [
-    { "name": "applicant_name", "label": "Applicant Name", "page": 0, "label_rect": [38, 390, 152, 412], "rect": [156, 390, 288, 412], "font_size": 9 },
-    { "name": "father_or_husband_name", "label": "Father / Spouse Name", "page": 0, "label_rect": [304, 390, 418, 412], "rect": [422, 390, 556, 412], "font_size": 9 },
-    { "name": "dob", "label": "Date of Birth", "page": 0, "label_rect": [38, 424, 152, 446], "rect": [156, 424, 288, 446], "font_size": 9 },
-    { "name": "gender", "label": "Gender", "page": 0, "label_rect": [304, 424, 418, 446], "rect": [422, 424, 556, 446], "font_size": 9 },
-    { "name": "category", "label": "Caste Category", "page": 0, "label_rect": [38, 458, 152, 480], "rect": [156, 458, 288, 480], "font_size": 9 },
-    { "name": "district", "label": "District", "page": 0, "label_rect": [304, 458, 418, 480], "rect": [422, 458, 556, 480], "font_size": 9 },
-    { "name": "state", "label": "Domicile State", "page": 0, "label_rect": [38, 492, 152, 514], "rect": [156, 492, 288, 514], "font_size": 9 },
-    { "name": "annual_income_inr", "label": "Annual Income (INR)", "page": 0, "label_rect": [304, 492, 418, 514], "rect": [422, 492, 556, 514], "font_size": 9 },
-    { "name": "family_id", "label": "UP Family ID", "page": 0, "label_rect": [38, 526, 152, 548], "rect": [156, 526, 288, 548], "font_size": 9 },
-    { "name": "bank_account_masked", "label": "Bank Account (Masked)", "page": 0, "label_rect": [304, 526, 418, 548], "rect": [422, 526, 556, 548], "font_size": 9 },
-    { "name": "bank_ifsc", "label": "Bank IFSC Code", "page": 0, "label_rect": [38, 560, 152, 582], "rect": [156, 560, 288, 582], "font_size": 9 },
-    { "name": "application_date", "label": "Application Date", "page": 0, "label_rect": [304, 560, 418, 582], "rect": [422, 560, 556, 582], "font_size": 9 }
+    {
+      "field_key": "full_name",
+      "name": "applicant_name",
+      "label": "Applicant Name",
+      "page": 0,
+      "label_rect": [
+        38,
+        390,
+        152,
+        412
+      ],
+      "rect": [
+        156,
+        390,
+        288,
+        412
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "father_or_husband_name",
+      "name": "father_or_husband_name",
+      "label": "Father / Spouse Name",
+      "page": 0,
+      "label_rect": [
+        304,
+        390,
+        418,
+        412
+      ],
+      "rect": [
+        422,
+        390,
+        556,
+        412
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "date_of_birth_iso",
+      "name": "dob",
+      "label": "Date of Birth",
+      "page": 0,
+      "label_rect": [
+        38,
+        424,
+        152,
+        446
+      ],
+      "rect": [
+        156,
+        424,
+        288,
+        446
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "gender",
+      "name": "gender",
+      "label": "Gender",
+      "page": 0,
+      "label_rect": [
+        304,
+        424,
+        418,
+        446
+      ],
+      "rect": [
+        422,
+        424,
+        556,
+        446
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "user_category",
+      "name": "category",
+      "label": "Caste Category",
+      "page": 0,
+      "label_rect": [
+        38,
+        458,
+        152,
+        480
+      ],
+      "rect": [
+        156,
+        458,
+        288,
+        480
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "district",
+      "name": "district",
+      "label": "District",
+      "page": 0,
+      "label_rect": [
+        304,
+        458,
+        418,
+        480
+      ],
+      "rect": [
+        422,
+        458,
+        556,
+        480
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "state",
+      "name": "state",
+      "label": "Domicile State",
+      "page": 0,
+      "label_rect": [
+        38,
+        492,
+        152,
+        514
+      ],
+      "rect": [
+        156,
+        492,
+        288,
+        514
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "annual_income_inr",
+      "name": "annual_income_inr",
+      "label": "Annual Income (INR)",
+      "page": 0,
+      "label_rect": [
+        304,
+        492,
+        418,
+        514
+      ],
+      "rect": [
+        422,
+        492,
+        556,
+        514
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "family_id",
+      "name": "family_id",
+      "label": "UP Family ID",
+      "page": 0,
+      "label_rect": [
+        38,
+        526,
+        152,
+        548
+      ],
+      "rect": [
+        156,
+        526,
+        288,
+        548
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "account_number_masked",
+      "name": "bank_account_masked",
+      "label": "Bank Account (Masked)",
+      "page": 0,
+      "label_rect": [
+        304,
+        526,
+        418,
+        548
+      ],
+      "rect": [
+        422,
+        526,
+        556,
+        548
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "ifsc_code",
+      "name": "bank_ifsc",
+      "label": "Bank IFSC Code",
+      "page": 0,
+      "label_rect": [
+        38,
+        560,
+        152,
+        582
+      ],
+      "rect": [
+        156,
+        560,
+        288,
+        582
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "application_date",
+      "name": "application_date",
+      "label": "Application Date",
+      "page": 0,
+      "label_rect": [
+        304,
+        560,
+        418,
+        582
+      ],
+      "rect": [
+        422,
+        560,
+        556,
+        582
+      ],
+      "fontsize": 9,
+      "align": "left"
+    }
   ]
 }

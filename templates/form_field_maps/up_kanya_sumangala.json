@@ -1,0 +1,288 @@
+{
+  "scheme_id": "up_kanya_sumangala",
+  "title": "OFFICIAL PRE-FILLED CITIZEN APPLICATION FIELDS (MUKHYAMANTRI KANYA SUMANGALA)",
+  "header_y": 398,
+  "stamp_labels": true,
+  "fields": [
+    {
+      "field_key": "subject_name",
+      "name": "subject_name",
+      "label": "Girl Child Name",
+      "page": 0,
+      "label_rect": [
+        38,
+        424,
+        152,
+        446
+      ],
+      "rect": [
+        156,
+        424,
+        288,
+        446
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "full_name",
+      "name": "applicant_name",
+      "label": "Applicant / Guardian",
+      "page": 0,
+      "label_rect": [
+        304,
+        424,
+        418,
+        446
+      ],
+      "rect": [
+        422,
+        424,
+        556,
+        446
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "date_of_birth_iso",
+      "name": "dob",
+      "label": "Date of Birth",
+      "page": 0,
+      "label_rect": [
+        38,
+        458,
+        152,
+        480
+      ],
+      "rect": [
+        156,
+        458,
+        288,
+        480
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "gender",
+      "name": "gender",
+      "label": "Gender",
+      "page": 0,
+      "label_rect": [
+        304,
+        458,
+        418,
+        480
+      ],
+      "rect": [
+        422,
+        458,
+        556,
+        480
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "district",
+      "name": "district",
+      "label": "District",
+      "page": 0,
+      "label_rect": [
+        38,
+        492,
+        152,
+        514
+      ],
+      "rect": [
+        156,
+        492,
+        288,
+        514
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "state",
+      "name": "state",
+      "label": "Domicile State",
+      "page": 0,
+      "label_rect": [
+        304,
+        492,
+        418,
+        514
+      ],
+      "rect": [
+        422,
+        492,
+        556,
+        514
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "annual_income_inr",
+      "name": "annual_income_inr",
+      "label": "Annual Income (INR)",
+      "page": 0,
+      "label_rect": [
+        38,
+        526,
+        152,
+        548
+      ],
+      "rect": [
+        156,
+        526,
+        288,
+        548
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "family_id",
+      "name": "family_id",
+      "label": "UP Family ID",
+      "page": 0,
+      "label_rect": [
+        304,
+        526,
+        418,
+        548
+      ],
+      "rect": [
+        422,
+        526,
+        556,
+        548
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "institute_name",
+      "name": "institute_name",
+      "label": "Health / School Inst.",
+      "page": 0,
+      "label_rect": [
+        38,
+        560,
+        152,
+        582
+      ],
+      "rect": [
+        156,
+        560,
+        288,
+        582
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "highest_class_or_degree",
+      "name": "highest_class_or_degree",
+      "label": "Stage / Class",
+      "page": 0,
+      "label_rect": [
+        304,
+        560,
+        418,
+        582
+      ],
+      "rect": [
+        422,
+        560,
+        556,
+        582
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "account_number_masked",
+      "name": "account_number_masked",
+      "label": "Bank Account (Masked)",
+      "page": 0,
+      "label_rect": [
+        38,
+        594,
+        152,
+        616
+      ],
+      "rect": [
+        156,
+        594,
+        288,
+        616
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "ifsc_code",
+      "name": "bank_ifsc",
+      "label": "Bank IFSC Code",
+      "page": 0,
+      "label_rect": [
+        304,
+        594,
+        418,
+        616
+      ],
+      "rect": [
+        422,
+        594,
+        556,
+        616
+      ],
+      "fontsize": 9,
+      "align": "left"
+    },
+    {
+      "field_key": "bank_name",
+      "name": "bank_name",
+      "label": "Bank Name",
+      "page": 0,
+      "label_rect": [
+        38,
+        628,
+        152,
+        650
+      ],
+      "rect": [
+        156,
+        628,
+        288,
+        650
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "application_date",
+      "name": "application_date",
+      "label": "Application Date",
+      "page": 0,
+      "label_rect": [
+        304,
+        628,
+        418,
+        650
+      ],
+      "rect": [
+        422,
+        628,
+        556,
+        650
+      ],
+      "fontsize": 9,
+      "align": "left"
+    }
+  ]
+}

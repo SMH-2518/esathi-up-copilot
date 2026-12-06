@@ -84,75 +84,89 @@ def test_harfbuzz_devanagari_pdf_and_urdu_rtl():
         pass
 
 
-def test_flagship_acroform_zero_overlap_fill_and_flatten():
-    flagship_ids = ("up_old_age_pension", "up_widow_pension", "up_post_matric_obc")
-    for sid in flagship_ids:
-        tpl_path = ROOT / "templates" / "forms" / f"{sid}.pdf"
-        assert tpl_path.exists()
-        doc = fitz.open(str(tpl_path))
-        widgets = [w for p in doc for w in (p.widgets() or [])]
-        assert len(widgets) == 12, sid
-        rects = [w.rect for w in widgets]
-        attach_acroform_fields._validate_non_overlap(doc[0], rects, margin=20.0)
-        doc.close()
-
-    # Fill and bake up_old_age_pension dynamically (non-Ramesh)
-    citizen = IdentityDocData(
-        full_name="Savita Devi",
-        date_of_birth_iso="1962-03-14",
-        gender="Female",
-        state="Uttar Pradesh",
-        district="Varanasi",
-    )
-    inc = IncomeCertData(
-        applicant_name="Savita Devi",
-        annual_income_inr=41500,
-        issue_date_iso="2025-07-01",
-        issuing_state="Uttar Pradesh",
-    )
-    slots = {
-        "bank_passbook": BankOrPhotoData(account_holder_name="Savita Devi", bank_ifsc="SBIN0007788", account_last4="9123"),
-    }
-    audit = audit_citizen_application(
-        id_doc=citizen,
-        income_doc=inc,
-        user_category="OBC",
-        residence_area="Rural",
-        as_of_date=date(2026, 8, 1),
-        target_scheme_id="up_old_age_pension",
-        extracted_slots=slots,
-        uploaded_slot_ids=["id_card", "income_cert", "bank_passbook"],
-    )
-    assert audit.overall_status == "APPLICATION_READY"
-
-    filled_pdf = generate_scheme_application_pdf(
-        applicant_data={"full_name": "Savita Devi", "district": "Varanasi", "family_id": "UP-FID-VAR-99"},
-        scheme_info={"scheme_id": "up_old_age_pension", "scheme_name": "UP Vriddhavastha (Old Age) Pension"},
-        audit_result=audit,
-        tracking_id="UP-ACRO-2026",
-        family_id="UP-FID-VAR-99",
-        extracted_slots=slots,
-    )
-    assert filled_pdf.startswith(b"%PDF-")
-    assert b"Ramesh Kumar" not in filled_pdf
-
-    doc = fitz.open(stream=filled_pdf, filetype="pdf")
-    baked_widgets = [w for p in doc for w in (p.widgets() or [])]
-    assert len(baked_widgets) == 0  # Baked/flattened cleanly
-    rendered_text = "\n".join(p.get_text() for p in doc)
-    assert "Savita Devi" in rendered_text
-    assert "SBIN0007788" in rendered_text
-    doc.close()
+OFFLINE_SCHEMES = (
+    "up_post_matric_obc",
+    "up_post_matric_sc_st",
+    "up_kanya_sumangala",
+    "up_old_age_pension",
+    "up_widow_pension",
+    "up_divyang_pension",
+    "up_samuhik_vivah",
+    "up_krishak_durghatna",
+)
+ONLINE_SCHEMES = ("up_pm_kisan_agristack", "up_cm_yuva", "up_vishwakarma_2")
 
 
-def test_ingest_forms_preserves_verified_acroform_and_quarantines():
+def test_all_eight_offline_pdfs_render_via_official_overlay():
+    manifest = json.loads((ROOT / "templates" / "forms" / "manifest.json").read_text(encoding="utf-8"))
+    for sid in OFFLINE_SCHEMES:
+        entry = manifest["schemes"][sid]
+        assert entry["render_mode"] == "official_overlay", sid
+        tpl_path = ROOT / entry["template_path"]
+        map_path = ROOT / "templates" / "form_field_maps" / f"{sid}.json"
+        assert tpl_path.exists() and map_path.exists(), sid
+
+        orig_doc = fitz.open(str(tpl_path))
+        orig_pages = len(orig_doc)
+        orig_doc.close()
+
+        citizen = IdentityDocData(
+            full_name="Savita Devi",
+            date_of_birth_iso="1962-03-14",
+            gender="Female",
+            state="Uttar Pradesh",
+            district="Varanasi",
+        )
+        inc = IncomeCertData(
+            applicant_name="Savita Devi",
+            annual_income_inr=41500,
+            issue_date_iso="2025-07-01",
+            issuing_state="Uttar Pradesh",
+        )
+        slots = {
+            "bank_passbook": BankOrPhotoData(account_holder_name="Savita Devi", bank_ifsc="SBIN0007788", account_last4="9123"),
+        }
+        audit = audit_citizen_application(
+            id_doc=citizen,
+            income_doc=inc,
+            user_category="OBC",
+            residence_area="Rural",
+            as_of_date=date(2026, 8, 1),
+            target_scheme_id=sid,
+            extracted_slots=slots,
+        )
+        filled_pdf = generate_scheme_application_pdf(
+            applicant_data={"full_name": "Savita Devi", "district": "Varanasi", "family_id": "UP-FID-VAR-99"},
+            scheme_info={"scheme_id": sid},
+            audit_result=audit,
+            tracking_id="UP-OVL-2026",
+            family_id="UP-FID-VAR-99",
+            extracted_slots=slots,
+        )
+        assert filled_pdf.startswith(b"%PDF-"), sid
+        assert b"Ramesh Kumar" not in filled_pdf, sid
+        assert b"GOVERNMENT OF UTTAR PRADESH" not in filled_pdf[:500], sid
+
+        out_doc = fitz.open(stream=filled_pdf, filetype="pdf")
+        assert len(out_doc) == orig_pages, f"{sid} page count changed"
+        assert len([w for p in out_doc for w in (p.widgets() or [])]) == 0
+        rendered_text = "\n".join(p.get_text() for p in out_doc)
+        assert "Savita Devi" in rendered_text, sid
+        assert "SBIN0007788" in rendered_text, sid
+        out_doc.close()
+
+
+def test_ingest_forms_sets_official_overlay_and_online_replica_modes():
     manifest = ingest_forms.run_ingestion()
     assert manifest["total_schemes"] == 11
-    for sid in ("up_old_age_pension", "up_widow_pension", "up_post_matric_obc"):
+    for sid in OFFLINE_SCHEMES:
         entry = manifest["schemes"][sid]
-        assert entry["status"] == "VERIFIED_ACROFORM"
-        assert entry["render_mode"] == "acroform"
-        assert entry["widget_count"] == 12
+        assert entry["status"] == "VERIFIED_OFFICIAL_OVERLAY", sid
+        assert entry["render_mode"] == "official_overlay", sid
+        assert entry["mapped_field_count"] >= 12, sid
+    for sid in ONLINE_SCHEMES:
+        entry = manifest["schemes"][sid]
+        assert entry["render_mode"] == "online_summary_replica", sid
 
     q_names = {q["filename"] for q in manifest.get("quarantined", [])}
     assert "Kcc.pdf" in q_names

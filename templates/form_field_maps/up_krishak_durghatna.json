@@ -1,0 +1,181 @@
+{
+  "scheme_id": "up_krishak_durghatna",
+  "title": "Mukhyamantri Krishak Durghatna Kalyan Official Form Overlay",
+  "stamp_labels": false,
+  "fields": [
+    {
+      "field_key": "district",
+      "name": "district",
+      "label": "District Magistrate Dist.",
+      "page": 0,
+      "rect": [
+        172,
+        189,
+        250,
+        203
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "holder_name",
+      "name": "holder_name",
+      "label": "Farmer / Khatedar",
+      "page": 0,
+      "rect": [
+        256,
+        260,
+        388,
+        274
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "father_or_husband_name",
+      "name": "father_or_husband_name",
+      "label": "Father / Husband",
+      "page": 0,
+      "label_rect": [
+        100,
+        280,
+        210,
+        294
+      ],
+      "rect": [
+        222,
+        282,
+        350,
+        296
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "date_of_birth_iso",
+      "name": "date_of_birth_iso",
+      "label": "DOB",
+      "page": 0,
+      "rect": [
+        256,
+        304,
+        370,
+        318
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "land_area_hectares",
+      "name": "land_area_hectares",
+      "label": "Land Area / Village",
+      "page": 0,
+      "rect": [
+        258,
+        344,
+        392,
+        358
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "state",
+      "name": "state",
+      "label": "State / Tehsil",
+      "page": 0,
+      "rect": [
+        306,
+        366,
+        372,
+        380
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "event_date",
+      "name": "event_date",
+      "label": "Accident Date",
+      "page": 0,
+      "rect": [
+        224,
+        390,
+        348,
+        404
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "document_subtype",
+      "name": "document_subtype",
+      "label": "Incident Type",
+      "page": 0,
+      "rect": [
+        228,
+        412,
+        392,
+        426
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "full_name",
+      "name": "full_name",
+      "label": "Claimant Name",
+      "page": 0,
+      "rect": [
+        244,
+        434,
+        392,
+        448
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    },
+    {
+      "field_key": "bank_name",
+      "name": "bank_name",
+      "label": "Bank & Branch",
+      "page": 0,
+      "rect": [
+        260,
+        588,
+        362,
+        602
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "account_number_masked",
+      "name": "account_number_masked",
+      "label": "Account No",
+      "page": 0,
+      "rect": [
+        406,
+        588,
+        512,
+        602
+      ],
+      "fontsize": 8,
+      "align": "left"
+    },
+    {
+      "field_key": "ifsc_code",
+      "name": "ifsc_code",
+      "label": "IFSC Code",
+      "page": 0,
+      "rect": [
+        310,
+        610,
+        425,
+        624
+      ],
+      "fontsize": 8.5,
+      "align": "left"
+    }
+  ]
+}

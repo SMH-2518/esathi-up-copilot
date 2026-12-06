@@ -504,6 +504,136 @@ def _flatten_extracted_fields(
     return flat
 
 
+def _render_official_pdf_overlay(
+    template_rel_path: str,
+    scheme_id: str,
+    field_values: Dict[str, str],
+) -> Optional[bytes]:
+    """Overwrite verified citizen fields directly onto the official scanned/flat government PDF.
+
+    Uses PyMuPDF `page.insert_htmlbox(..., overlay=True)` backed by HarfBuzz and bundled
+    Devanagari fonts, then subsets fonts cleanly in memory.
+    """
+    tpl_path = BASE_DIR / template_rel_path
+    map_path = BASE_DIR / "templates" / "form_field_maps" / f"{scheme_id}.json"
+    if not tpl_path.exists() or not map_path.exists():
+        return None
+
+    try:
+        map_cfg = json.loads(map_path.read_text(encoding="utf-8"))
+        fields: List[Dict[str, Any]] = map_cfg.get("fields", []) or []
+        if not fields:
+            return None
+
+        doc = fitz.open(str(tpl_path))
+        if len(doc) == 0:
+            doc.close()
+            return None
+
+        # Remove any pre-existing blank AcroForm widget boxes before HarfBuzz overlay
+        for pg in doc:
+            for old_w in list(pg.widgets() or []):
+                pg.delete_widget(old_w)
+
+        font_path = _resolve_devanagari_font_path()
+        archive = fitz.Archive()
+        font_face_css = ""
+        font_family = "sans-serif"
+        if font_path is not None:
+            archive.add(font_path.read_bytes(), font_path.name)
+            font_face_css = f"@font-face {{ font-family: 'eSathiDeva'; src: url('{font_path.name}'); }}"
+            font_family = "'eSathiDeva', sans-serif"
+
+        stamp_all_labels = bool(map_cfg.get("stamp_labels", False))
+        if stamp_all_labels:
+            page0 = doc[0]
+            header_text = str(map_cfg.get("title") or "OFFICIAL PRE-FILLED CITIZEN APPLICATION FIELDS")
+            header_y = float(map_cfg.get("header_y", 462))
+            if header_text not in page0.get_text():
+                page0.draw_rect(
+                    fitz.Rect(36, header_y, page0.rect.width - 36, header_y + 18),
+                    color=(0.12, 0.23, 0.54),
+                    fill=(0.93, 0.96, 1.0),
+                    width=0.8,
+                )
+                page0.insert_text(
+                    fitz.Point(42, header_y + 12.5),
+                    header_text,
+                    fontname="helv",
+                    fontsize=8.5,
+                    color=(0.12, 0.23, 0.54),
+                )
+
+        stamped_any = False
+        for f in fields:
+            pg_idx = int(f.get("page", 0))
+            if pg_idx < 0 or pg_idx >= len(doc):
+                continue
+            page = doc[pg_idx]
+            rect_coords = f.get("rect")
+            if not rect_coords or len(rect_coords) != 4:
+                continue
+            rect = fitz.Rect([float(x) for x in rect_coords])
+
+            if stamp_all_labels or f.get("draw_box"):
+                lr = f.get("label_rect")
+                lbl = f.get("label") or f.get("field_key") or f.get("name") or ""
+                if lr and lbl:
+                    page.insert_text(
+                        fitz.Point(float(lr[0]), float(lr[1]) + 14.0),
+                        f"{lbl}:",
+                        fontname="helv",
+                        fontsize=8.2,
+                        color=(0.20, 0.25, 0.33),
+                    )
+                page.draw_rect(rect, color=(0.35, 0.45, 0.65), fill=(0.98, 0.99, 1.0), width=0.8)
+            elif f.get("mask_fill"):
+                inner = fitz.Rect(rect.x0 + 1.0, rect.y0 + 0.5, rect.x1 - 1.0, rect.y1 - 0.5)
+                page.draw_rect(inner, color=None, fill=(1.0, 1.0, 1.0), width=0)
+
+            primary_key = str(f.get("field_key") or "").strip()
+            alt_key = str(f.get("name") or "").strip()
+            raw_val = field_values.get(primary_key)
+            if (raw_val is None or not str(raw_val).strip()) and alt_key:
+                raw_val = field_values.get(alt_key)
+            val_str = str(raw_val).strip() if raw_val is not None else ""
+            if not val_str:
+                continue
+
+            fs = float(f.get("fontsize") or f.get("font_size") or 9.0)
+            align = str(f.get("align") or "left").lower()
+            if align not in ("left", "center", "right"):
+                align = "left"
+
+            css = (
+                f"{font_face_css} "
+                f"body {{ margin:0; padding:2pt 3pt; font-family:{font_family}; "
+                f"font-size:{fs}pt; font-weight:bold; color:#0F172A; line-height:1.15; text-align:{align}; }}"
+            )
+            page.insert_htmlbox(
+                rect,
+                f"<body>{_esc(val_str)}</body>",
+                css=css,
+                archive=archive,
+                overlay=True,
+            )
+            stamped_any = True
+
+        if not stamped_any:
+            doc.close()
+            return None
+
+        try:
+            doc.subset_fonts()
+        except Exception:
+            pass
+        out_bytes = doc.tobytes(garbage=3, deflate=True)
+        doc.close()
+        return out_bytes
+    except Exception:
+        return None
+
+
 def _try_fill_acroform_pdf(template_rel_path: str, field_values: Dict[str, str]) -> Optional[bytes]:
     """Fill AcroForm widgets cleanly via PyMuPDF and bake appearances so values render in all viewers."""
     tpl_path = BASE_DIR / template_rel_path
@@ -589,7 +719,22 @@ def generate_scheme_application_pdf(
     flat_fields.setdefault("family_id", actual_family_id)
     flat_fields.setdefault("tracking_id", actual_tracking_id)
 
-    # Path A: Official AcroForm template fill + flatten
+    # Path A: Official scanned/flat UP government PDF direct HarfBuzz overwrite
+    tpl_rel = manifest_entry.get("template_path") or (
+        f"templates/forms/{scheme_id}.pdf"
+        if scheme_id and (BASE_DIR / "templates" / "forms" / f"{scheme_id}.pdf").exists()
+        else None
+    )
+    if (
+        scheme_id
+        and tpl_rel
+        and manifest_entry.get("render_mode") in ("official_overlay", "acroform", None)
+        and (BASE_DIR / "templates" / "form_field_maps" / f"{scheme_id}.json").exists()
+    ):
+        overlay_bytes = _render_official_pdf_overlay(tpl_rel, scheme_id, flat_fields)
+        if overlay_bytes:
+            return overlay_bytes
+
     if (
         manifest_entry.get("render_mode") == "acroform"
         and manifest_entry.get("widget_count", 0) > 0
@@ -599,7 +744,7 @@ def generate_scheme_application_pdf(
         if acro_bytes:
             return acro_bytes
 
-    # Path B: HarfBuzz-Shaped Exact-Order Portal Replica (fitz.Story)
+    # Path B: HarfBuzz-Shaped Exact-Order Online Portal Summary Replica (fitz.Story)
     scheme_name = merged_scheme.get("scheme_name", "Uttar Pradesh Citizen Welfare Scheme")
     scheme_name_hi = merged_scheme.get("scheme_name_hi") or ""
     dept_name = merged_scheme.get("department", "Government of Uttar Pradesh")
