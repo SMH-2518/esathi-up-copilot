@@ -364,6 +364,52 @@ body.high-contrast .dropzone-container {
   transform: translateX(0);
 }
 
+/* Sathi Typing / Thinking Pulse */
+@keyframes sathiDotPulse {
+  0%, 80%, 100% {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sathi-thinking-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: #1D0A69;
+  animation: sathiDotPulse 1.2s infinite ease-in-out both;
+}
+
+.sathi-thinking-dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.sathi-thinking-dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+body.high-contrast #sathiThinkingBubble {
+  background-color: #111111 !important;
+  color: #FFD700 !important;
+  border: 2px solid #FFD700 !important;
+}
+
+body.high-contrast .sathi-thinking-dot {
+  background-color: #FFD700 !important;
+}
+
+body.high-contrast #serverWarmupPill,
+body.high-contrast #preflightProofGrid > div {
+  background-color: #000000 !important;
+  color: #FFD700 !important;
+  border: 1px solid #FFD700 !important;
+}
+
 /* Pulse animation for live voice mic */
 @keyframes mic-pulse {
   0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.7); }

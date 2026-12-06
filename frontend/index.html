@@ -7,7 +7,7 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- GIGW 3.0 & Custom Stylesheet -->
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=4">
 </head>
 <body class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
@@ -82,6 +82,9 @@
 
       <!-- Institutional Badges & Slide-over Drawer Trigger -->
       <div class="flex items-center space-x-3">
+        <span id="serverWarmupPill" class="hidden inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
+          Waking backend server...
+        </span>
         <span data-i18n="hackathonBadge" class="inline-flex items-center px-2.5 py-1 rounded text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
           Hackathon Prototype • Simulated e-District
         </span>
@@ -332,6 +335,7 @@
               <span id="badgeSizeStatus" class="font-bold text-emerald-700">-</span>
             </div>
           </div>
+          <div id="preflightProofGrid" class="hidden mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
         </div>
 
         <div id="scoreBannerCard" class="rounded-xl p-6 shadow-md border"></div>
@@ -597,6 +601,6 @@
   </footer>
 
   <!-- Frontend JavaScript -->
-  <script src="/app.js?v=5"></script>
+  <script src="/app.js?v=6"></script>
 </body>
 </html>

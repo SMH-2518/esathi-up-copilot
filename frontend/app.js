@@ -719,6 +719,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupFamilyInputListeners();
   loadSchemesDropdown();
   loadSandboxFamiliesPicker();
+  warmUpBackendServer();
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && state.sathiOpen) {
@@ -726,6 +727,68 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+
+function warmUpBackendServer() {
+  const pill = document.getElementById("serverWarmupPill");
+  let settled = false;
+  const timer = setTimeout(() => {
+    if (!settled && pill) {
+      pill.classList.remove("hidden");
+    }
+  }, 3000);
+
+  fetch("/health")
+    .then(() => {})
+    .catch(() => {})
+    .finally(() => {
+      settled = true;
+      clearTimeout(timer);
+      if (pill) pill.classList.add("hidden");
+    });
+}
+
+async function compressImageBeforeUpload(file, maxWidth = 1600, maxTargetKb = 450) {
+  if (!file || !file.type || !file.type.startsWith("image/")) {
+    return file;
+  }
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = async () => {
+      URL.revokeObjectURL(url);
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      if (w > maxWidth) {
+        h = Math.round((h * maxWidth) / w);
+        w = maxWidth;
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      let blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.82));
+      for (const q of [0.72, 0.62, 0.5]) {
+        if (!blob || blob.size <= maxTargetKb * 1024) break;
+        blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", q));
+      }
+      if (!blob) {
+        resolve(file);
+        return;
+      }
+      const outName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+      resolve(new File([blob], outName, { type: "image/jpeg" }));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
 
 function toggleSandboxPicker(forceState) {
   const panel = document.getElementById("sandboxPickerPanel");
@@ -1430,11 +1493,12 @@ async function runDocumentAudit() {
   btn.innerHTML = `<span>${strings.auditingLabel}</span>`;
 
   const formData = new FormData();
-  Object.entries(state.slotFiles).forEach(([slotId, fileObj]) => {
+  for (const [slotId, fileObj] of Object.entries(state.slotFiles)) {
     if (fileObj) {
-      formData.append(`slot_${slotId}`, fileObj);
+      const compressed = await compressImageBeforeUpload(fileObj, 1600, 450);
+      formData.append(`slot_${slotId}`, compressed);
     }
-  });
+  }
 
   if (state.isDirectMode) {
     const cat = document.getElementById("directCategorySelect").value;
@@ -1485,13 +1549,15 @@ async function runDocumentAudit() {
 
       const slotSizesSummary = Object.entries(m.slot_metrics || {})
         .slice(0, 3)
-        .map(([sid, sm]) => `${sid}: ${sm.compressed_size_kb}KB`)
+        .map(([sid, sm]) => `${sid}: ${sm.processed_kb ?? sm.compressed_size_kb}KB`)
         .join(" | ");
       document.getElementById("badgeSizeStatus").textContent =
         slotSizesSummary || `ID: ${m.id_size_kb} KB ${latestStrings.portalUnder100Tag}`;
       document.getElementById("badgeSizeStatus").className = m.portal_compression_ready
         ? "font-bold text-emerald-700"
         : "font-bold text-amber-700";
+
+      renderPreflightProofGrid(m.slot_metrics || {});
     }
 
     renderAuditScoreCard(state.auditResult);
@@ -1637,7 +1703,44 @@ function toggleSathiPopover(forceState) {
   }
 }
 
-// 7. Sathi Docked Multi-Turn Assistant & Voice
+function renderPreflightProofGrid(slotMetrics) {
+  const grid = document.getElementById("preflightProofGrid");
+  if (!grid) return;
+  const entries = Object.entries(slotMetrics || {});
+  if (entries.length === 0) {
+    grid.classList.add("hidden");
+    grid.innerHTML = "";
+    return;
+  }
+  grid.innerHTML = "";
+  entries.forEach(([sid, sm]) => {
+    const card = document.createElement("div");
+    card.className = "bg-white p-2.5 rounded-lg border border-slate-200 flex items-center space-x-2.5 text-[11px]";
+    const thumbHtml = sm.thumbnail_data_url
+      ? `<img src="${sm.thumbnail_data_url}" alt="${sid} preflight" class="w-11 h-11 object-cover rounded border border-slate-300 flex-shrink-0">`
+      : "";
+    card.innerHTML = `
+      ${thumbHtml}
+      <div class="min-w-0 flex-1">
+        <div class="font-bold text-slate-800 truncate">${sm.label || sid}</div>
+        <div class="text-slate-600">${sm.original_kb ?? sm.orig_size_kb} KB (${sm.original_dims || "-"}) → <span class="font-bold text-emerald-700">${sm.processed_kb ?? sm.compressed_size_kb} KB (${sm.processed_dims || "-"})</span></div>
+        <div class="text-[10px] text-slate-500">Blur: ${sm.blur_score} • Deskew: ${sm.deskew_angle}°</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+  grid.classList.remove("hidden");
+}
+
+const SATHI_THINKING_LABELS = {
+  en: "Sathi is thinking...",
+  hi: "साथी सोच रहा है...",
+  ur: "ساتھی سوچ رہا ہے...",
+  bho: "साथी सोचत बा...",
+  awa: "साथी सोचत अहै...",
+};
+
+// 7. Sathi Floating Multi-Turn Assistant & Voice
 async function sendChatMessage(presetQuery) {
   const input = document.getElementById("chatInput");
   const query = presetQuery || input.value.trim();
@@ -1648,8 +1751,39 @@ async function sendChatMessage(presetQuery) {
   if (!presetQuery) input.value = "";
 
   const sendBtn = document.getElementById("sendChatBtn");
+  const chipsContainer = document.getElementById("quickChipsContainer");
+  const chipButtons = chipsContainer ? Array.from(chipsContainer.querySelectorAll("button")) : [];
   sendBtn.disabled = true;
+  if (input) input.disabled = true;
+  chipButtons.forEach((b) => { b.disabled = true; });
   sendBtn.textContent = "...";
+
+  const chatMessages = document.getElementById("chatMessages");
+  const existingThinking = document.getElementById("sathiThinkingBubble");
+  if (existingThinking) existingThinking.remove();
+
+  const thinkingText = SATHI_THINKING_LABELS[state.targetLang] || SATHI_THINKING_LABELS.en;
+  const thinkingRow = document.createElement("div");
+  thinkingRow.id = "sathiThinkingBubble";
+  thinkingRow.setAttribute("role", "status");
+  thinkingRow.setAttribute("aria-live", "polite");
+  thinkingRow.className = "flex items-start space-x-2.5";
+  thinkingRow.innerHTML = `
+    <div class="w-7 h-7 rounded-full bg-indigo-900 text-white flex items-center justify-center font-bold text-[11px] flex-shrink-0">साथी</div>
+    <div class="bg-slate-100 border border-slate-200 rounded-2xl rounded-tl-none p-2.5 text-xs text-slate-700 shadow-sm flex items-center space-x-2">
+      <span class="flex items-center space-x-1" aria-hidden="true">
+        <span class="sathi-thinking-dot"></span>
+        <span class="sathi-thinking-dot"></span>
+        <span class="sathi-thinking-dot"></span>
+      </span>
+      <span class="font-medium">${thinkingText}</span>
+    </div>
+  `;
+  if (chatMessages) {
+    chatMessages.appendChild(thinkingRow);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+  }
+
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
 
   try {
@@ -1677,12 +1811,20 @@ async function sendChatMessage(presetQuery) {
       };
       document.getElementById("telemetryProvidersJson").textContent = JSON.stringify(state.providers, null, 2);
     }
+    const tb = document.getElementById("sathiThinkingBubble");
+    if (tb) tb.remove();
     appendChatMessage("sathi", json.reply, json.audio_data_url);
   } catch (err) {
+    const tb = document.getElementById("sathiThinkingBubble");
+    if (tb) tb.remove();
     appendChatMessage("sathi", `${strings.chatErrorPrefix} ${err.message}`);
   } finally {
+    const tb = document.getElementById("sathiThinkingBubble");
+    if (tb) tb.remove();
     const latestStrings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
     sendBtn.disabled = false;
+    if (input) input.disabled = false;
+    chipButtons.forEach((b) => { b.disabled = false; });
     sendBtn.textContent = latestStrings.sendChatBtn;
   }
 }

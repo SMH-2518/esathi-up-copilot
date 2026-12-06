@@ -383,3 +383,13 @@ def test_frontend_floating_sathi_and_high_contrast_css():
     assert "[dir=\"rtl\"] .sathi-fab" in css
     assert "body.high-contrast #sathiFab" in css
     assert "body.high-contrast #sathiPopover" in css
+
+    js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
+    assert "sathiThinkingBubble" in js
+    assert "Sathi is thinking..." in js
+    assert "साथी सोच रहा है..." in js
+    assert "ساتھی سوچ رہا ہے..." in js
+    assert "साथी सोचत बा..." in js
+    assert "साथी सोचत अहै..." in js
+    assert "@keyframes sathiDotPulse" in css
+    assert "body.high-contrast #sathiThinkingBubble" in css

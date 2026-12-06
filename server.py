@@ -17,6 +17,7 @@ import base64
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
+import io
 import json
 import os
 from pathlib import Path
@@ -29,6 +30,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFi
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
+from PIL import Image
 from pydantic import BaseModel
 
 from src.extractor import DocumentExtractor, IdentityDocData, IncomeCertData
@@ -407,6 +409,12 @@ async def run_document_audit(request: Request):
         blur_val, blurry_flag = detect_blur(raw_b)
         max_kb = int(spec.get("max_kb") or 100)
 
+        try:
+            with Image.open(io.BytesIO(raw_b)) as orig_im:
+                orig_dims = f"{orig_im.width}x{orig_im.height}"
+        except Exception:
+            orig_dims = "Unknown"
+
         if spec.get("extractor_type") == "identity":
             processed_b = mask_id_card_privacy(raw_b)
             angle = 0.0
@@ -416,16 +424,40 @@ async def run_document_audit(request: Request):
         else:
             processed_b, angle = enhance_and_deskew_scan(raw_b)
 
+        try:
+            with Image.open(io.BytesIO(processed_b)) as proc_im:
+                proc_dims = f"{proc_im.width}x{proc_im.height}"
+                thumb = proc_im.convert("RGB")
+                thumb.thumbnail((240, 240), Image.Resampling.LANCZOS)
+                thumb_b = b""
+                for q in (72, 55, 40, 25):
+                    tb = io.BytesIO()
+                    thumb.save(tb, format="JPEG", quality=q, optimize=True)
+                    thumb_b = tb.getvalue()
+                    if len(thumb_b) <= 20 * 1024:
+                        break
+                thumb_data_url = f"data:image/jpeg;base64,{base64.b64encode(thumb_b).decode('ascii')}"
+        except Exception:
+            proc_dims = orig_dims
+            thumb_data_url = None
+
         _, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
+        raw_kb_actual = round(len(raw_b) / 1024.0, 2)
         slot_files[sl_id] = processed_b
         slot_metrics[sl_id] = {
+            "label": spec.get("label_en") or sl_id,
             "blur_score": round(blur_val, 1),
             "is_blurry": blurry_flag,
-            "deskew_angle": angle,
-            "orig_size_kb": orig_kb,
+            "deskew_angle": round(angle, 2),
+            "orig_size_kb": raw_kb_actual,
+            "original_kb": raw_kb_actual,
             "compressed_size_kb": comp_kb,
+            "processed_kb": comp_kb,
+            "original_dims": orig_dims,
+            "processed_dims": proc_dims,
             "max_kb": max_kb,
             "under_limit": under_limit,
+            "thumbnail_data_url": thumb_data_url,
         }
         slot_tasks[sl_id] = (spec, processed_b, mime)
 

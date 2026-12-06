@@ -26,3 +26,6 @@ raw_forms/
 templates/forms/_quarantine/
 templates/forms/_preview_*.png
 *.bak
+demo_kits/
+verification_previews/
+live_verification_report.md
