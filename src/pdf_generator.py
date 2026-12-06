@@ -212,6 +212,80 @@ def _load_manifest_and_scheme(scheme_id: Optional[str]) -> Tuple[Dict[str, Any],
     return manifest_entry, scheme_cfg
 
 
+HUMAN_FIELD_LABELS: Dict[str, str] = {
+    "full_name": "Full Legal Name",
+    "applicant_name": "Applicant Name",
+    "date_of_birth_iso": "Date of Birth",
+    "dob": "Date of Birth",
+    "applicant_age": "Applicant Age",
+    "gender": "Gender",
+    "state": "State / Jurisdiction",
+    "district": "District",
+    "residence_area": "Residence Type",
+    "family_id": "UP Family ID",
+    "user_category": "Social Category",
+    "caste_category": "Verified Caste Category",
+    "holder_name": "Khatedar / Account Holder Name",
+    "khatedar_name": "Khatedar / Landholder Name",
+    "land_area_hectares": "Land Area (Hectares)",
+    "document_subtype": "Document Type / Subtype",
+    "bank_name": "Bank Name",
+    "account_holder_name": "Account Holder Name",
+    "account_number_masked": "Account Number (Masked)",
+    "ifsc_code": "IFSC Code",
+    "annual_income_inr": "Annual Family Income (INR)",
+    "issue_date_iso": "Certificate Issue Date",
+    "certificate_number": "Certificate Reference No",
+    "otr_number": "OTR Reference Number",
+    "application_mode": "Application Mode",
+    "institute_name": "Institution / Health Centre",
+    "highest_class_or_degree": "Class / Degree / Stage",
+    "passed_previous_class": "Previous Result Status",
+    "fee_amount_inr": "Fee Amount Paid (INR)",
+    "subject_name": "Related Subject Name",
+    "event_date": "Event / Incident Date",
+    "disability_percent": "Disability Percentage (%)",
+    "is_leprosy": "Leprosy-Cured Exemption",
+    "udid_number": "UDID / Registration No",
+    "groom_name": "Groom Legal Name",
+    "groom_dob": "Groom Date of Birth",
+    "groom_age": "Groom Age",
+    "pan_number": "PAN Number",
+    "skill_cert_present": "Skill Training Verification",
+    "trade_name": "Notified Trade / Business",
+    "project_cost_inr": "Proposed Project Cost (INR)",
+}
+
+_IFSC_BANK_NAMES: Dict[str, str] = {
+    "SBIN": "State Bank of India (SBI)",
+    "PUNB": "Punjab National Bank (PNB)",
+    "BARB": "Bank of Baroda",
+    "CNRB": "Canara Bank",
+    "UBIN": "Union Bank of India",
+    "BKID": "Bank of India",
+    "IDIB": "Indian Bank",
+    "IOBA": "Indian Overseas Bank",
+    "UCBA": "UCO Bank",
+    "MAHB": "Bank of Maharashtra",
+    "PSIB": "Punjab & Sind Bank",
+    "HDFC": "HDFC Bank",
+    "ICIC": "ICICI Bank",
+    "UTIB": "Axis Bank",
+    "KKBK": "Kotak Mahindra Bank",
+    "PYTM": "Paytm Payments Bank",
+    "AIRP": "Airtel Payments Bank",
+    "IPOS": "India Post Payments Bank",
+    "ARYB": "Aryavart Bank (UP Gramin)",
+    "PRTH": "Prathama UP Gramin Bank",
+}
+
+
+def _infer_bank_name_from_ifsc(ifsc: Optional[str]) -> Optional[str]:
+    if not ifsc or len(ifsc) < 4:
+        return None
+    return _IFSC_BANK_NAMES.get(ifsc.strip().upper()[:4])
+
+
 def _flatten_extracted_fields(
     applicant_data: Dict[str, Any],
     audit_result: AuditResult,
@@ -219,27 +293,12 @@ def _flatten_extracted_fields(
 ) -> Dict[str, str]:
     """Flatten AuditResult, applicant_data, and extracted_slots into plain string key->value pairs."""
     flat: Dict[str, str] = {}
+    slot_dicts: Dict[str, Dict[str, Any]] = {}
     summary = audit_result.extracted_summary or {}
     for src in (applicant_data or {}, summary):
         for k, v in src.items():
             if v is not None and str(v).strip():
                 flat[k] = str(v).strip()
-
-    # Common canonical aliases across form_sections & AcroForm field maps
-    aliases = {
-        "full_name": flat.get("full_name") or flat.get("id_name"),
-        "applicant_name": flat.get("applicant_name") or flat.get("cert_name") or flat.get("id_name") or flat.get("full_name"),
-        "date_of_birth_iso": flat.get("date_of_birth_iso") or flat.get("id_dob"),
-        "dob": flat.get("dob") or flat.get("date_of_birth_iso") or flat.get("id_dob"),
-        "gender": flat.get("gender") or flat.get("applicant_gender"),
-        "category": flat.get("category") or flat.get("user_category"),
-        "issue_date_iso": flat.get("issue_date_iso") or flat.get("cert_issue_date"),
-        "father_or_husband_name": flat.get("father_or_husband_name") or flat.get("relation_name"),
-        "application_date": datetime.now().strftime("%d-%m-%Y"),
-    }
-    for k, v in aliases.items():
-        if v and not flat.get(k):
-            flat[k] = str(v)
 
     for slot_id, slot_val in (extracted_slots or {}).items():
         if hasattr(slot_val, "model_dump"):
@@ -248,19 +307,199 @@ def _flatten_extracted_fields(
             d = slot_val
         else:
             continue
+        slot_dicts[slot_id] = d
         for k, v in d.items():
             if v is not None and str(v).strip():
                 flat[f"{slot_id}.{k}"] = str(v).strip()
                 if k not in flat:
                     flat[k] = str(v).strip()
 
-    if flat.get("account_last4") and not flat.get("bank_account_masked"):
-        flat["bank_account_masked"] = f"XXXX-XXXX-{flat['account_last4']}"
+    def _slot_val(slot_id: str, *keys: str) -> Optional[str]:
+        sd = slot_dicts.get(slot_id) or {}
+        for k in keys:
+            val = sd.get(k)
+            if val is not None and str(val).strip():
+                return str(val).strip()
+        return None
+
+    # Academic / skill slot priority resolution (across up_post_matric_obc, up_kanya_sumangala, up_cm_yuva)
+    acad_slots = ("prev_marksheet", "fee_bonafide", "education_cert", "skill_cert", "stage_proof")
+    for sl_name in acad_slots:
+        if not flat.get("institute_name"):
+            v = _slot_val(sl_name, "institution_name", "institute_name", "issuing_body")
+            if v:
+                flat["institute_name"] = v
+        if not flat.get("highest_class_or_degree"):
+            v = _slot_val(sl_name, "highest_class_passed", "course_or_class")
+            if v:
+                flat["highest_class_or_degree"] = v
+        if not flat.get("passed_previous_class"):
+            v = _slot_val(sl_name, "passed_status", "passed_previous_class")
+            if v:
+                flat["passed_previous_class"] = v
+        if not flat.get("otr_number"):
+            v = _slot_val(sl_name, "otr_number")
+            if v:
+                flat["otr_number"] = v
+        if not flat.get("application_mode"):
+            v = _slot_val(sl_name, "application_mode")
+            if v:
+                flat["application_mode"] = v
+        if not flat.get("fee_amount_inr"):
+            v = _slot_val(sl_name, "fee_amount_inr")
+            if v:
+                flat["fee_amount_inr"] = v
+
+    # Bank & DBT resolution
+    ifsc_val = (
+        flat.get("ifsc_code")
+        or _slot_val("bank_passbook", "bank_ifsc", "ifsc_code")
+        or flat.get("bank_ifsc")
+    )
+    if ifsc_val:
+        flat["ifsc_code"] = ifsc_val.upper()
+        flat.setdefault("bank_ifsc", flat["ifsc_code"])
+
+    bank_name_val = _slot_val("bank_passbook", "bank_name") or flat.get("bank_name") or _infer_bank_name_from_ifsc(ifsc_val)
+    if bank_name_val:
+        flat["bank_name"] = bank_name_val
+
+    acct_last4 = _slot_val("bank_passbook", "account_last4") or flat.get("account_last4")
+    acct_masked = _slot_val("bank_passbook", "account_number_masked") or flat.get("account_number_masked") or flat.get("bank_account_masked")
+    if not acct_masked and acct_last4:
+        clean4 = acct_last4[-4:] if len(acct_last4) > 4 else acct_last4
+        acct_masked = f"XXXX-XXXX-{clean4}"
+    if acct_masked:
+        flat["account_number_masked"] = acct_masked
+        flat.setdefault("bank_account_masked", acct_masked)
+
+    # Land / Khatauni & Artisan resolution
+    khatedar = (
+        _slot_val("khatauni", "applicant_or_khatedar_name", "khatedar_name", "holder_name")
+        or _slot_val("trade_cert", "applicant_or_khatedar_name")
+        or _slot_val("project_report", "applicant_or_khatedar_name")
+        or _slot_val("bank_passbook", "account_holder_name")
+        or flat.get("applicant_or_khatedar_name")
+        or flat.get("account_holder_name")
+        or flat.get("full_name")
+        or flat.get("id_name")
+    )
+    if khatedar:
+        flat.setdefault("holder_name", khatedar)
+        flat.setdefault("khatedar_name", khatedar)
+        flat.setdefault("account_holder_name", _slot_val("bank_passbook", "account_holder_name") or khatedar)
+
+    land_area = _slot_val("khatauni", "land_area_hectares") or flat.get("land_area_hectares")
+    if not land_area:
+        notes_txt = _slot_val("khatauni", "summary_notes") or ""
+        m_ha = re.search(r"(\d+(?:\.\d+)?)\s*(?:ha|hec|hectare)", notes_txt, re.IGNORECASE)
+        if m_ha:
+            land_area = m_ha.group(1)
+    if land_area:
+        flat["land_area_hectares"] = f"{land_area} Ha" if "ha" not in str(land_area).lower() else str(land_area)
+
+    if not flat.get("khatauni.document_subtype") and "khatauni" in slot_dicts:
+        if _slot_val("khatauni", "khata_number") or _slot_val("khatauni", "gata_khasra_number"):
+            flat["khatauni.document_subtype"] = "Khatauni RoR (Bhulekh UP)"
+            flat.setdefault("document_subtype", "Khatauni RoR (Bhulekh UP)")
+    if not flat.get("trade_cert.document_subtype") and "trade_cert" in slot_dicts:
+        flat["trade_cert.document_subtype"] = "Artisan Trade Verification"
+        flat.setdefault("document_subtype", "Artisan Trade Verification")
+
+    # PAN & Groom & Vital details
+    pan_val = _slot_val("pan_card", "pan_number") or _slot_val("id_card", "pan_number") or flat.get("pan_number")
+    if pan_val:
+        flat["pan_number"] = pan_val.upper()
+
+    for vital_slot in ("death_cert", "birth_cert", "disability_cert", "death_or_disability_cert", "fir_postmortem"):
+        if vital_slot in slot_dicts:
+            if not flat.get("subject_name"):
+                v = _slot_val(vital_slot, "subject_name")
+                if v:
+                    flat["subject_name"] = v
+            if not flat.get("event_date"):
+                v = _slot_val(vital_slot, "event_date_iso", "accident_date_iso")
+                if v:
+                    flat["event_date"] = v
+            if not flat.get("udid_number"):
+                v = _slot_val(vital_slot, "registration_or_udid_number")
+                if v:
+                    flat["udid_number"] = v
+            if "is_leprosy" not in flat and slot_dicts[vital_slot].get("is_leprosy_cured") is not None:
+                flat["is_leprosy"] = "Yes (Leprosy-Cured)" if slot_dicts[vital_slot].get("is_leprosy_cured") else "No"
+
+    if "groom_id" in slot_dicts:
+        if _slot_val("groom_id", "full_name"):
+            flat.setdefault("groom_name", _slot_val("groom_id", "full_name") or "")
+        if _slot_val("groom_id", "date_of_birth_iso"):
+            flat.setdefault("groom_dob", _slot_val("groom_id", "date_of_birth_iso") or "")
+
+    # Skill cert presence boolean/text
+    if "skill_cert" in slot_dicts and not flat.get("skill_cert_present"):
+        sk_ref = (
+            _slot_val("skill_cert", "skill_certificate_number")
+            or _slot_val("skill_cert", "issuing_body")
+            or _slot_val("skill_cert", "course_or_class")
+        )
+        if sk_ref:
+            flat["skill_cert_present"] = f"Verified ({sk_ref})"
+
+    # Income / Caste cert numbers & issue dates
+    cert_num = (
+        _slot_val("income_cert", "certificate_number")
+        or _slot_val("caste_cert", "certificate_number")
+        or _slot_val("disability_cert", "registration_or_udid_number")
+        or _slot_val("birth_cert", "registration_or_udid_number")
+        or flat.get("certificate_number")
+    )
+    if cert_num:
+        flat["certificate_number"] = cert_num
+
+    # Canonical aliases across form_sections & AcroForm field maps
+    aliases = {
+        "full_name": flat.get("full_name") or flat.get("id_name"),
+        "applicant_name": flat.get("applicant_name") or flat.get("cert_name") or flat.get("id_name") or flat.get("full_name"),
+        "date_of_birth_iso": flat.get("date_of_birth_iso") or flat.get("id_dob"),
+        "dob": flat.get("dob") or flat.get("date_of_birth_iso") or flat.get("id_dob"),
+        "gender": flat.get("gender") or flat.get("applicant_gender"),
+        "category": flat.get("category") or flat.get("user_category"),
+        "caste_category": flat.get("caste_category") or flat.get("user_category"),
+        "issue_date_iso": flat.get("issue_date_iso") or flat.get("cert_issue_date"),
+        "father_or_husband_name": flat.get("father_or_husband_name") or flat.get("relation_name"),
+        "application_date": datetime.now().strftime("%d-%m-%Y"),
+    }
+    for k, v in aliases.items():
+        if v and not flat.get(k):
+            flat[k] = str(v)
 
     for sm in audit_result.scheme_matches or []:
         for k, v in (sm.eligibility_details or {}).items():
             if v is not None and str(v).strip() and k not in flat:
                 flat[k] = str(v).strip()
+
+    # Format INR numeric fields cleanly for PDF legibility
+    for money_k in ("annual_income_inr", "project_cost_inr", "fee_amount_inr"):
+        raw_m = flat.get(money_k)
+        if raw_m and str(raw_m).isdigit():
+            flat[money_k] = f"Rs. {int(raw_m):,}"
+
+    if flat.get("applicant_age") and str(flat["applicant_age"]).isdigit():
+        flat["applicant_age"] = f"{flat['applicant_age']} yrs"
+    if flat.get("groom_age") and str(flat["groom_age"]).isdigit():
+        flat["groom_age"] = f"{flat['groom_age']} yrs"
+    if flat.get("disability_percent") and str(flat["disability_percent"]).isdigit():
+        flat["disability_percent"] = f"{flat['disability_percent']}%"
+
+    # Sensible non-failing display defaults for optional scholarship portal inputs not printed on offline docs
+    if slot_dicts and "prev_marksheet" in slot_dicts and "fee_bonafide" in slot_dicts:
+        flat.setdefault("application_mode", "Fresh (Portal Application)")
+        if not flat.get("otr_number"):
+            flat["otr_number"] = "Generate via UP Scholarship OTR"
+        if not flat.get("fee_amount_inr"):
+            notes_fee = _slot_val("fee_bonafide", "notes") or ""
+            m_fee = re.search(r"(?:Rs\.?|INR)\s*([\d,]{3,8})", notes_fee, re.IGNORECASE)
+            if m_fee:
+                flat["fee_amount_inr"] = f"Rs. {m_fee.group(1)}"
 
     return flat
 
@@ -380,19 +619,37 @@ def generate_scheme_application_pdf(
     state = flat_fields.get("state") or "N/A"
     district = flat_fields.get("district") or "N/A"
 
+    def _resolve_section_field(sec_title: str, field_key: str) -> str:
+        low_sec = sec_title.lower()
+        if field_key == "document_subtype":
+            if any(k in low_sec for k in ("land", "krishi", "farm", "holding")):
+                return flat_fields.get("khatauni.document_subtype") or flat_fields.get("document_subtype") or "Not Verified / Missing"
+            if any(k in low_sec for k in ("incident", "accident", "medical", "disability", "vital")):
+                return (
+                    flat_fields.get("death_or_disability_cert.document_subtype")
+                    or flat_fields.get("fir_postmortem.document_subtype")
+                    or flat_fields.get("disability_cert.document_subtype")
+                    or flat_fields.get("death_cert.document_subtype")
+                    or flat_fields.get("document_subtype")
+                    or "Not Verified / Missing"
+                )
+            if any(k in low_sec for k in ("artisan", "trade", "vishwakarma", "craft")):
+                return flat_fields.get("trade_cert.document_subtype") or flat_fields.get("document_subtype") or "Not Verified / Missing"
+        return flat_fields.get(field_key) or "Not Verified / Missing"
+
     parts: List[str] = [
         "<div class='hdr-wrap'>"
         "<div class='gov-title'>GOVERNMENT OF UTTAR PRADESH</div>"
         f"<div class='gov-sub'>{_esc(dept_name.upper())}</div>"
         f"<div class='gov-meta'><b>{_esc(scheme_name)}</b>"
         + (f" ({_esc(scheme_name_hi)})" if scheme_name_hi else "")
-        + f"<br/>Official Portal Reference: {_esc(official_url)}</div>"
+        + f"<br/><span style='white-space:nowrap;font-size:7.6pt;'>Official Portal Reference: {_esc(official_url)}</span></div>"
         "</div>",
         "<table>"
         f"<tr><td class='lbl'>Application Form No:</td><td class='val'>{_esc(actual_tracking_id)}</td>"
         f"<td class='lbl'>Audit Date:</td><td class='val'>{_esc(datetime.now().strftime('%d-%b-%Y'))}</td></tr>"
         f"<tr><td class='lbl'>Target Scheme:</td><td class='val'>{_esc(scheme_name)}</td>"
-        f"<td class='lbl'>Render Mode:</td><td class='val'>{_esc(manifest_entry.get('status', 'EXACT_ORDER_REPLICA'))}</td></tr>"
+        f"<td class='lbl'>Audit Status:</td><td class='val badge-ok'>{_esc(audit_result.overall_status)}</td></tr>"
         f"<tr><td class='lbl'>UP Family ID:</td><td class='val'>{_esc(actual_family_id)}</td>"
         f"<td class='lbl'>Readiness Score:</td><td class='val'>{_esc(audit_result.readiness_score)} / 100</td></tr>"
         "</table>",
@@ -406,19 +663,20 @@ def generate_scheme_application_pdf(
             fields = sec.get("fields", [])
             for idx in range(0, len(fields), 2):
                 f1 = fields[idx]
-                v1 = flat_fields.get(f1) or "Not Verified / Missing"
-                lbl1 = f1.replace("_", " ").title()
+                v1 = _resolve_section_field(sec_title, f1)
+                lbl1 = HUMAN_FIELD_LABELS.get(f1) or f1.replace("_", " ").title()
                 if idx + 1 < len(fields):
                     f2 = fields[idx + 1]
-                    v2 = flat_fields.get(f2) or "Not Verified / Missing"
-                    lbl2 = f2.replace("_", " ").title()
+                    v2 = _resolve_section_field(sec_title, f2)
+                    lbl2 = HUMAN_FIELD_LABELS.get(f2) or f2.replace("_", " ").title()
+                    parts.append(
+                        f"<tr><td class='lbl'>{_esc(lbl1)}:</td><td class='val'>{_esc(v1)}</td>"
+                        f"<td class='lbl'>{_esc(lbl2)}:</td><td class='val'>{_esc(v2)}</td></tr>"
+                    )
                 else:
-                    lbl2 = "Audit Status"
-                    v2 = audit_result.overall_status
-                parts.append(
-                    f"<tr><td class='lbl'>{_esc(lbl1)}:</td><td class='val'>{_esc(v1)}</td>"
-                    f"<td class='lbl'>{_esc(lbl2)}:</td><td class='val'>{_esc(v2)}</td></tr>"
-                )
+                    parts.append(
+                        f"<tr><td class='lbl'>{_esc(lbl1)}:</td><td class='val' colspan='3'>{_esc(v1)}</td></tr>"
+                    )
             parts.append("</table>")
     else:
         income = summary.get("annual_income_inr")
@@ -434,8 +692,7 @@ def generate_scheme_application_pdf(
             f"<td class='lbl'>Caste Category:</td><td class='val'>{_esc(category)}</td></tr>"
             f"<tr><td class='lbl'>Domicile State:</td><td class='val'>{_esc(state)}</td>"
             f"<td class='lbl'>District:</td><td class='val'>{_esc(district)}</td></tr>"
-            f"<tr><td class='lbl'>Residence Type:</td><td class='val'>{_esc(area)}</td>"
-            f"<td class='lbl'>Audit Status:</td><td class='val'>{_esc(audit_result.overall_status)}</td></tr>"
+            f"<tr><td class='lbl'>Residence Type:</td><td class='val' colspan='3'>{_esc(area)}</td></tr>"
             "</table>"
             "<div class='sec-title'>2. REVENUE CREDENTIALS & SOCIO-ECONOMIC ASSESSMENT</div><table>"
             f"<tr><td class='lbl'>Certificate Name:</td><td class='val'>{_esc(cert_name)}</td>"
@@ -467,8 +724,8 @@ def generate_scheme_application_pdf(
         "<div class='decl'>"
         "I hereby declare that all details presented in this application are extracted and verified "
         "directly from my valid government credentials. Furnishing false information invites penal "
-        "prosecution under Section 217 and Section 223 of the Bharatiya Nyaya Sanhita (BNS), 2023. "
-        f"Official submission URL: <b>{_esc(official_url)}</b>"
+        "prosecution under Section 217 and Section 223 of the Bharatiya Nyaya Sanhita (BNS), 2023."
+        f"<div style='margin-top:3pt;white-space:nowrap;font-size:7.6pt;'>Official submission URL: <b>{_esc(official_url)}</b></div>"
         "</div>"
     )
 

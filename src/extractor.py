@@ -152,6 +152,9 @@ class AcademicOrSkillData(BaseModel):
     )
     passed_status: Optional[str] = Field(None, description="Result status such as Pass, Promoted, Completed, Failed.")
     skill_certificate_number: Optional[str] = Field(None, description="Skill/RSETI/PMKVY/ITI certificate number if present.")
+    otr_number: Optional[str] = Field(None, description="UP Scholarship OTR registration number if printed.")
+    application_mode: Optional[str] = Field(None, description="Application mode if printed (e.g., Fresh, Renewal).")
+    fee_amount_inr: Optional[int] = Field(None, description="Annual tuition/course fee paid in INR if fee receipt.")
     issuing_body: Optional[str] = Field(None, description="Board, university, or skill council (UPMSP, CBSE, RSETI, NCVT).")
     bank_ifsc: Optional[str] = Field(None, description="Bank branch IFSC code if printed on the fee slip.")
     notes: Optional[str] = Field(None, description="Key academic/fee/immunization/enrollment remarks.")
@@ -505,15 +508,22 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
         )
 
     if doc_kind == "land_or_business":
-        name_match = re.search(r"(?:Khatedar|Applicant|Artisan|Name|Entrepreneur)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})", text, re.IGNORECASE)
-        khata_match = re.search(r"(?:Khata\s*(?:No\.?)?)\s*[:\-]?\s*([A-Za-z0-9/-]{1,20})", text, re.IGNORECASE)
-        gata_match = re.search(r"(?:Gata|Khasra)\s*(?:No\.?)?\s*[:\-]?\s*([A-Za-z0-9/-]{1,25})", text, re.IGNORECASE)
+        name_match = re.search(
+            r"(?:खातेदार\s*का\s*नाम|खातेदार|Khatedar(?:\s*Name)?|Landholder|Applicant|Artisan|Name|Entrepreneur)\s*[:\-]\s*([^\n\r,;]{2,60})",
+            text,
+            re.IGNORECASE,
+        )
+        khata_match = re.search(r"(?:खाता\s*संख्या|Khata\s*(?:No\.?)?)\s*[:\-]?\s*([A-Za-z0-9/-]{1,20})", text, re.IGNORECASE)
+        gata_match = re.search(r"(?:खसरा|गाटा|Gata|Khasra)\s*(?:संख्या|No\.?)?\s*[:\-]?\s*([A-Za-z0-9/-]{1,25})", text, re.IGNORECASE)
+        area_match = re.search(r"(\d+(?:\.\d+)?)\s*(?:हेक्टेयर|हे\.|hectares?|ha\b)", text, re.IGNORECASE)
         trade_match = re.search(r"(?:Trade|Craft|Skill|Artisan)\s*[:\-]\s*([A-Za-z][A-Za-z &-]{2,40})", text, re.IGNORECASE)
         cost_match = re.search(r"(?:Project\s*Cost|Capital|Outlay)\s*[:\-]?\s*(?:Rs\.?|INR)?\s*([\d,]{4,10})", text, re.IGNORECASE)
         return LandOrBusinessData(
             applicant_or_khatedar_name=name_match.group(1).strip().splitlines()[0] if name_match else None,
+            document_subtype="Khatauni RoR (Bhulekh UP)" if ("khatauni" in low or "खतौनी" in text or khata_match or gata_match) else None,
             khata_number=khata_match.group(1).strip() if khata_match else None,
             gata_khasra_number=gata_match.group(1).strip() if gata_match else None,
+            land_area_hectares=float(area_match.group(1)) if area_match else None,
             trade_name=trade_match.group(1).strip().splitlines()[0] if trade_match else None,
             project_cost_inr=int(cost_match.group(1).replace(",", "")) if cost_match else None,
             summary_notes=text[:200],
@@ -521,11 +531,15 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
         )
 
     if doc_kind == "bank_or_photo":
-        name_match = re.search(r"(?:Account\s*Holder|Holder|Name)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})", text, re.IGNORECASE)
+        name_match = re.search(r"(?:खाताधारक|Account\s*Holder|Holder|Name)\s*[:\-]\s*([^\n\r,;]{2,60})", text, re.IGNORECASE)
         ifsc_match = re.search(r"\b([A-Z]{4}0[A-Z0-9]{6})\b", text)
+        bank_match = re.search(r"(?:Bank\s*(?:Name)?|बैंक)\s*[:\-]\s*([^\n\r]{3,60})", text, re.IGNORECASE)
+        acct_match = re.search(r"(?:Account\s*(?:No\.?|Number|Ref)?|खाता\s*संख्या)\s*[:\-]?\s*[A-Za-z0-9X*-]*?([A-Za-z0-9]{4})\b", text, re.IGNORECASE)
         return BankOrPhotoData(
             account_holder_name=name_match.group(1).strip().splitlines()[0] if name_match else None,
+            bank_name=bank_match.group(1).strip().splitlines()[0] if bank_match else None,
             bank_ifsc=ifsc_match.group(1) if ifsc_match else None,
+            account_last4=acct_match.group(1) if acct_match else None,
             is_dbt_seeded=("dbt" in low or "npci" in low),
             extraction_confidence=0.5,
         )
@@ -892,8 +906,9 @@ class DocumentExtractor:
         prompt = (
             "You are a specialized government revenue document OCR assistant. "
             "Examine this official income certificate. "
-            "Extract the applicant name, annual family income in INR (integer numbers only), "
-            "date of certificate issuance (converted strictly to YYYY-MM-DD format), issuing state, and issuing authority. "
+            "Extract applicant_name, annual_income_inr (integer numbers only), "
+            "issue_date_iso (converted strictly to YYYY-MM-DD format), issuing_state, issuing_authority, "
+            "certificate_number (serial/application reference number), and tehsil. "
             "Even if the scan has phone shadows, stamps, or slight tilt, read the official text accurately. "
             "Return valid JSON adhering strictly to the schema."
         )
@@ -1006,7 +1021,8 @@ class DocumentExtractor:
                 "You are a specialized academic, skill, and scholarship document OCR assistant. "
                 f"{slot_hint}. "
                 "Extract student_or_applicant_name, institution_name, course_or_class, highest_class_passed, "
-                "passed_status, skill_certificate_number, issuing_body, bank_ifsc, and notes. Return valid JSON."
+                "passed_status, skill_certificate_number, otr_number, application_mode, fee_amount_inr (integer), "
+                "issuing_body, bank_ifsc, and notes. Return valid JSON."
             )
             return self._extract_structured(image_bytes, mime_type, AcademicOrSkillData, prompt, doc_kind="academic_or_skill")
 
@@ -1024,7 +1040,9 @@ class DocumentExtractor:
             prompt = (
                 "You are a specialized UP land record (Bhulekh Khatauni), MSME DPR, and artisan trade OCR assistant. "
                 f"{slot_hint}. "
-                "Extract applicant_or_khatedar_name, document_subtype, khata_number, gata_khasra_number, "
+                "Read both English and Hindi/Devanagari labels carefully (e.g. खातेदार का नाम -> applicant_or_khatedar_name, "
+                "खतौनी -> Khatauni RoR, कुल क्षेत्रफल / Hectares -> land_area_hectares float, गाटा/खसरा -> gata_khasra_number, "
+                "खाता संख्या -> khata_number). Extract applicant_or_khatedar_name, document_subtype, khata_number, gata_khasra_number, "
                 "land_area_hectares, district, tehsil, trade_name, project_cost_inr, declared_scheme, and summary_notes. "
                 "Return valid JSON."
             )
@@ -1034,8 +1052,9 @@ class DocumentExtractor:
             prompt = (
                 "You are a specialized DBT bank passbook OCR assistant. "
                 f"{slot_hint}. "
-                "Extract account_holder_name, bank_name, bank_ifsc (11-char IFSC), account_last4 (last 4 digits only), "
-                "and is_dbt_seeded. Never output full bank account numbers. Return valid JSON."
+                "Extract account_holder_name (Account Holder / खाताधारक), bank_name (full bank & branch name), "
+                "bank_ifsc (11-character IFSC code), account_last4 (last 4 digits/chars of account reference/number), "
+                "and is_dbt_seeded. Never output full unmasked 12-16 digit account numbers. Return valid JSON."
             )
             return self._extract_structured(image_bytes, mime_type, BankOrPhotoData, prompt, doc_kind="bank_or_photo")
 
@@ -1116,7 +1135,9 @@ class DocumentExtractor:
             "'=== SLOT_ID: <id> ===' banners.\n"
             "Extract fields for EVERY panel and return ONE JSON object whose top-level keys are the exact slot_ids:\n"
             + "\n".join(schema_lines)
-            + "\nRules: convert dates to YYYY-MM-DD, integers for annual_income_inr/project_cost_inr/disability_percent, "
+            + "\nRules: read both English and Hindi/Devanagari labels (e.g. खातेदार का नाम -> applicant_or_khatedar_name, "
+            "खतौनी -> Khatauni RoR), convert dates to YYYY-MM-DD, integers for annual_income_inr/project_cost_inr/fee_amount_inr/disability_percent, "
+            "extract bank_name, bank_ifsc, and account_last4 (last 4 digits/chars only) for bank passbooks, "
             "leave unprinted fields null, NEVER output 12-digit Aadhaar numbers."
         )
 

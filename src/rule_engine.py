@@ -611,14 +611,19 @@ def audit_citizen_application(
 
         elif s_id == "up_pm_kisan_agristack":
             kh_slot = slots_map.get("khatauni")
-            if kh_slot is not None:
+            if kh_slot is not None or (target_scheme_id == s_id and uploaded_set is not None):
+                kh_name = (
+                    _get_field(kh_slot, "applicant_or_khatedar_name")
+                    or _get_field(kh_slot, "khatedar_name")
+                    or _get_field(kh_slot, "holder_name")
+                    or ""
+                ).strip()
                 has_land_id = bool(
                     _get_field(kh_slot, "khata_number")
                     or _get_field(kh_slot, "gata_khasra_number")
-                    or _get_field(kh_slot, "applicant_or_khatedar_name")
                 )
-                if not has_land_id:
-                    failed_criteria.append("Khatauni RoR does not show valid Khata/Gata or farmer khatedar name")
+                if not (kh_name and has_land_id):
+                    failed_criteria.append("Khatauni RoR is missing farmer khatedar name or Khata/Gata number")
                 details["khata_number"] = _get_field(kh_slot, "khata_number")
 
         elif s_id == "up_cm_yuva":
@@ -657,6 +662,47 @@ def audit_citizen_application(
                 if not matched_trade:
                     failed_criteria.append(
                         f"Declared craft/trade ('{raw_trade or 'Missing'}') is not in the 25 notified Vishwakarma 2.0 traditional/technical trades"
+                    )
+
+        # Fail-closed Bank Passbook & Khatauni completeness checks on target scheme uploads
+        if target_scheme_id == s_id and uploaded_set is not None:
+            scheme_slot_ids = {sl.get("slot_id") for sl in s.get("document_slots", [])}
+            if "bank_passbook" in scheme_slot_ids:
+                bank_slot = slots_map.get("bank_passbook")
+                b_ifsc = (_get_field(bank_slot, "bank_ifsc") or _get_field(bank_slot, "ifsc_code") or "").strip()
+                b_holder = (_get_field(bank_slot, "account_holder_name") or _get_field(bank_slot, "holder_name") or "").strip()
+                b_acct = (_get_field(bank_slot, "account_last4") or _get_field(bank_slot, "account_number_masked") or "").strip()
+                if bank_slot is None or not b_ifsc or (not b_holder and not b_acct):
+                    failed_criteria.append("Bank Passbook is missing mandatory IFSC Code or Account Holder/Reference details")
+                    if not any(c.rule_id == "BANK_DETAILS_MISSING" for c in doc_checks):
+                        doc_checks.append(
+                            RuleCheck(
+                                rule_id="BANK_DETAILS_MISSING",
+                                label="DBT Bank Passbook Verification",
+                                passed=False,
+                                expected="Valid Account Holder and 11-char IFSC Code",
+                                actual=f"IFSC: '{b_ifsc or 'Missing'}' | Holder: '{b_holder or 'Missing'}'",
+                                severity="CRITICAL",
+                                message_en="DBT Bank Passbook verification failed because IFSC Code or Account Holder details could not be read.",
+                                fix_en="Upload a clear bank passbook front page or cancelled cheque showing Account Holder Name, Account No, and IFSC Code.",
+                            )
+                        )
+            if "khatauni" in scheme_slot_ids and s_id == "up_pm_kisan_agristack":
+                kh_slot = slots_map.get("khatauni")
+                kh_name = (_get_field(kh_slot, "applicant_or_khatedar_name") or _get_field(kh_slot, "khatedar_name") or "").strip()
+                kh_id = (_get_field(kh_slot, "khata_number") or _get_field(kh_slot, "gata_khasra_number") or "").strip()
+                if (not kh_name or not kh_id) and not any(c.rule_id == "KHATAUNI_FIELDS_MISSING" for c in doc_checks):
+                    doc_checks.append(
+                        RuleCheck(
+                            rule_id="KHATAUNI_FIELDS_MISSING",
+                            label="Khatauni Land Record Verification",
+                            passed=False,
+                            expected="Valid Khatedar Name and Khata/Gata Number",
+                            actual=f"Khatedar: '{kh_name or 'Missing'}' | Khata/Gata: '{kh_id or 'Missing'}'",
+                            severity="CRITICAL",
+                            message_en="Bhulekh Khatauni record could not verify farmer Khatedar name and Khata/Gata plot number.",
+                            fix_en="Upload a legible UP Bhulekh Khatauni extract clearly showing खातेदार का नाम, खाता/गाटा संख्या, and land area in hectares.",
+                        )
                     )
 
         all_doc_checks_passed = all(c.passed for c in doc_checks if c.severity == "CRITICAL")

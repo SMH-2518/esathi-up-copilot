@@ -249,3 +249,91 @@ def test_e2e_flow_acroform_and_exact_order_replica():
     bid = b_json["audit_id"]
     assert client.post(f"/api/pdf/application?audit_id={bid}").status_code == 200
     assert client.get(f"/api/export/portal-pack/{bid}").status_code == 200
+
+
+def test_pm_kisan_pdf_zero_missing_fields_and_clean_url():
+    """Verify Khatauni + Bank Passbook fields flatten cleanly with zero 'Not Verified / Missing' and clean labels."""
+    farmer_id = IdentityDocData(
+        full_name="Mahendra Singh Yadav",
+        date_of_birth_iso="1979-07-22",
+        gender="Male",
+        state="Uttar Pradesh",
+        district="Jhansi",
+    )
+    khatauni = LandOrBusinessData(
+        applicant_or_khatedar_name="Mahendra Singh Yadav",
+        document_subtype="Khatauni RoR",
+        khata_number="00142",
+        gata_khasra_number="418",
+        land_area_hectares=1.45,
+        district="Jhansi",
+        tehsil="Moth",
+    )
+    bank = BankOrPhotoData(
+        account_holder_name="Mahendra Singh Yadav",
+        bank_name="Punjab National Bank, Moth Jhansi",
+        bank_ifsc="PUNB0061400",
+        account_last4="6147",
+    )
+    slots = {"khatauni": khatauni, "bank_passbook": bank}
+    audit = audit_citizen_application(
+        id_doc=farmer_id,
+        income_doc=None,
+        user_category="OBC",
+        residence_area="Rural",
+        as_of_date=date(2026, 8, 1),
+        target_scheme_id="up_pm_kisan_agristack",
+        extracted_slots=slots,
+        uploaded_slot_ids=["id_card", "khatauni", "bank_passbook"],
+    )
+    assert audit.overall_status == "APPLICATION_READY"
+    assert audit.readiness_score == 100
+
+    pdf_bytes = generate_scheme_application_pdf(
+        applicant_data={"full_name": "Mahendra Singh Yadav", "district": "Jhansi", "family_id": "UP-FID-2026-614720"},
+        scheme_info={"scheme_id": "up_pm_kisan_agristack", "scheme_name": "PM-KISAN & UP AgriStack Farmer DBT"},
+        audit_result=audit,
+        tracking_id="UP-PMK-2026-6147",
+        family_id="UP-FID-2026-614720",
+        extracted_slots=slots,
+    )
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    full_text = "\n".join(p.get_text() for p in doc)
+    doc.close()
+
+    assert "Not Verified / Missing" not in full_text
+    assert "Date Of Birth Iso" not in full_text
+    assert "Ifsc Code" not in full_text
+    assert "Date of Birth:" in full_text
+    assert "IFSC Code:" in full_text
+    assert "1.45 Ha" in full_text
+    assert "XXXX-XXXX-6147" in full_text
+    assert "PUNB0061400" in full_text
+    assert "Punjab National Bank" in full_text
+    assert "https://pmkisan.gov.in/RegistrationFormupdated.aspx" in full_text
+    assert full_text.count("Audit Status:") == 1
+
+
+def test_rule_engine_fails_closed_on_missing_bank_or_khatauni_fields():
+    """Empty bank passbook or khatauni extractions must fail closed and never score 100/100."""
+    farmer_id = IdentityDocData(
+        full_name="Mahendra Singh Yadav",
+        date_of_birth_iso="1979-07-22",
+        gender="Male",
+        state="Uttar Pradesh",
+        district="Jhansi",
+    )
+    empty_audit = audit_citizen_application(
+        id_doc=farmer_id,
+        income_doc=None,
+        user_category="OBC",
+        residence_area="Rural",
+        as_of_date=date(2026, 8, 1),
+        target_scheme_id="up_pm_kisan_agristack",
+        extracted_slots={"khatauni": LandOrBusinessData(), "bank_passbook": BankOrPhotoData()},
+        uploaded_slot_ids=["id_card", "khatauni", "bank_passbook"],
+    )
+    assert empty_audit.overall_status == "REJECTION_RISK_DETECTED"
+    assert empty_audit.readiness_score < 100
+    assert any(c.rule_id == "BANK_DETAILS_MISSING" and not c.passed for c in empty_audit.document_checks)
+    assert any(c.rule_id == "KHATAUNI_FIELDS_MISSING" and not c.passed for c in empty_audit.document_checks)

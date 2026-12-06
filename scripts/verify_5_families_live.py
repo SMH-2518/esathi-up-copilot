@@ -110,6 +110,11 @@ def _run_ready_chain(
     assert citizen_name.split()[0] in pdf_txt, f"{citizen_name} not found in rendered App PDF text"
     if citizen_name != "Ramesh Kumar":
         assert "Ramesh Kumar" not in pdf_txt, f"Dummy Ramesh Kumar leaked into {citizen_name} PDF!"
+    missing_cnt = pdf_txt.count("Not Verified / Missing")
+    assert missing_cnt == 0, f"{citizen_name} ({scheme_id}) App PDF still has {missing_cnt} 'Not Verified / Missing' fields!\n{pdf_txt}"
+    assert "Date Of Birth Iso" not in pdf_txt and "Ifsc Code" not in pdf_txt, f"Raw field key leaked into {scheme_id} PDF"
+    if scheme_id == "up_pm_kisan_agristack":
+        assert "https://pmkisan.gov.in/RegistrationFormupdated.aspx" in pdf_txt, "Broken/missing PM-KISAN URL in PDF"
 
     # 4. Portal-Ready Attachments ZIP
     zip_r = requests.get(f"{base_url}/api/export/portal-pack/{audit_id}", timeout=60)
@@ -144,6 +149,7 @@ def _run_ready_chain(
         "ocr_provider": ocr_provider,
         "audit_status": f"{status} ({score}/100)",
         "pdf_name_ok": True,
+        "not_verified_missing_count": missing_cnt,
         "zip_pass": f"PASS ({len(zip_sizes)} files)",
         "sathi_ok": f"PASS ({reply[:70]}...)",
     }
