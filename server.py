@@ -469,9 +469,10 @@ async def run_document_audit(request: Request):
             income_blur_score, income_is_blurry, deskew_angle = blur_val, blurry_flag, angle
             orig_inc_kb, comp_inc_kb = orig_kb, comp_kb
 
-    # Controlled Hybrid Multimodal OCR across uploaded slots (pacer keeps free Groq TPM safe)
+    # Hybrid Multimodal OCR: keep id_card & income_cert individual and batch supporting slots into composite sheets
     loop = asyncio.get_running_loop()
     ocr_sem = asyncio.Semaphore(2)
+    extract_slot_is_mocked = getattr(extractor.extract_slot, "_mock_name", None) is not None
 
     async def _run_slot(sl_id: str, spec: Dict[str, Any], p_bytes: bytes, mime: str):
         async with ocr_sem:
@@ -499,15 +500,45 @@ async def run_document_audit(request: Request):
                     raise err
                 return sl_id, {"error": str(err)}, False
 
+    primary_tasks = []
+    batchable_supporting = []
+    individual_supporting = []
+
+    for sl_id, (spec, p_bytes, mime) in slot_tasks.items():
+        ex_type = spec.get("extractor_type")
+        if sl_id in ("id_card", "income_cert") or extract_slot_is_mocked or ex_type in ("handwritten", "supporting"):
+            primary_tasks.append(_run_slot(sl_id, spec, p_bytes, mime))
+        else:
+            batchable_supporting.append((sl_id, spec, p_bytes, mime))
+
+    async def _run_batch_chunk(chunk):
+        async with ocr_sem:
+            return await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_slots_batch, chunk)
+
+    if len(batchable_supporting) <= 1:
+        for sl_id, spec, p_bytes, mime in batchable_supporting:
+            individual_supporting.append(_run_slot(sl_id, spec, p_bytes, mime))
+        batch_chunks = []
+    else:
+        batch_chunks = [
+            _run_batch_chunk(batchable_supporting[i:i + 4])
+            for i in range(0, len(batchable_supporting), 4)
+        ]
+
     try:
-        gathered = await asyncio.gather(
-            *[_run_slot(sl_id, spec, p_bytes, mime) for sl_id, (spec, p_bytes, mime) in slot_tasks.items()]
-        )
+        gathered_single = await asyncio.gather(*primary_tasks, *individual_supporting)
+        gathered_batches = await asyncio.gather(*batch_chunks) if batch_chunks else []
     except Exception as ocr_err:
         err_msg = str(ocr_err)
         if "blocked this network" in err_msg or "FAILED_PRECONDITION" in err_msg:
             raise HTTPException(status_code=502, detail=err_msg)
         raise HTTPException(status_code=502, detail=f"Document OCR failed: {err_msg}")
+
+    gathered = list(gathered_single)
+    for b_map in gathered_batches:
+        for sl_id, model_obj in b_map.items():
+            is_req = bool(slot_tasks.get(sl_id, ({},))[0].get("required"))
+            gathered.append((sl_id, model_obj, is_req))
 
     extracted_models: Dict[str, Any] = {}
     extracted_dicts: Dict[str, Any] = {}

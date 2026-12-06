@@ -460,10 +460,24 @@ def audit_citizen_application(
         # Verify uploaded Caste Certificate matches eligible category if caste_cert provided
         caste_slot = slots_map.get("caste_cert")
         if caste_slot is not None and s_id in ("up_post_matric_obc", "up_post_matric_sc_st"):
-            cert_cat = (_get_field(caste_slot, "caste_category") or "").strip().upper()
+            raw_cat = (_get_field(caste_slot, "caste_category") or "").strip().upper()
+            cert_cat = ""
+            if raw_cat:
+                if "OBC" in raw_cat or "OTHER BACKWARD" in raw_cat:
+                    cert_cat = "OBC"
+                elif re.search(r"\bSC\b", raw_cat) or "SCHEDULED CASTE" in raw_cat:
+                    cert_cat = "SC"
+                elif re.search(r"\bST\b", raw_cat) or "SCHEDULED TRIBE" in raw_cat:
+                    cert_cat = "ST"
+                elif "GENERAL" in raw_cat or "UNRESERVED" in raw_cat:
+                    cert_cat = "GENERAL"
+                elif "EWS" in raw_cat:
+                    cert_cat = "EWS"
+                else:
+                    cert_cat = raw_cat
             if cert_cat and cert_cat not in [c.upper() for c in allowed_cats]:
                 failed_criteria.append(
-                    f"Uploaded Caste Certificate category '{cert_cat}' does not match scheme category ({', '.join(allowed_cats)})"
+                    f"Uploaded Caste Certificate category '{raw_cat}' does not match scheme category ({', '.join(allowed_cats)})"
                 )
 
         # 2. Gender check
