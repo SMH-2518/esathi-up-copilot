@@ -6,6 +6,7 @@ Gracefully reports available=False if the system tesseract binary is absent.
 
 from __future__ import annotations
 
+import gc
 import io
 import os
 import shutil
@@ -76,19 +77,28 @@ def is_local_ocr_available() -> bool:
 
 
 def _get_rapidocr_engine() -> Any:
-    """Lazy-initialize and cache one thread-safe RapidOCR engine instance."""
+    """Lazy-initialize and cache one single-threaded RapidOCR engine for 512MB container safety."""
     global _RAPIDOCR_INSTANCE
     if RapidOCR is None:
         return None
     if _RAPIDOCR_INSTANCE is None:
         with _RAPIDOCR_LOCK:
             if _RAPIDOCR_INSTANCE is None:
-                _RAPIDOCR_INSTANCE = RapidOCR()
+                _RAPIDOCR_INSTANCE = RapidOCR(
+                    params={
+                        "Global.use_cls": False,
+                        "Global.max_side_len": 1100,
+                        "Global.log_level": "warning",
+                        "EngineConfig.onnxruntime.intra_op_num_threads": 1,
+                        "EngineConfig.onnxruntime.inter_op_num_threads": 1,
+                        "EngineConfig.onnxruntime.enable_cpu_mem_arena": False,
+                    }
+                )
     return _RAPIDOCR_INSTANCE
 
 
 def _extract_via_rapidocr(image_bytes: bytes) -> Dict[str, Any]:
-    """Run in-memory ONNX CPU OCR (<=1280px cap for <250MB Render RSS safety)."""
+    """Run low-RAM in-memory ONNX CPU OCR (<=1050px cap for 512MB Render RSS safety)."""
     engine = _get_rapidocr_engine()
     if engine is None:
         return {
@@ -100,13 +110,15 @@ def _extract_via_rapidocr(image_bytes: bytes) -> Dict[str, Any]:
     try:
         with Image.open(io.BytesIO(image_bytes)) as im:
             im_rgb = im.convert("RGB")
-            if max(im_rgb.size) > 1280:
-                im_rgb.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+            if max(im_rgb.size) > 1050:
+                im_rgb.thumbnail((1050, 1050), Image.Resampling.LANCZOS)
             arr = np.array(im_rgb)
         with _RAPIDOCR_LOCK:
             res = engine(arr)
         txts = list(getattr(res, "txts", None) or [])
         cleaned = "\n".join(str(t).strip() for t in txts if str(t).strip()).strip()
+        del arr
+        gc.collect()
         return {
             "raw_text": cleaned,
             "char_count": len(cleaned),
