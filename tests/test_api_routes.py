@@ -309,7 +309,7 @@ def test_extractor_handles_400_failed_precondition_failovers_and_error_message()
          patch("src.extractor.requests.post", return_value=groq_resp):
         id_primary_groq = ext_groq_first.extract_identity_card(png_bytes)
         assert id_primary_groq.full_name == "Sita Devi"
-        assert "(Primary)" in id_primary_groq._ocr_provider
+        assert id_primary_groq._ocr_provider == "groq:meta-llama/llama-4-scout-17b-16e-instruct"
         mock_gem.assert_not_called()
 
     # 2. Failover to Local Tesseract Regex when Vision APIs blocked and local text >= 25 chars
@@ -326,7 +326,7 @@ def test_extractor_handles_400_failed_precondition_failovers_and_error_message()
         assert id_local.full_name == "Meera Kumari"
         assert id_local.date_of_birth_iso == "2003-05-15"
         assert id_local.state == "Uttar Pradesh"
-        assert id_local._ocr_provider == "Local Tesseract-OCR (Fallback)"
+        assert id_local._ocr_provider == "tesseract:local"
 
     # 3. Unmasked provider error chaining when Gemini 400 + Groq 401 + Tesseract unavailable all fail
     ext_chain = DocumentExtractor(api_key="fake-gem", groq_api_key="bad-groq")
@@ -340,6 +340,7 @@ def test_extractor_handles_400_failed_precondition_failovers_and_error_message()
             ext_chain.extract_identity_card(png_bytes)
         msg = str(exc_info.value)
         assert "IP/location" in msg
+        assert "groq_llama4_scout" in msg
         assert "Groq HTTP 401" in msg
         assert "clear, valid scans" not in msg
 

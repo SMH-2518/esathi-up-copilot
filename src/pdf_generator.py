@@ -15,6 +15,7 @@ Generates:
 from __future__ import annotations
 
 from datetime import datetime
+import gc
 import html as html_lib
 import io
 import json
@@ -184,6 +185,11 @@ def _render_html_to_pdf_bytes(html_body: str, extra_files: Optional[Dict[str, by
         pass
     out_bytes = doc.tobytes(garbage=3, deflate=True)
     doc.close()
+    try:
+        fitz.TOOLS.store_shrink(100)
+    except Exception:
+        pass
+    gc.collect()
     return out_bytes
 
 
@@ -629,6 +635,11 @@ def _render_official_pdf_overlay(
             pass
         out_bytes = doc.tobytes(garbage=3, deflate=True)
         doc.close()
+        try:
+            fitz.TOOLS.store_shrink(100)
+        except Exception:
+            pass
+        gc.collect()
         return out_bytes
     except Exception:
         return None

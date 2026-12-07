@@ -22,7 +22,7 @@ from src.languages import DEFAULT_LANGUAGE_CODE, LANGUAGES_REGISTRY, is_rtl_lang
 load_dotenv()
 
 PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
-GEMINI_CHAT_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite")
+GEMINI_CHAT_MODELS = ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash")
 FALLBACK_GEMINI_MODELS = GEMINI_CHAT_MODELS
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_MODEL = "llama-3.1-8b-instant"

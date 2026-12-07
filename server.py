@@ -17,12 +17,15 @@ import base64
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
+import gc
 import io
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
 from dotenv import load_dotenv
@@ -33,7 +36,13 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
 
-from src.extractor import DocumentExtractor, IdentityDocData, IncomeCertData
+from src.extractor import (
+    GEMINI_VISION_MODELS,
+    GROQ_VISION_MODELS,
+    DocumentExtractor,
+    IdentityDocData,
+    IncomeCertData,
+)
 from src.family_id import (
     REGISTRY_LABEL,
     list_demo_families,
@@ -63,9 +72,10 @@ ROOT = Path(__file__).resolve().parent
 FRONTEND_DIR = ROOT / "frontend"
 DEMO_ASSETS_DIR = ROOT / "demo_assets"
 
-AUDIT_SESSION_TTL_SECONDS = 30 * 60
-AUDIT_SESSION_MAX_ITEMS = 50
+AUDIT_SESSION_TTL_SECONDS = 10 * 60
+AUDIT_SESSION_MAX_ITEMS = 3
 AUDIT_SESSIONS: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+_AUDIT_SEMAPHORE = asyncio.Semaphore(1)
 
 app = FastAPI(
     title="e-Sathi Zero-Rejection Co-Pilot | UP Family ID Portal",
@@ -81,12 +91,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Global stateless clients & thread pool
+# Global stateless clients & single-worker executor for 512MB RAM safety
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GROQ_KEY = os.getenv("GROQ_API_KEY", "").strip()
 vernacular = VernacularClient(gemini_api_key=GEMINI_KEY, groq_api_key=GROQ_KEY)
 extractor = DocumentExtractor(api_key=GEMINI_KEY, groq_api_key=GROQ_KEY)
-_OCR_EXECUTOR = ThreadPoolExecutor(max_workers=2)
+_OCR_EXECUTOR = ThreadPoolExecutor(max_workers=1)
 
 FRONTEND_DIR.mkdir(parents=True, exist_ok=True)
 if (FRONTEND_DIR / "styles.css").exists() or (FRONTEND_DIR / "app.js").exists():
@@ -162,10 +172,36 @@ async def translate_audit_checks(req: TranslateAuditRequest):
     }
 
 
+def _read_proc_mem_mb() -> Tuple[Optional[float], Optional[float]]:
+    """Parse Linux /proc/self/status VmRSS & VmHWM in MB cleanly (returns None on non-Linux hosts)."""
+    status_path = Path("/proc/self/status")
+    if not status_path.exists():
+        return None, None
+    try:
+        txt = status_path.read_text(encoding="utf-8", errors="ignore")
+        rss_m = re.search(r"^VmRSS:\s+(\d+)\s+kB", txt, re.MULTILINE)
+        hwm_m = re.search(r"^VmHWM:\s+(\d+)\s+kB", txt, re.MULTILINE)
+        rss = round(int(rss_m.group(1)) / 1024.0, 2) if rss_m else None
+        hwm = round(int(hwm_m.group(1)) / 1024.0, 2) if hwm_m else None
+        return rss, hwm
+    except Exception:
+        return None, None
+
+
 @app.get("/health")
 async def health_check():
-    """Health check endpoint for cloud deployment probes."""
-    return {"status": "ok", "service": "esathi-up-copilot"}
+    """Health check & non-sensitive runtime diagnostics for cloud deployment probes."""
+    rss_mb, hwm_mb = _read_proc_mem_mb()
+    return {
+        "status": "ok",
+        "service": "esathi-up-copilot",
+        "ocr_primary_provider": extractor.primary_provider,
+        "gemini_models": list(GEMINI_VISION_MODELS),
+        "groq_vision_models": list(GROQ_VISION_MODELS),
+        "tesseract_available": bool(shutil.which("tesseract")),
+        "vm_rss_mb": rss_mb,
+        "vm_hwm_mb": hwm_mb,
+    }
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -377,10 +413,13 @@ async def run_document_audit(request: Request):
             detail="No OCR engine configured. Set GEMINI_API_KEY or GROQ_API_KEY, or install tesseract-ocr.",
         )
 
-    # Pre-process all uploaded files strictly in RAM
+    # Process uploaded slots strictly sequentially under _AUDIT_SEMAPHORE to stay well below 512MB RAM
     slot_files: Dict[str, bytes] = {}
     slot_metrics: Dict[str, Dict[str, Any]] = {}
-    slot_tasks: Dict[str, tuple[Dict[str, Any], bytes, str]] = {}
+    extracted_models: Dict[str, Any] = {}
+    extracted_dicts: Dict[str, Any] = {}
+    local_ocr_trace: Dict[str, Any] = {}
+    ocr_provider = ""
 
     id_data_url = None
     id_blur_score = 0.0
@@ -393,166 +432,127 @@ async def run_document_audit(request: Request):
     orig_inc_kb = 0.0
     comp_inc_kb = 0.0
 
-    for sl_id, (raw_b, mime) in uploaded_raw.items():
-        spec = slot_spec_by_id.get(sl_id)
-        if not spec:
-            # Legacy fallback specs when no scheme or extra legacy field passed
-            if sl_id == "id_card":
-                spec = {"slot_id": "id_card", "extractor_type": "identity", "label_en": "Citizen Identity Proof"}
-            elif sl_id == "income_cert":
-                spec = {"slot_id": "income_cert", "extractor_type": "income_cert", "label_en": "Income Certificate"}
-            elif sl_id == "handwritten_slip":
-                spec = {"slot_id": "handwritten_slip", "extractor_type": "handwritten", "label_en": "Enrollment / Fee Slip"}
-            else:
-                spec = {"slot_id": sl_id, "extractor_type": "supporting", "label_en": "Supporting Document"}
-
-        blur_val, blurry_flag = detect_blur(raw_b)
-        max_kb = int(spec.get("max_kb") or 100)
-
-        try:
-            with Image.open(io.BytesIO(raw_b)) as orig_im:
-                orig_dims = f"{orig_im.width}x{orig_im.height}"
-        except Exception:
-            orig_dims = "Unknown"
-
-        if spec.get("extractor_type") == "identity":
-            processed_b = mask_id_card_privacy(raw_b)
-            angle = 0.0
-        elif spec.get("is_photo"):
-            processed_b = raw_b
-            angle = 0.0
-        else:
-            processed_b, angle = enhance_and_deskew_scan(raw_b)
-
-        try:
-            with Image.open(io.BytesIO(processed_b)) as proc_im:
-                proc_dims = f"{proc_im.width}x{proc_im.height}"
-                thumb = proc_im.convert("RGB")
-                thumb.thumbnail((240, 240), Image.Resampling.LANCZOS)
-                thumb_b = b""
-                for q in (72, 55, 40, 25):
-                    tb = io.BytesIO()
-                    thumb.save(tb, format="JPEG", quality=q, optimize=True)
-                    thumb_b = tb.getvalue()
-                    if len(thumb_b) <= 20 * 1024:
-                        break
-                thumb_data_url = f"data:image/jpeg;base64,{base64.b64encode(thumb_b).decode('ascii')}"
-        except Exception:
-            proc_dims = orig_dims
-            thumb_data_url = None
-
-        comp_b, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
-        raw_kb_actual = round(len(raw_b) / 1024.0, 2)
-        slot_files[sl_id] = comp_b
-        proc_mime = "image/jpeg" if processed_b.startswith(b"\xff\xd8") else ("image/png" if processed_b.startswith(b"\x89PNG") else mime)
-        slot_metrics[sl_id] = {
-            "label": spec.get("label_en") or sl_id,
-            "blur_score": round(blur_val, 1),
-            "is_blurry": blurry_flag,
-            "deskew_angle": round(angle, 2),
-            "orig_size_kb": raw_kb_actual,
-            "original_kb": raw_kb_actual,
-            "compressed_size_kb": comp_kb,
-            "processed_kb": comp_kb,
-            "original_dims": orig_dims,
-            "processed_dims": proc_dims,
-            "max_kb": max_kb,
-            "under_limit": under_limit,
-            "thumbnail_data_url": thumb_data_url,
-        }
-        slot_tasks[sl_id] = (spec, processed_b, proc_mime)
-
-        if sl_id == "id_card":
-            id_blur_score, id_is_blurry = blur_val, blurry_flag
-            orig_id_kb, comp_id_kb = orig_kb, comp_kb
-            id_data_url = f"data:{proc_mime};base64,{base64.b64encode(comp_b).decode('ascii')}"
-        elif sl_id == "income_cert":
-            income_blur_score, income_is_blurry, deskew_angle = blur_val, blurry_flag, angle
-            orig_inc_kb, comp_inc_kb = orig_kb, comp_kb
-
-    # Hybrid Multimodal OCR: keep id_card & income_cert individual and batch supporting slots into composite sheets
     loop = asyncio.get_running_loop()
-    ocr_sem = asyncio.Semaphore(2)
-    extract_slot_is_mocked = getattr(extractor.extract_slot, "_mock_name", None) is not None
 
-    async def _run_slot(sl_id: str, spec: Dict[str, Any], p_bytes: bytes, mime: str):
-        async with ocr_sem:
-            ex_type = spec.get("extractor_type")
-            if ex_type == "identity" and sl_id == "id_card":
-                return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_identity_card, p_bytes, mime), True
-            if ex_type == "income_cert" and sl_id == "income_cert":
-                return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_income_certificate, p_bytes, mime), True
-            if ex_type == "handwritten":
-                try:
-                    return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_handwritten_form, p_bytes, mime), False
-                except Exception as err:
-                    return sl_id, {"error": str(err)}, False
-            if ex_type == "supporting":
-                try:
-                    return sl_id, await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_supporting_doc, p_bytes, mime), False
-                except Exception as err:
-                    return sl_id, {"error": str(err)}, False
-            is_req = bool(spec.get("required"))
+    async with _AUDIT_SEMAPHORE:
+        for sl_id in list(uploaded_raw.keys()):
+            raw_b, mime = uploaded_raw.pop(sl_id)
+            spec = slot_spec_by_id.get(sl_id)
+            if not spec:
+                if sl_id == "id_card":
+                    spec = {"slot_id": "id_card", "extractor_type": "identity", "label_en": "Citizen Identity Proof", "required": True}
+                elif sl_id == "income_cert":
+                    spec = {"slot_id": "income_cert", "extractor_type": "income_cert", "label_en": "Income Certificate", "required": True}
+                elif sl_id == "handwritten_slip":
+                    spec = {"slot_id": "handwritten_slip", "extractor_type": "handwritten", "label_en": "Enrollment / Fee Slip", "required": False}
+                else:
+                    spec = {"slot_id": sl_id, "extractor_type": "supporting", "label_en": "Supporting Document", "required": False}
+
+            blur_val, blurry_flag = detect_blur(raw_b)
+            max_kb = min(int(spec.get("max_kb") or 100), 200)
+
             try:
-                res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_slot, spec, p_bytes, mime)
-                return sl_id, res, is_req
-            except Exception as err:
-                if is_req:
-                    raise err
-                return sl_id, {"error": str(err)}, False
+                with Image.open(io.BytesIO(raw_b)) as orig_im:
+                    orig_dims = f"{orig_im.width}x{orig_im.height}"
+            except Exception:
+                orig_dims = "Unknown"
 
-    primary_tasks = []
-    batchable_supporting = []
-    individual_supporting = []
+            if spec.get("extractor_type") == "identity":
+                processed_b = mask_id_card_privacy(raw_b)
+                angle = 0.0
+            elif spec.get("is_photo"):
+                processed_b = raw_b
+                angle = 0.0
+            else:
+                processed_b, angle = enhance_and_deskew_scan(raw_b)
 
-    for sl_id, (spec, p_bytes, mime) in slot_tasks.items():
-        ex_type = spec.get("extractor_type")
-        if sl_id in ("id_card", "income_cert") or extract_slot_is_mocked or ex_type in ("handwritten", "supporting"):
-            primary_tasks.append(_run_slot(sl_id, spec, p_bytes, mime))
-        else:
-            batchable_supporting.append((sl_id, spec, p_bytes, mime))
+            try:
+                with Image.open(io.BytesIO(processed_b)) as proc_im:
+                    proc_dims = f"{proc_im.width}x{proc_im.height}"
+                    thumb = proc_im.convert("RGB")
+                    thumb.thumbnail((240, 240), Image.Resampling.LANCZOS)
+                    thumb_b = b""
+                    for q in (72, 55, 40, 25):
+                        tb = io.BytesIO()
+                        thumb.save(tb, format="JPEG", quality=q, optimize=True)
+                        thumb_b = tb.getvalue()
+                        if len(thumb_b) <= 20 * 1024:
+                            break
+                    thumb_data_url = f"data:image/jpeg;base64,{base64.b64encode(thumb_b).decode('ascii')}"
+            except Exception:
+                proc_dims = orig_dims
+                thumb_data_url = None
 
-    async def _run_batch_chunk(chunk):
-        async with ocr_sem:
-            return await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_slots_batch, chunk)
+            comp_b, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
+            raw_kb_actual = round(len(raw_b) / 1024.0, 2)
+            slot_files[sl_id] = comp_b
+            proc_mime = "image/jpeg" if processed_b.startswith(b"\xff\xd8") else ("image/png" if processed_b.startswith(b"\x89PNG") else mime)
+            slot_metrics[sl_id] = {
+                "label": spec.get("label_en") or sl_id,
+                "blur_score": round(blur_val, 1),
+                "is_blurry": blurry_flag,
+                "deskew_angle": round(angle, 2),
+                "orig_size_kb": raw_kb_actual,
+                "original_kb": raw_kb_actual,
+                "compressed_size_kb": comp_kb,
+                "processed_kb": comp_kb,
+                "original_dims": orig_dims,
+                "processed_dims": proc_dims,
+                "max_kb": max_kb,
+                "under_limit": under_limit,
+                "thumbnail_data_url": thumb_data_url,
+            }
 
-    if len(batchable_supporting) <= 1:
-        for sl_id, spec, p_bytes, mime in batchable_supporting:
-            individual_supporting.append(_run_slot(sl_id, spec, p_bytes, mime))
-        batch_chunks = []
-    else:
-        batch_chunks = [
-            _run_batch_chunk(batchable_supporting[i:i + 4])
-            for i in range(0, len(batchable_supporting), 4)
-        ]
+            if sl_id == "id_card":
+                id_blur_score, id_is_blurry = blur_val, blurry_flag
+                orig_id_kb, comp_id_kb = orig_kb, comp_kb
+                id_data_url = f"data:{proc_mime};base64,{base64.b64encode(comp_b).decode('ascii')}"
+            elif sl_id == "income_cert":
+                income_blur_score, income_is_blurry, deskew_angle = blur_val, blurry_flag, angle
+                orig_inc_kb, comp_inc_kb = orig_kb, comp_kb
 
-    try:
-        gathered_single = await asyncio.gather(*primary_tasks, *individual_supporting)
-        gathered_batches = await asyncio.gather(*batch_chunks) if batch_chunks else []
-    except Exception as ocr_err:
-        err_msg = str(ocr_err)
-        if "blocked this network" in err_msg or "FAILED_PRECONDITION" in err_msg:
-            raise HTTPException(status_code=502, detail=err_msg)
-        raise HTTPException(status_code=502, detail=f"Document OCR failed: {err_msg}")
+            ex_type = spec.get("extractor_type")
+            is_req = bool(spec.get("required"))
+            res: Any = None
+            try:
+                if ex_type == "identity" and sl_id == "id_card":
+                    res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_identity_card, processed_b, proc_mime)
+                elif ex_type == "income_cert" and sl_id == "income_cert":
+                    res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_income_certificate, processed_b, proc_mime)
+                elif ex_type == "handwritten":
+                    try:
+                        res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_handwritten_form, processed_b, proc_mime)
+                    except Exception as err:
+                        res = {"error": str(err)}
+                elif ex_type == "supporting":
+                    try:
+                        res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_supporting_doc, processed_b, proc_mime)
+                    except Exception as err:
+                        res = {"error": str(err)}
+                else:
+                    try:
+                        res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_slot, spec, processed_b, proc_mime)
+                    except Exception as err:
+                        if is_req:
+                            raise err
+                        res = {"error": str(err)}
+            except Exception as ocr_err:
+                del raw_b, processed_b
+                gc.collect()
+                err_msg = str(ocr_err)
+                if "blocked this network" in err_msg or "FAILED_PRECONDITION" in err_msg:
+                    raise HTTPException(status_code=502, detail=err_msg)
+                raise HTTPException(status_code=502, detail=f"Document OCR failed: {err_msg}")
 
-    gathered = list(gathered_single)
-    for b_map in gathered_batches:
-        for sl_id, model_obj in b_map.items():
-            is_req = bool(slot_tasks.get(sl_id, ({},))[0].get("required"))
-            gathered.append((sl_id, model_obj, is_req))
+            extracted_models[sl_id] = res
+            extracted_dicts[sl_id] = res.model_dump() if hasattr(res, "model_dump") else res
+            if hasattr(res, "_local_ocr"):
+                local_ocr_trace[sl_id] = res._local_ocr
+            if not ocr_provider and getattr(res, "_ocr_provider", ""):
+                ocr_provider = res._ocr_provider
 
-    extracted_models: Dict[str, Any] = {}
-    extracted_dicts: Dict[str, Any] = {}
-    local_ocr_trace: Dict[str, Any] = {}
-    ocr_provider = ""
-
-    for sl_id, res, _ in gathered:
-        extracted_models[sl_id] = res
-        extracted_dicts[sl_id] = res.model_dump() if hasattr(res, "model_dump") else res
-        if hasattr(res, "_local_ocr"):
-            local_ocr_trace[sl_id] = res._local_ocr
-        if not ocr_provider and getattr(res, "_ocr_provider", ""):
-            ocr_provider = res._ocr_provider
+            del raw_b, processed_b
+            gc.collect()
 
     id_data: IdentityDocData = extracted_models["id_card"]
     inc_data: IncomeCertData = extracted_models.get("income_cert") or IncomeCertData(

@@ -31,12 +31,43 @@ from src.local_ocr import extract_raw_text_local, is_local_ocr_available, is_tes
 load_dotenv()
 
 PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
-FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite")
+GEMINI_VISION_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash")
+FALLBACK_GEMINI_MODELS = GEMINI_VISION_MODELS
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 GROQ_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
 GROQ_VISION_MODELS = ("meta-llama/llama-4-scout-17b-16e-instruct", "qwen/qwen3.8-27b")
 GROQ_TEXT_MODELS = ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
-_DEAD_GROQ_VISION_MODELS: set[str] = set()
+
+
+def _model_error_key(provider: str, model_name: str) -> str:
+    """Return explicit per-model provider_errors key so one model's 429 never overwrites another."""
+    mapping = {
+        "gemini-3.5-flash-lite": "gemini_3_5_flash_lite",
+        "gemini-3.1-flash-lite": "gemini_3_1_flash_lite",
+        "gemini-3.5-flash": "gemini_3_5_flash",
+        "gemini-2.5-flash": "gemini_2_5_flash",
+        "meta-llama/llama-4-scout-17b-16e-instruct": "groq_llama4_scout",
+        "qwen/qwen3.8-27b": "groq_qwen",
+    }
+    if model_name in mapping:
+        return mapping[model_name]
+    slug = re.sub(r"[^a-z0-9]+", "_", model_name.lower()).strip("_")
+    return f"{provider}_{slug}"
+
+
+def _prepare_vision_jpeg(image_bytes: bytes, mime_type: str = "image/jpeg", max_width: int = 1200, quality: int = 82) -> Tuple[bytes, str]:
+    """Resize image cleanly in RAM to <=1200px wide JPEG q=82 to slash Vision tokens ~50%."""
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as im:
+            im_rgb = im.convert("RGB")
+            if im_rgb.width > max_width:
+                new_h = max(1, int(im_rgb.height * (max_width / float(im_rgb.width))))
+                im_rgb = im_rgb.resize((max_width, new_h), Image.Resampling.LANCZOS)
+            buf = io.BytesIO()
+            im_rgb.save(buf, format="JPEG", quality=quality, optimize=True)
+            return buf.getvalue(), "image/jpeg"
+    except Exception:
+        return image_bytes, mime_type
 
 
 def _normalize_ifsc_ocr_text(text: str) -> str:
@@ -663,37 +694,24 @@ class DocumentExtractor:
         return bool(self.client is not None or self.groq_api_key or is_local_ocr_available())
 
     def _generate_with_retry(self, **kwargs) -> Tuple[Any, str]:
-        """Call Gemini API across primary + fallback models with exponential backoff."""
+        """Fast-fail across Gemini models cleanly (zero sleeping on 429; immediate abort on geo-block)."""
+        provider_errors: Optional[Dict[str, str]] = kwargs.pop("provider_errors", None)
         primary_model = kwargs.get("model", PRIMARY_GEMINI_MODEL)
         models_to_try = list(dict.fromkeys([primary_model, *FALLBACK_GEMINI_MODELS]))
 
         last_exc: Optional[Exception] = None
-        precondition_exc: Optional[Exception] = None
         for m in models_to_try:
             curr_kwargs = dict(kwargs, model=m)
-            max_retries = 2
-            for attempt in range(max_retries):
-                try:
-                    return self.client.models.generate_content(**curr_kwargs), m
-                except Exception as e:
-                    last_exc = e
-                    err_str = str(e)
-                    if "FAILED_PRECONDITION" in err_str:
-                        precondition_exc = e
-                        break
-                    if (
-                        "RESOURCE_EXHAUSTED" in err_str
-                        or "429" in err_str
-                        or "NOT_FOUND" in err_str
-                        or "404" in err_str
-                    ):
-                        break
-                    if ("503" in err_str or "UNAVAILABLE" in err_str) and attempt < max_retries - 1:
-                        time.sleep(1.5 * (attempt + 1))
-                        continue
-                    break
-            if precondition_exc is not None:
-                raise precondition_exc
+            try:
+                return self.client.models.generate_content(**curr_kwargs), m
+            except Exception as e:
+                last_exc = e
+                if provider_errors is not None:
+                    provider_errors[_model_error_key("gemini", m)] = str(e)[:300]
+                if _is_failed_precondition(e):
+                    raise e
+                # Immediately advance across independent per-model quota/error buckets (no sleeping)
+                continue
 
         assert last_exc is not None
         raise last_exc
@@ -733,24 +751,11 @@ class DocumentExtractor:
         schema: Type[T],
         prompt: str,
         local_hint: str,
+        provider_errors: Optional[Dict[str, str]] = None,
     ) -> Tuple[T, str]:
-        """Structured extraction via Groq Vision cascade (llama-4-scout -> qwen3.8) with 1200px token guard."""
+        """Fast-fail Groq Vision cascade (llama-4-scout -> qwen3.8-27b) with 1200px JPEG q=82 and zero 429 sleep."""
         schema_hint = _compact_schema_hint(schema)
-
-        # Vision Token Budget Guard: normalize to max 1200px JPEG q=82 in RAM
-        encoded_bytes = image_bytes
-        out_mime = mime_type
-        try:
-            with Image.open(io.BytesIO(image_bytes)) as im:
-                im_rgb = im.convert("RGB")
-                if max(im_rgb.size) > 1200:
-                    im_rgb.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
-                buf = io.BytesIO()
-                im_rgb.save(buf, format="JPEG", quality=82, optimize=True)
-                encoded_bytes = buf.getvalue()
-                out_mime = "image/jpeg"
-        except Exception:
-            pass
+        encoded_bytes, out_mime = _prepare_vision_jpeg(image_bytes, mime_type, max_width=1200, quality=82)
 
         b64_img = base64.b64encode(encoded_bytes).decode("ascii")
         data_url = f"data:{out_mime};base64,{b64_img}"
@@ -760,20 +765,17 @@ class DocumentExtractor:
             f"Return ONLY one valid JSON object matching these fields:\n{schema_hint}"
         )
         if local_hint:
-            full_prompt += f"\n\nOCR Hint:\n{_normalize_ifsc_ocr_text(local_hint)[:1000]}"
+            full_prompt += f"\n\nOCR Hint:\n{_normalize_ifsc_ocr_text(local_hint)[:800]}"
 
         headers = {
             "Authorization": f"Bearer {self.groq_api_key}",
             "Content-Type": "application/json",
             "User-Agent": "esathi-up-copilot/3.0",
         }
-        is_mock_key = self.groq_api_key.startswith("fake") or self.groq_api_key.startswith("bad")
-        models_to_try = [
-            m for m in GROQ_VISION_MODELS if is_mock_key or m not in _DEAD_GROQ_VISION_MODELS
-        ] or list(GROQ_VISION_MODELS)
 
         last_err = ""
-        for model_name in models_to_try:
+        for model_name in GROQ_VISION_MODELS:
+            err_key = _model_error_key("groq", model_name)
             payload: Dict[str, Any] = {
                 "model": model_name,
                 "temperature": 0.0,
@@ -792,28 +794,26 @@ class DocumentExtractor:
             if model_name.startswith("qwen/qwen3"):
                 payload["reasoning_format"] = "hidden"
 
-            for attempt in range(3):
-                resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=35.0)
-                if _is_groq_model_unavailable(resp):
-                    if not is_mock_key:
-                        _DEAD_GROQ_VISION_MODELS.add(model_name)
-                    last_err = f"Groq HTTP {resp.status_code}: {resp.text[:250]}"
-                    break
-                wait_s, is_tpd = self._groq_retry_wait(resp, attempt)
-                if wait_s is not None:
-                    time.sleep(wait_s)
-                    continue
-                if resp.status_code >= 400:
-                    last_err = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
-                    if resp.status_code in (401, 403):
-                        raise RuntimeError(last_err)
-                    break
-                data = resp.json()
-                raw_content = data["choices"][0]["message"]["content"]
-                cleaned_json = _clean_json_text(raw_content)
-                return schema.model_validate_json(cleaned_json), model_name
+            try:
+                resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=30.0)
+            except Exception as exc:
+                last_err = f"Groq ({model_name}) request error: {exc}"
+                if provider_errors is not None:
+                    provider_errors[err_key] = last_err
+                continue
 
-        raise RuntimeError(last_err or "Groq HTTP 429: Rate limit exceeded after retries")
+            if resp.status_code >= 400:
+                last_err = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
+                if provider_errors is not None:
+                    provider_errors[err_key] = last_err
+                continue
+
+            data = resp.json()
+            raw_content = data["choices"][0]["message"]["content"]
+            cleaned_json = _clean_json_text(raw_content)
+            return schema.model_validate_json(cleaned_json), model_name
+
+        raise RuntimeError(last_err or "Groq Vision cascade exhausted")
 
     def _call_groq_text_json(self, prompt: str, max_tokens: int = 900) -> Tuple[str, str]:
         """Execute structured JSON extraction against Groq text models (independent quota from Vision TPD)."""
@@ -891,6 +891,7 @@ class DocumentExtractor:
                 local_hint = local_ocr.get("raw_text", "")
             return local_ocr
 
+        vision_bytes, vision_mime = _prepare_vision_jpeg(image_bytes, mime_type, max_width=1200, quality=82)
         provider_errors: Dict[str, str] = {}
         saw_failed_precondition = False
 
@@ -900,7 +901,7 @@ class DocumentExtractor:
                 provider_errors["gemini"] = "GEMINI_API_KEY not configured"
                 return None
             try:
-                part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
+                part = types.Part.from_bytes(data=vision_bytes, mime_type=vision_mime)
                 response, used_model = self._generate_with_retry(
                     model=PRIMARY_GEMINI_MODEL,
                     contents=[part, augmented_prompt],
@@ -909,40 +910,43 @@ class DocumentExtractor:
                         response_schema=schema,
                         temperature=0.0,
                     ),
+                    provider_errors=provider_errors,
                 )
                 parsed = schema.model_validate_json(_clean_json_text(response.text))
-                parsed._ocr_provider = f"Gemini Vision ({used_model})"
+                parsed._ocr_provider = f"gemini:{used_model}"
                 parsed._local_ocr = local_ocr or {"deferred": True}
                 return parsed
             except Exception as exc:
-                provider_errors["gemini"] = str(exc)
                 if _is_failed_precondition(exc):
                     saw_failed_precondition = True
+                if not any(k.startswith("gemini_") for k in provider_errors):
+                    provider_errors["gemini_3_5_flash_lite"] = str(exc)[:300]
                 return None
 
-        def _try_groq(is_primary: bool = False) -> Optional[T]:
+        def _try_groq() -> Optional[T]:
             if not self.groq_api_key:
-                provider_errors["groq"] = "GROQ_API_KEY not configured"
+                provider_errors["groq_llama4_scout"] = "GROQ_API_KEY not configured"
                 return None
             try:
                 parsed, used_groq_model = self._extract_via_groq(
-                    image_bytes=image_bytes,
-                    mime_type=mime_type,
+                    image_bytes=vision_bytes,
+                    mime_type=vision_mime,
                     schema=schema,
                     prompt=prompt,
                     local_hint=local_hint,
+                    provider_errors=provider_errors,
                 )
-                suffix = "Primary" if is_primary else "Failover"
-                parsed._ocr_provider = f"Groq Vision ({used_groq_model}) ({suffix})"
+                parsed._ocr_provider = f"groq:{used_groq_model}"
                 parsed._local_ocr = local_ocr or {"deferred": True}
                 return parsed
             except Exception as exc:
-                provider_errors["groq"] = str(exc)
+                if not any(k.startswith("groq_") for k in provider_errors):
+                    provider_errors["groq_llama4_scout"] = str(exc)[:300]
                 return None
 
-        # 1 & 2. Execute Vision APIs in configured priority order
+        # 1 & 2. Execute multi-model Vision cascades in configured order
         if self.primary_provider == "groq" and self.groq_api_key:
-            res = _try_groq(is_primary=True)
+            res = _try_groq()
             if res is not None:
                 return res
             res = _try_gemini()
@@ -952,35 +956,15 @@ class DocumentExtractor:
             res = _try_gemini()
             if res is not None:
                 return res
-            # Failover to Groq if Gemini unavailable or hit a failover-eligible error
-            gem_err = provider_errors.get("gemini", "")
-            if self.client is None or any(
-                tok in gem_err.upper()
-                for tok in ("FAILED_PRECONDITION", "LOCATION", "429", "RESOURCE_EXHAUSTED", "503", "UNAVAILABLE", "404", "NOT_FOUND")
-            ):
-                res = _try_groq(is_primary=False)
-                if res is not None:
-                    return res
+            res = _try_groq()
+            if res is not None:
+                return res
 
-        # 3. Failover 2: Local In-Memory OCR (RapidOCR / Tesseract) + Groq Text LLM (independent quota)
+        # 3. Failover Final: Zero-token Local Tesseract-OCR + Deterministic Parser
         local_ocr = _ensure_local_ocr()
-        if (
-            local_ocr.get("char_count", 0) >= 25
-            and self.groq_api_key
-            and "HTTP 401" not in provider_errors.get("groq", "")
-        ):
-            try:
-                parsed, used_text_model = self._extract_text_via_groq(schema, prompt, local_hint)
-                parsed._ocr_provider = f"{local_ocr.get('engine', 'Local OCR')} + Groq Text ({used_text_model}) (Failover)"
-                parsed._local_ocr = local_ocr
-                return parsed
-            except Exception as exc:
-                provider_errors["groq_text"] = str(exc)
-
-        # 4. Failover 3: Zero-External-LLM Local Regex Fallback
         if local_ocr.get("char_count", 0) >= 25:
             parsed = _parse_local_ocr_regex(local_hint, doc_kind)
-            parsed._ocr_provider = "Local Tesseract-OCR (Fallback)"
+            parsed._ocr_provider = "tesseract:local"
             parsed._local_ocr = local_ocr
             return parsed  # type: ignore[return-value]
 
@@ -1270,7 +1254,7 @@ class DocumentExtractor:
         def _run_groq_batch() -> Optional[Dict[str, Any]]:
             nonlocal used_provider, groq_tpd_exhausted
             if not self.groq_api_key:
-                batch_errors["groq"] = "GROQ_API_KEY not configured"
+                batch_errors["groq_llama4_scout"] = "GROQ_API_KEY not configured"
                 return None
             b64_img = base64.b64encode(sheet_bytes).decode("ascii")
             headers = {
@@ -1278,12 +1262,8 @@ class DocumentExtractor:
                 "Content-Type": "application/json",
                 "User-Agent": "esathi-up-copilot/3.0",
             }
-            is_mock_key = self.groq_api_key.startswith("fake") or self.groq_api_key.startswith("bad")
-            models_to_try = [
-                m for m in GROQ_VISION_MODELS if is_mock_key or m not in _DEAD_GROQ_VISION_MODELS
-            ] or list(GROQ_VISION_MODELS)
-
-            for model_name in models_to_try:
+            for model_name in GROQ_VISION_MODELS:
+                err_key = _model_error_key("groq", model_name)
                 payload: Dict[str, Any] = {
                     "model": model_name,
                     "temperature": 0.0,
@@ -1301,25 +1281,20 @@ class DocumentExtractor:
                 }
                 if model_name.startswith("qwen/qwen3"):
                     payload["reasoning_format"] = "hidden"
-                for attempt in range(3):
-                    resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=40.0)
-                    if _is_groq_model_unavailable(resp):
-                        if not is_mock_key:
-                            _DEAD_GROQ_VISION_MODELS.add(model_name)
-                        batch_errors["groq"] = f"Groq HTTP {resp.status_code}: {resp.text[:250]}"
-                        break
-                    wait_s, is_tpd = self._groq_retry_wait(resp, attempt)
-                    if wait_s is not None:
-                        time.sleep(wait_s)
-                        continue
-                    if resp.status_code >= 400:
-                        if is_tpd:
-                            groq_tpd_exhausted = True
-                        batch_errors["groq"] = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
-                        break
-                    content = resp.json()["choices"][0]["message"]["content"]
-                    used_provider = f"Groq Vision ({model_name}) (Batch)"
-                    return json.loads(_clean_json_text(content))
+                try:
+                    resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=35.0)
+                except Exception as exc:
+                    batch_errors[err_key] = f"Groq ({model_name}) request error: {exc}"
+                    continue
+                if resp.status_code >= 400:
+                    low = (resp.text or "").lower()
+                    if "tokens per day" in low or "(tpd)" in low:
+                        groq_tpd_exhausted = True
+                    batch_errors[err_key] = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
+                    continue
+                content = resp.json()["choices"][0]["message"]["content"]
+                used_provider = f"groq:{model_name}"
+                return json.loads(_clean_json_text(content))
             return None
 
         def _run_gemini_batch() -> Optional[Dict[str, Any]]:
@@ -1336,13 +1311,15 @@ class DocumentExtractor:
                         response_mime_type="application/json",
                         temperature=0.0,
                     ),
+                    provider_errors=batch_errors,
                 )
-                used_provider = f"Gemini Vision ({used_m}) (Batch)"
+                used_provider = f"gemini:{used_m}"
                 return json.loads(_clean_json_text(resp.text))
             except Exception as exc:
-                batch_errors["gemini"] = str(exc)
                 if _is_failed_precondition(exc):
                     gemini_precondition = True
+                if not any(k.startswith("gemini_") for k in batch_errors):
+                    batch_errors["gemini_3_5_flash_lite"] = str(exc)[:300]
                 return None
 
         try:
