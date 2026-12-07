@@ -364,22 +364,19 @@ class VernacularClient:
             except RuntimeError:
                 running_loop = None
 
-            for attempt in range(2):
-                try:
-                    if running_loop and running_loop.is_running():
-                        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-                            audio_bytes = pool.submit(
-                                lambda: asyncio.run(asyncio.wait_for(_edge_synth(), timeout=25.0))
-                            ).result()
-                    else:
-                        audio_bytes = asyncio.run(asyncio.wait_for(_edge_synth(), timeout=25.0))
+            try:
+                if running_loop and running_loop.is_running():
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                        audio_bytes = pool.submit(
+                            lambda: asyncio.run(asyncio.wait_for(_edge_synth(), timeout=7.0))
+                        ).result()
+                else:
+                    audio_bytes = asyncio.run(asyncio.wait_for(_edge_synth(), timeout=7.0))
 
-                    if audio_bytes and len(audio_bytes) > 100:
-                        return audio_bytes, f"Edge-TTS ({voice})", "audio/mpeg"
-                except Exception:
-                    if attempt == 0:
-                        time.sleep(0.8)
-                        continue
+                if audio_bytes and len(audio_bytes) > 100:
+                    return audio_bytes, f"Edge-TTS ({voice})", "audio/mpeg"
+            except Exception:
+                pass
         except Exception:
             pass
 

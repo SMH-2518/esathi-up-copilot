@@ -161,6 +161,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Verify all 5 demo kits + trap live over HTTPS.")
     parser.add_argument("--base-url", default="https://esathi-up-copilot.vercel.app")
     parser.add_argument("--render-url", default="https://esathi-up-copilot.onrender.com")
+    parser.add_argument("--delay", type=int, default=62)
     args = parser.parse_args()
     base = args.base_url.rstrip("/")
 
@@ -237,8 +238,9 @@ def main() -> int:
     })
 
     # Check 1B: Ramesh Kumar VALID (Nested folder)
-    print("Waiting 62s for Groq 8,000-TPM window before Ramesh VALID...", flush=True)
-    time.sleep(62)
+    if args.delay > 0:
+        print(f"Waiting {args.delay}s before Ramesh VALID...", flush=True)
+        time.sleep(args.delay)
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-881942", "Ramesh Kumar", "up_post_matric_obc", "OBC", "Urban",
         {
@@ -254,8 +256,9 @@ def main() -> int:
     ))
 
     # Check 2: Harihar Ram Old Age Pension (Nested folder)
-    print("Waiting 62s for Groq 8,000-TPM window before Harihar Ram...", flush=True)
-    time.sleep(62)
+    if args.delay > 0:
+        print(f"Waiting {args.delay}s before Harihar Ram...", flush=True)
+        time.sleep(args.delay)
     k2_harihar = KITS_DIR / "02_UP-FID-2026-410285_Harihar_Ram" / "01_Harihar_Ram_Self"
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-410285", "Harihar Ram", "up_old_age_pension", "SC", "Rural",
@@ -269,8 +272,9 @@ def main() -> int:
     ))
 
     # Check 3: Sunita Devi Widow Pension (Nested folder)
-    print("Waiting 62s for Groq 8,000-TPM window before Sunita Devi...", flush=True)
-    time.sleep(62)
+    if args.delay > 0:
+        print(f"Waiting {args.delay}s before Sunita Devi...", flush=True)
+        time.sleep(args.delay)
     k2_sunita = KITS_DIR / "02_UP-FID-2026-410285_Harihar_Ram" / "02_Sunita_Devi_Daughter_in_Law"
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-410285", "Sunita Devi", "up_widow_pension", "SC", "Rural",
@@ -285,8 +289,9 @@ def main() -> int:
     ))
 
     # Check 4: Mahendra Singh Yadav (Nested folder — Khatauni skipped as MANUAL_TEMPLATE_DROP_REQUIRED -> fail-closed PM-KISAN audit)
-    print("Waiting 62s for Groq 8,000-TPM window before Mahendra Singh Yadav...", flush=True)
-    time.sleep(62)
+    if args.delay > 0:
+        print(f"Waiting {args.delay}s before Mahendra Singh Yadav...", flush=True)
+        time.sleep(args.delay)
     k5_mah = KITS_DIR / "05_UP-FID-2026-614720_Mahendra_Singh_Yadav" / "01_Mahendra_Singh_Yadav_Self"
     mah_fam = requests.get(f"{base}/api/family/UP-FID-2026-614720", timeout=30)
     assert mah_fam.status_code == 200
