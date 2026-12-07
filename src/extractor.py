@@ -872,17 +872,11 @@ class DocumentExtractor:
         doc_kind: str,
     ) -> T:
         """Execute Hybrid OCR Pipeline with ordered provider failover and unmasked error chaining."""
-        # Only run local OCR upfront when lightweight system Tesseract is installed;
-        # keep heavier ONNX RapidOCR strictly lazy for failover so 512MB Render RSS stays ~180MB.
-        local_ocr: Optional[Dict[str, Any]] = extract_raw_text_local(image_bytes) if is_tesseract_available() else None
-        local_hint = (local_ocr or {}).get("raw_text", "")
+        # Keep Tesseract-OCR strictly as zero-token final failover (Step 6) so primary Vision
+        # requests never pay 6-12s/image CPU overhead on shared 0.1 vCPU containers.
+        local_ocr: Optional[Dict[str, Any]] = None
+        local_hint = ""
         augmented_prompt = prompt
-        if local_hint:
-            augmented_prompt = (
-                f"{prompt}\n\n"
-                f"Supplemental Local Tesseract-OCR Text (use as reference only, verify against the image):\n"
-                f"{local_hint[:1500]}"
-            )
 
         def _ensure_local_ocr() -> Dict[str, Any]:
             nonlocal local_ocr, local_hint
