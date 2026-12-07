@@ -872,8 +872,10 @@ class DocumentExtractor:
         doc_kind: str,
     ) -> T:
         """Execute Hybrid OCR Pipeline with ordered provider failover and unmasked error chaining."""
-        local_ocr = extract_raw_text_local(image_bytes)
-        local_hint = local_ocr.get("raw_text", "")
+        # Only run local OCR upfront when lightweight system Tesseract is installed;
+        # keep heavier ONNX RapidOCR strictly lazy for failover so 512MB Render RSS stays ~180MB.
+        local_ocr: Optional[Dict[str, Any]] = extract_raw_text_local(image_bytes) if is_tesseract_available() else None
+        local_hint = (local_ocr or {}).get("raw_text", "")
         augmented_prompt = prompt
         if local_hint:
             augmented_prompt = (
@@ -881,6 +883,13 @@ class DocumentExtractor:
                 f"Supplemental Local Tesseract-OCR Text (use as reference only, verify against the image):\n"
                 f"{local_hint[:1500]}"
             )
+
+        def _ensure_local_ocr() -> Dict[str, Any]:
+            nonlocal local_ocr, local_hint
+            if local_ocr is None:
+                local_ocr = extract_raw_text_local(image_bytes)
+                local_hint = local_ocr.get("raw_text", "")
+            return local_ocr
 
         provider_errors: Dict[str, str] = {}
         saw_failed_precondition = False
@@ -903,7 +912,7 @@ class DocumentExtractor:
                 )
                 parsed = schema.model_validate_json(_clean_json_text(response.text))
                 parsed._ocr_provider = f"Gemini Vision ({used_model})"
-                parsed._local_ocr = local_ocr
+                parsed._local_ocr = local_ocr or {"deferred": True}
                 return parsed
             except Exception as exc:
                 provider_errors["gemini"] = str(exc)
@@ -925,7 +934,7 @@ class DocumentExtractor:
                 )
                 suffix = "Primary" if is_primary else "Failover"
                 parsed._ocr_provider = f"Groq Vision ({used_groq_model}) ({suffix})"
-                parsed._local_ocr = local_ocr
+                parsed._local_ocr = local_ocr or {"deferred": True}
                 return parsed
             except Exception as exc:
                 provider_errors["groq"] = str(exc)
@@ -954,6 +963,7 @@ class DocumentExtractor:
                     return res
 
         # 3. Failover 2: Local In-Memory OCR (RapidOCR / Tesseract) + Groq Text LLM (independent quota)
+        local_ocr = _ensure_local_ocr()
         if (
             local_ocr.get("char_count", 0) >= 25
             and self.groq_api_key
