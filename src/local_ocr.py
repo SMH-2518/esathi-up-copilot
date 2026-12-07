@@ -7,13 +7,13 @@ Gracefully reports available=False if the system tesseract binary is absent.
 from __future__ import annotations
 
 import gc
+import importlib.util
 import io
 import os
 import shutil
 import threading
 from typing import Any, Dict, Optional
 
-import numpy as np
 from PIL import Image
 
 try:
@@ -21,10 +21,7 @@ try:
 except ImportError:  # pragma: no cover - defensive fallback
     pytesseract = None  # type: ignore[assignment]
 
-try:
-    from rapidocr import RapidOCR  # type: ignore[import-untyped]
-except ImportError:  # pragma: no cover - optional wheel fallback
-    RapidOCR = None  # type: ignore[assignment]
+RapidOCR = None  # Loaded lazily only when optional rapidocr wheel is present and needed
 
 
 ENGINE_NAME = "Tesseract-OCR (eng+hin)"
@@ -67,8 +64,8 @@ def is_tesseract_available() -> bool:
 
 
 def is_rapidocr_available() -> bool:
-    """Return True if pure-Python RapidOCR (onnxruntime) is importable."""
-    return RapidOCR is not None
+    """Return True if optional RapidOCR wheel is installed (checked without importing heavy ONNX at startup)."""
+    return importlib.util.find_spec("rapidocr") is not None
 
 
 def is_local_ocr_available() -> bool:
@@ -78,12 +75,16 @@ def is_local_ocr_available() -> bool:
 
 def _get_rapidocr_engine() -> Any:
     """Lazy-initialize and cache one single-threaded RapidOCR engine for 512MB container safety."""
-    global _RAPIDOCR_INSTANCE
-    if RapidOCR is None:
-        return None
+    global _RAPIDOCR_INSTANCE, RapidOCR
     if _RAPIDOCR_INSTANCE is None:
         with _RAPIDOCR_LOCK:
             if _RAPIDOCR_INSTANCE is None:
+                if RapidOCR is None:
+                    try:
+                        from rapidocr import RapidOCR as _RapidOCRCls  # type: ignore[import-untyped]
+                        RapidOCR = _RapidOCRCls
+                    except ImportError:
+                        return None
                 _RAPIDOCR_INSTANCE = RapidOCR(
                     params={
                         "Global.use_cls": False,
@@ -108,6 +109,8 @@ def _extract_via_rapidocr(image_bytes: bytes) -> Dict[str, Any]:
             "available": False,
         }
     try:
+        import numpy as np
+
         with Image.open(io.BytesIO(image_bytes)) as im:
             im_rgb = im.convert("RGB")
             if max(im_rgb.size) > 1050:
