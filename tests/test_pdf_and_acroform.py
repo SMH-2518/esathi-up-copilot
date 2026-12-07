@@ -351,3 +351,25 @@ def test_rule_engine_fails_closed_on_missing_bank_or_khatauni_fields():
     assert empty_audit.readiness_score < 100
     assert any(c.rule_id == "BANK_DETAILS_MISSING" and not c.passed for c in empty_audit.document_checks)
     assert any(c.rule_id == "KHATAUNI_FIELDS_MISSING" and not c.passed for c in empty_audit.document_checks)
+
+
+def test_groq_retry_wait_fast_fails_tpd_and_bounds_tpm():
+    """TPD daily exhaustion or long >18s waits fast-fail instead of stalling proxies; short TPM waits stay bounded."""
+    from types import SimpleNamespace
+    from src.extractor import DocumentExtractor
+
+    tpd_resp = SimpleNamespace(
+        status_code=429,
+        text='{"error":{"message":"Rate limit reached on tokens per day (TPD): Limit 200000, Used 199497. Please try again in 14m46.032s"}}',
+        headers={},
+    )
+    wait_s, is_tpd = DocumentExtractor._groq_retry_wait(tpd_resp, attempt=0)
+    assert wait_s is None and is_tpd is True
+
+    tpm_resp = SimpleNamespace(
+        status_code=429,
+        text='{"error":{"message":"Please try again in 6.5s"}}',
+        headers={},
+    )
+    wait_tpm, is_tpd_tpm = DocumentExtractor._groq_retry_wait(tpm_resp, attempt=0)
+    assert is_tpd_tpm is False and wait_tpm is not None and 7.0 <= wait_tpm <= 18.0

@@ -681,6 +681,34 @@ class DocumentExtractor:
         assert last_exc is not None
         raise last_exc
 
+    @staticmethod
+    def _groq_retry_wait(resp: requests.Response, attempt: int) -> Tuple[Optional[float], bool]:
+        """Return (sleep_seconds, is_tpd_exhausted) for Groq HTTP 429 responses without stalling HTTP proxies."""
+        if resp.status_code != 429:
+            return None, False
+        body = resp.text or ""
+        lowered = body.lower()
+        if "tokens per day" in lowered or "(tpd)" in lowered or re.search(r"try again in \d+m", body, re.IGNORECASE):
+            return None, True
+        if attempt >= 2:
+            return None, False
+
+        wait_s = 10.0 * (attempt + 1)
+        hdr_wait = resp.headers.get("retry-after")
+        if hdr_wait:
+            try:
+                wait_s = float(hdr_wait) + 1.0
+            except ValueError:
+                pass
+        else:
+            m_wait = re.search(r"try again in (\d+(?:\.\d+)?)s", body, re.IGNORECASE)
+            if m_wait:
+                wait_s = float(m_wait.group(1)) + 1.2
+
+        if wait_s > 18.0:
+            return None, False
+        return min(18.0, max(2.0, wait_s)), False
+
     def _extract_via_groq(
         self,
         image_bytes: bytes,
@@ -689,7 +717,7 @@ class DocumentExtractor:
         prompt: str,
         local_hint: str,
     ) -> T:
-        """Structured extraction via Groq Vision / JSON API (e.g. qwen/qwen3.8-27b) with 429 backoff."""
+        """Structured extraction via Groq Vision / JSON API (e.g. qwen/qwen3.8-27b) with bounded 429 backoff."""
         schema_hint = _compact_schema_hint(schema)
 
         # Normalize to <= 1024px JPEG in RAM to keep payloads fast & compact
@@ -701,7 +729,7 @@ class DocumentExtractor:
                 if max(im_rgb.size) > 1024:
                     im_rgb.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
-                im_rgb.save(buf, format="JPEG", quality=85, optimize=True)
+                im_rgb.save(buf, format="JPEG", quality=82, optimize=True)
                 encoded_bytes = buf.getvalue()
                 out_mime = "image/jpeg"
         except Exception:
@@ -742,20 +770,10 @@ class DocumentExtractor:
         }
 
         last_err = ""
-        for attempt in range(4):
+        for attempt in range(3):
             resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=35.0)
-            if resp.status_code == 429 and attempt < 3:
-                wait_s = 12.0 * (attempt + 1)
-                hdr_wait = resp.headers.get("retry-after")
-                if hdr_wait:
-                    try:
-                        wait_s = min(30.0, max(2.0, float(hdr_wait) + 1.0))
-                    except ValueError:
-                        pass
-                else:
-                    m_wait = re.search(r"try again in (\d+(?:\.\d+)?)s", resp.text, re.IGNORECASE)
-                    if m_wait:
-                        wait_s = min(30.0, max(2.0, float(m_wait.group(1)) + 1.2))
+            wait_s, is_tpd = self._groq_retry_wait(resp, attempt)
+            if wait_s is not None:
                 time.sleep(wait_s)
                 continue
             if resp.status_code >= 400:
@@ -1112,10 +1130,10 @@ class DocumentExtractor:
 
             with Image.open(io.BytesIO(img_b)) as im:
                 im_rgb = im.convert("RGB")
-                im_rgb.thumbnail((1100, 780), Image.Resampling.LANCZOS)
-                hdr = Image.new("RGB", (im_rgb.width, 34), (30, 58, 138))
+                im_rgb.thumbnail((880, 640), Image.Resampling.LANCZOS)
+                hdr = Image.new("RGB", (im_rgb.width, 30), (30, 58, 138))
                 draw = ImageDraw.Draw(hdr)
-                draw.text((12, 10), f"=== SLOT_ID: {sl_id} ({ex_type}) ===", fill=(255, 255, 255))
+                draw.text((10, 8), f"=== SLOT_ID: {sl_id} ({ex_type}) ===", fill=(255, 255, 255))
                 panels.extend([hdr, im_rgb])
 
         max_w = max(p.width for p in panels)
@@ -1127,7 +1145,7 @@ class DocumentExtractor:
             y_off += p.height
 
         buf = io.BytesIO()
-        sheet.save(buf, format="JPEG", quality=85, optimize=True)
+        sheet.save(buf, format="JPEG", quality=80, optimize=True)
         sheet_bytes = buf.getvalue()
 
         prompt = (
@@ -1143,11 +1161,15 @@ class DocumentExtractor:
 
         raw_dict: Optional[Dict[str, Any]] = None
         used_provider = ""
+        batch_errors: Dict[str, str] = {}
+        groq_tpd_exhausted = False
+        gemini_precondition = False
 
         # Try configured primary provider cleanly
         def _run_groq_batch() -> Optional[Dict[str, Any]]:
-            nonlocal used_provider
+            nonlocal used_provider, groq_tpd_exhausted
             if not self.groq_api_key:
+                batch_errors["groq"] = "GROQ_API_KEY not configured"
                 return None
             b64_img = base64.b64encode(sheet_bytes).decode("ascii")
             payload: Dict[str, Any] = {
@@ -1172,16 +1194,16 @@ class DocumentExtractor:
                 "Content-Type": "application/json",
                 "User-Agent": "esathi-up-copilot/3.0",
             }
-            for attempt in range(4):
+            for attempt in range(3):
                 resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=40.0)
-                if resp.status_code == 429 and attempt < 3:
-                    wait_s = 15.0 * (attempt + 1)
-                    m_wait = re.search(r"try again in (\d+(?:\.\d+)?)s", resp.text, re.IGNORECASE)
-                    if m_wait:
-                        wait_s = min(30.0, max(2.0, float(m_wait.group(1)) + 1.2))
+                wait_s, is_tpd = self._groq_retry_wait(resp, attempt)
+                if wait_s is not None:
                     time.sleep(wait_s)
                     continue
                 if resp.status_code >= 400:
+                    if is_tpd:
+                        groq_tpd_exhausted = True
+                    batch_errors["groq"] = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
                     return None
                 content = resp.json()["choices"][0]["message"]["content"]
                 used_provider = f"Groq Vision ({GROQ_VISION_MODEL}) (Batch)"
@@ -1189,8 +1211,9 @@ class DocumentExtractor:
             return None
 
         def _run_gemini_batch() -> Optional[Dict[str, Any]]:
-            nonlocal used_provider
+            nonlocal used_provider, gemini_precondition
             if self.client is None:
+                batch_errors["gemini"] = "GEMINI_API_KEY not configured"
                 return None
             try:
                 part = types.Part.from_bytes(data=sheet_bytes, mime_type="image/jpeg")
@@ -1204,7 +1227,10 @@ class DocumentExtractor:
                 )
                 used_provider = f"Gemini Vision ({used_m}) (Batch)"
                 return json.loads(_clean_json_text(resp.text))
-            except Exception:
+            except Exception as exc:
+                batch_errors["gemini"] = str(exc)
+                if _is_failed_precondition(exc):
+                    gemini_precondition = True
                 return None
 
         try:
@@ -1212,7 +1238,8 @@ class DocumentExtractor:
                 raw_dict = _run_groq_batch() or _run_gemini_batch()
             else:
                 raw_dict = _run_gemini_batch() or _run_groq_batch()
-        except Exception:
+        except Exception as exc:
+            batch_errors["batch"] = str(exc)
             raw_dict = None
 
         if isinstance(raw_dict, dict):
@@ -1229,6 +1256,15 @@ class DocumentExtractor:
                         pass
                 results[sl_id] = self.extract_slot(spec, img_b, mime)
             return results
+
+        if groq_tpd_exhausted and (self.client is None or gemini_precondition) and not is_tesseract_available():
+            batch_errors["tesseract"] = "available=False, char_count=0"
+            if gemini_precondition:
+                raise RuntimeError(
+                    "Gemini API blocked this network's IP/location (400 FAILED_PRECONDITION) and all OCR failovers failed. "
+                    f"Provider errors: {json.dumps(batch_errors)}"
+                )
+            raise RuntimeError(f"All OCR providers failed: {json.dumps(batch_errors)}")
 
         # Fallback to individual extraction cleanly
         for sl_id, spec, img_b, mime in ocr_items:
