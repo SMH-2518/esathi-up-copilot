@@ -33,7 +33,7 @@ def _cv2_to_bytes(img: np.ndarray, format: str = ".png", quality: int = 88) -> b
     return buffer.tobytes()
 
 
-def detect_blur(image_bytes: bytes, threshold: float = 80.0) -> Tuple[float, bool]:
+def detect_blur(image_bytes: bytes, threshold: float = 60.0) -> Tuple[float, bool]:
     """
     Compute Laplacian variance on grayscale image.
     Score < threshold indicates a blurry, illegible image.

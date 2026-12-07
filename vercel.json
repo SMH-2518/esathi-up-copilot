@@ -10,6 +10,10 @@
     {
       "source": "/health",
       "destination": "https://esathi-up-copilot-oregon.onrender.com/health"
+    },
+    {
+      "source": "/verify",
+      "destination": "https://esathi-up-copilot-oregon.onrender.com/verify"
     }
   ]
 }

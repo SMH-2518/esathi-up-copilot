@@ -706,10 +706,12 @@ const state = {
   copyPasteFields: [],
   schemeMeta: null,
   vernacularAdvisory: null,
+  pipelineTelemetry: null,
   providers: {},
   localOcr: {},
   messages: [],
   isRecording: false,
+  recognition: null,
   sathiOpen: false,
 };
 
@@ -721,12 +723,133 @@ document.addEventListener("DOMContentLoaded", () => {
   loadSandboxFamiliesPicker();
   warmUpBackendServer();
 
+  const micBtn = document.getElementById("micBtn");
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (micBtn && !SpeechRec) {
+    micBtn.classList.add("hidden");
+    micBtn.disabled = true;
+  }
+
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && state.sathiOpen) {
       toggleSathiPopover(false);
     }
   });
 });
+
+function resetVerificationState(contextLabel = "") {
+  state.slotFiles = {};
+  state.auditId = null;
+  state.auditResult = null;
+  state.copyPasteFields = [];
+  state.schemeMeta = null;
+  state.vernacularAdvisory = null;
+  state.pipelineTelemetry = null;
+  state.providers = {};
+  state.localOcr = {};
+
+  document.querySelectorAll('#dynamicSlotsGrid input[type="file"]').forEach((inp) => {
+    inp.value = "";
+  });
+  hideAuditError();
+
+  const auditSec = document.getElementById("auditResultsSection");
+  if (auditSec) auditSec.classList.add("hidden");
+
+  const proofGrid = document.getElementById("preflightProofGrid");
+  if (proofGrid) {
+    proofGrid.innerHTML = "";
+    proofGrid.classList.add("hidden");
+  }
+
+  const scoreCard = document.getElementById("scoreBannerCard");
+  if (scoreCard) scoreCard.innerHTML = "";
+
+  const audioBox = document.getElementById("vernacularAudioBox");
+  if (audioBox) audioBox.classList.add("hidden");
+  const audioPlayer = document.getElementById("html5AudioPlayer");
+  if (audioPlayer) {
+    try { audioPlayer.pause(); } catch (_) {}
+    audioPlayer.removeAttribute("src");
+  }
+
+  const errDot = document.getElementById("sathiErrorDot");
+  if (errDot) errDot.classList.add("hidden");
+
+  const badgeBlur = document.getElementById("badgeIdBlur");
+  if (badgeBlur) badgeBlur.textContent = "-";
+  const badgeDeskew = document.getElementById("badgeDeskew");
+  if (badgeDeskew) badgeDeskew.textContent = "-";
+  const badgeSize = document.getElementById("badgeSizeStatus");
+  if (badgeSize) badgeSize.textContent = "-";
+
+  // Step 3 lock + disable download links cleanly until a fresh APPLICATION_READY audit completes
+  const lockedBanner = document.getElementById("step3LockedBanner");
+  const unlockedArea = document.getElementById("step3UnlockedArea");
+  const receiptCard = document.getElementById("receiptResultCard");
+  if (lockedBanner) lockedBanner.classList.remove("hidden");
+  if (unlockedArea) unlockedArea.classList.add("hidden");
+  if (receiptCard) receiptCard.classList.add("hidden");
+
+  ["kitDownloadPortalZip", "kitDownloadAppPdf", "btnDownloadAppPdf", "btnDownloadPortalZip", "btnDownloadReceiptPdf"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.href = "#";
+      el.classList.add("pointer-events-none", "opacity-50");
+      el.setAttribute("aria-disabled", "true");
+    }
+  });
+
+  // Reset Technical Audit Trace drawer telemetry
+  const telDefaults = {
+    telPreflightMs: "— ms",
+    telOcrMs: "— ms",
+    telRulesMs: "— ms",
+    telPiiZero: "0 B · DPDP",
+  };
+  Object.entries(telDefaults).forEach(([id, txt]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  });
+  const preIds = {
+    telemetryProvidersJson: '{ "status": "Awaiting audit" }',
+    telemetryLocalOcrJson: '{ "status": "Awaiting scan" }',
+    telemetryIdJson: '{ "status": "Awaiting audit" }',
+    telemetryIncomeJson: '{ "status": "Awaiting audit" }',
+    telemetryHwJson: '{ "status": "No dynamic slots uploaded" }',
+    telemetrySuppJson: '{ "status": "No supporting document uploaded" }',
+    telemetryChecksJson: '{ "checks": [] }',
+  };
+  Object.entries(preIds).forEach(([id, txt]) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  });
+
+  // Re-seed Sathi chat thread cleanly so previous member audit context never bleeds
+  state.messages = [];
+  const chatMessages = document.getElementById("chatMessages");
+  if (chatMessages) {
+    const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
+    const baseWelcome = strings.sathiWelcomeText || "Namaste! I am Sathi, your digital citizens services assistant.";
+    const note = contextLabel ? ` Active context: ${contextLabel}.` : "";
+    chatMessages.innerHTML = "";
+    const row = document.createElement("div");
+    row.className = "flex items-start space-x-2";
+    const av = document.createElement("div");
+    av.className = "w-7 h-7 rounded-full bg-indigo-900 text-white flex items-center justify-center font-bold text-[10px] flex-shrink-0";
+    av.textContent = "साथी";
+    const bubble = document.createElement("div");
+    bubble.className = "bg-white border border-slate-200 rounded-2xl rounded-tl-none p-2.5 text-xs text-slate-800 shadow-sm";
+    const p = document.createElement("p");
+    p.id = "sathiWelcomeText";
+    p.setAttribute("data-i18n", "sathiWelcomeText");
+    p.textContent = `${baseWelcome}${note}`;
+    bubble.appendChild(p);
+    row.appendChild(av);
+    row.appendChild(bubble);
+    chatMessages.appendChild(row);
+  }
+}
 
 function warmUpBackendServer() {
   const pill = document.getElementById("serverWarmupPill");
@@ -905,9 +1028,8 @@ async function loadSchemesDropdown() {
       const chosen = state.schemesList.find((s) => s.scheme_id === select.value);
       state.selectedSchemeId = select.value;
       state.selectedSchemeName = chosen ? chosen.scheme_name : select.options[select.selectedIndex].textContent;
-      state.slotFiles = {};
+      resetVerificationState(state.selectedSchemeName);
       updateTargetSchemeBanner();
-  renderSchemeDocumentMatrix();
       renderSchemeDocumentMatrix();
     });
   }
@@ -1161,6 +1283,25 @@ function renderFamilyDisplay(d) {
   document.getElementById("proactiveCountBadge").textContent =
     `${d.total_proactive_schemes_found} ${strings.proactiveDiscoveredSuffix}`;
 
+  const kpiBenefit = document.getElementById("kpiTotalBenefit");
+  if (kpiBenefit) {
+    kpiBenefit.textContent = d.total_benefit_unlocked_formatted || "₹0";
+  }
+  const kpiMatched = document.getElementById("kpiMatchedSchemes");
+  if (kpiMatched) {
+    kpiMatched.textContent = String(d.matched_schemes_count ?? d.total_proactive_schemes_found ?? 0);
+  }
+  const kpiMatchedSub = document.getElementById("kpiMatchedSub");
+  if (kpiMatchedSub) {
+    const eligMem = d.eligible_members_count ?? 0;
+    const totMem = (d.members || []).length;
+    kpiMatchedSub.textContent = `Across ${eligMem} of ${totMem} household members`;
+  }
+  const kpiBlocked = document.getElementById("kpiBlockedTraps");
+  if (kpiBlocked) {
+    kpiBlocked.textContent = String(d.blocked_schemes_count ?? 0);
+  }
+
   const tbody = document.getElementById("membersTableBody");
   tbody.innerHTML = "";
 
@@ -1239,13 +1380,23 @@ function renderFamilyDisplay(d) {
 async function loadDemoFamily(familyId) {
   if (!familyId) return;
   state.familyId = familyId;
+  state.familyData = null;
   document.getElementById("familyIdInput").value = familyId;
   hideFamilyError();
+
+  // Immediately clear prior household & verification state before async fetch
+  const displayArea = document.getElementById("householdDisplayArea");
+  if (displayArea) displayArea.classList.add("hidden");
+  const tbody = document.getElementById("membersTableBody");
+  if (tbody) tbody.innerHTML = "";
+  const verifiedBanner = document.getElementById("familyVerifiedBanner");
+  if (verifiedBanner) verifiedBanner.classList.add("hidden");
+  resetVerificationState();
 
   const btn = document.getElementById("lookupFamilyBtn");
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
   btn.disabled = true;
-  btn.innerHTML = `<span>${strings.verifyingLabel}</span>`;
+  btn.innerHTML = `<svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path></svg><span>${strings.verifyingLabel || "Verifying Family ID..."}</span>`;
 
   try {
     const res = await fetch(`/api/family/${encodeURIComponent(familyId)}`);
@@ -1257,8 +1408,17 @@ async function loadDemoFamily(familyId) {
     state.familyData = json.data;
     renderFamilyDisplay(state.familyData);
     hideFamilyError();
-    document.getElementById("householdDisplayArea").classList.remove("hidden");
+    if (verifiedBanner) {
+      const msgEl = document.getElementById("familyVerifiedMsg");
+      const mCount = (state.familyData.members || []).length;
+      if (msgEl) {
+        msgEl.textContent = `Verified: ${state.familyData.household_head} • ${state.familyData.district} (${mCount} members loaded)`;
+      }
+      verifiedBanner.classList.remove("hidden");
+    }
+    if (displayArea) displayArea.classList.remove("hidden");
   } catch (err) {
+    if (verifiedBanner) verifiedBanner.classList.add("hidden");
     showFamilyError(err.message);
   } finally {
     const latestStrings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
@@ -1280,11 +1440,10 @@ function startDirectMode() {
     state.selectedSchemeName = schemeSelect.options[schemeSelect.selectedIndex].textContent;
   }
 
-  state.slotFiles = {};
+  resetVerificationState(`${strings.directApplicantName} (${state.selectedSchemeName})`);
   document.getElementById("modeBadge").textContent = strings.modeBadgeDirect;
   document.getElementById("applicantBannerName").textContent = strings.directApplicantName;
   updateTargetSchemeBanner();
-  renderSchemeDocumentMatrix();
   document.getElementById("directModeSelectors").classList.remove("hidden");
   renderSchemeDocumentMatrix();
 
@@ -1296,17 +1455,44 @@ function applyForMember(name, schemeId, schemeName) {
   state.selectedMember = name;
   state.selectedSchemeId = schemeId || "";
   state.selectedSchemeName = schemeName;
-  state.slotFiles = {};
+  resetVerificationState(`${name} — ${schemeName}`);
 
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
   document.getElementById("modeBadge").textContent = strings.modeBadgeHousehold;
   document.getElementById("applicantBannerName").textContent = name;
   updateTargetSchemeBanner();
-  renderSchemeDocumentMatrix();
   document.getElementById("directModeSelectors").classList.add("hidden");
   renderSchemeDocumentMatrix();
 
   switchStep(2);
+}
+
+function verifyAnotherFamilyMember() {
+  resetVerificationState();
+  switchStep(1);
+  const displayArea = document.getElementById("householdDisplayArea");
+  if (displayArea && state.familyData) {
+    displayArea.classList.remove("hidden");
+    displayArea.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function checkDifferentFamilyId() {
+  state.familyData = null;
+  state.familyId = "";
+  state.selectedMember = null;
+  const inp = document.getElementById("familyIdInput");
+  if (inp) inp.value = "";
+  const displayArea = document.getElementById("householdDisplayArea");
+  if (displayArea) displayArea.classList.add("hidden");
+  const verifiedBanner = document.getElementById("familyVerifiedBanner");
+  if (verifiedBanner) verifiedBanner.classList.add("hidden");
+  const tbody = document.getElementById("membersTableBody");
+  if (tbody) tbody.innerHTML = "";
+  hideFamilyError();
+  resetVerificationState();
+  switchStep(1);
+  if (inp) setTimeout(() => inp.focus(), 60);
 }
 
 // 5. Step 2: Declarative Dynamic Document Matrix & Portal Header Bar
@@ -1532,12 +1718,12 @@ async function runDocumentAudit() {
     state.copyPasteFields = json.copy_paste_fields || [];
     state.schemeMeta = json.scheme_meta || null;
     state.vernacularAdvisory = json.vernacular_advisory;
+    state.pipelineTelemetry = json.pipeline_telemetry || null;
     state.providers = json.providers || {};
     state.localOcr = json.local_ocr || {};
     if (json.scheme_name) {
       state.selectedSchemeName = json.scheme_name;
       updateTargetSchemeBanner();
-  renderSchemeDocumentMatrix();
     }
 
     const latestStrings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
@@ -1548,8 +1734,7 @@ async function runDocumentAudit() {
       document.getElementById("badgeDeskew").textContent = `${angle.toFixed(1)}° ${latestStrings.deskewCorrectedTag}`;
 
       const slotSizesSummary = Object.entries(m.slot_metrics || {})
-        .slice(0, 3)
-        .map(([sid, sm]) => `${sid}: ${sm.processed_kb ?? sm.compressed_size_kb}KB`)
+        .map(([sid, sm]) => `${sid}: ${sm.processed_kb ?? sm.compressed_size_kb}/${sm.max_kb ?? 100}KB`)
         .join(" | ");
       document.getElementById("badgeSizeStatus").textContent =
         slotSizesSummary || `ID: ${m.id_size_kb} KB ${latestStrings.portalUnder100Tag}`;
@@ -1585,8 +1770,23 @@ async function runDocumentAudit() {
       document.getElementById("vernacularAudioBox").classList.remove("hidden");
     }
 
-    // Update Technical Audit Trace Drawer
-    document.getElementById("telemetryProvidersJson").textContent = JSON.stringify(state.providers, null, 2);
+    // Update Technical Audit Trace Drawer + Pipeline Millisecond Telemetry
+    if (state.pipelineTelemetry) {
+      const pt = state.pipelineTelemetry;
+      const elPre = document.getElementById("telPreflightMs");
+      const elOcr = document.getElementById("telOcrMs");
+      const elRules = document.getElementById("telRulesMs");
+      const elPii = document.getElementById("telPiiZero");
+      if (elPre) elPre.textContent = `${pt.preflight_ms} ms`;
+      if (elOcr) elOcr.textContent = `${pt.ocr_ms} ms`;
+      if (elRules) elRules.textContent = `${pt.rules_ms} ms`;
+      if (elPii) elPii.textContent = `${pt.pii_retained_bytes ?? 0} B · DPDP`;
+    }
+    document.getElementById("telemetryProvidersJson").textContent = JSON.stringify(
+      { ...state.providers, pipeline_telemetry: state.pipelineTelemetry },
+      null,
+      2
+    );
     document.getElementById("telemetryLocalOcrJson").textContent = JSON.stringify(state.localOcr, null, 2);
     document.getElementById("telemetryIdJson").textContent = JSON.stringify(json.id_extraction || {}, null, 2);
     document.getElementById("telemetryIncomeJson").textContent = JSON.stringify(json.income_extraction || {}, null, 2);
@@ -1639,10 +1839,31 @@ function renderAuditScoreCard(audit) {
   } else {
     card.className = "rounded-xl p-6 shadow-md border-2 border-red-400 bg-red-50 text-red-950";
     const fails = (audit.document_checks || []).filter((c) => !c.passed);
+    const renderRemediationCard = (rem) => {
+      if (!rem) return "";
+      const portalHtml = rem.portal_url
+        ? `<a href="${rem.portal_url}" target="_blank" rel="noopener noreferrer" class="underline font-bold text-[#1D0A69]">${rem.portal_url}</a>`
+        : "";
+      return `
+        <div class="mt-2 bg-emerald-50 p-2.5 rounded border border-emerald-200 text-emerald-950 space-y-1">
+          <div class="font-bold text-emerald-900">How to Fix This: ${rem.action_step || ""}</div>
+          <div class="text-[11px] text-slate-700"><b>Where:</b> ${rem.where || "-"} ${portalHtml ? `(${portalHtml})` : ""}</div>
+          <div class="text-[11px] text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
+            <span><b>Fee:</b> ${rem.fee_inr || "₹0"}</span>
+            <span><b>Est. Time:</b> ${rem.est_days || "-"}</span>
+            <span><b>Carry:</b> ${rem.what_to_carry || "-"}</span>
+          </div>
+        </div>
+      `;
+    };
+
     const failCards = fails.map((f) => {
       const msg = f.message_localized || f.message_en;
       const fix = f.fix_localized || f.fix_en;
       const lbl = f.label_localized || f.label || f.rule_id;
+      const remHtml = f.remediation
+        ? renderRemediationCard(f.remediation)
+        : `<div class="mt-2 text-emerald-800 font-semibold bg-emerald-50 p-2 rounded border border-emerald-200"><b>${strings.lblHowToFix}</b> ${fix}</div>`;
       return `
         <div class="bg-white p-3.5 rounded-lg border border-red-200 shadow-sm mt-3 text-xs">
           <div class="flex items-center space-x-2 font-bold text-red-700">
@@ -1651,9 +1872,7 @@ function renderAuditScoreCard(audit) {
           <div class="mt-1 text-slate-700">
             <b>${strings.lblExactObservation}</b> ${f.actual} (${strings.lblThreshold} ${f.expected})
           </div>
-          <div class="mt-2 text-emerald-800 font-semibold bg-emerald-50 p-2 rounded border border-emerald-200">
-            <b>${strings.lblHowToFix}</b> ${fix}
-          </div>
+          ${remHtml}
         </div>
       `;
     }).join("");
@@ -1665,6 +1884,10 @@ function renderAuditScoreCard(audit) {
             Scheme Rule Failure (${targetEval.scheme_name}): ${r}
           </div>
         `).join("")
+      : "";
+
+    const extraSchemeRemCards = (fails.length === 0 && (audit.remediations || []).length > 0)
+      ? audit.remediations.map((rem) => renderRemediationCard(rem)).join("")
       : "";
 
     const summaryNotice = (!failCards && !schemeRuleCards && audit.summary_message_en)
@@ -1679,7 +1902,7 @@ function renderAuditScoreCard(audit) {
         </div>
         <h3 class="text-lg font-black mt-2">${strings.actionRequiredTitle}</h3>
         <p class="text-xs text-red-800 mt-1">${strings.submittingNowWarning}</p>
-        <div class="mt-4">${failCards}${schemeRuleCards}${summaryNotice}</div>
+        <div class="mt-4">${failCards}${schemeRuleCards}${extraSchemeRemCards}${summaryNotice}</div>
       </div>
     `;
   }
@@ -1883,43 +2106,56 @@ function sendQuickChipKey(queryKey) {
 
 function toggleSpeechRecognition() {
   const micBtn = document.getElementById("micBtn");
+  const listenBadge = document.getElementById("sathiListeningBadge");
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    appendChatMessage("sathi", strings.speechUnsupportedMsg);
+    if (micBtn) micBtn.classList.add("hidden");
     return;
   }
 
-  if (state.isRecording) {
+  if (state.isRecording && state.recognition) {
+    try { state.recognition.stop(); } catch (_) {}
     state.isRecording = false;
-    micBtn.classList.remove("mic-recording");
+    if (micBtn) micBtn.classList.remove("mic-recording");
+    if (listenBadge) listenBadge.classList.add("hidden");
     return;
   }
 
   const recognition = new SpeechRecognition();
+  state.recognition = recognition;
   recognition.lang = state.targetLang === "en" ? "en-IN" : state.targetLang === "ur" ? "ur-IN" : "hi-IN";
   recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
 
   recognition.onstart = () => {
     state.isRecording = true;
-    micBtn.classList.add("mic-recording");
+    if (micBtn) micBtn.classList.add("mic-recording");
+    if (listenBadge) listenBadge.classList.remove("hidden");
   };
 
   recognition.onresult = (event) => {
-    const transcript = event.results[0][0].transcript;
-    document.getElementById("chatInput").value = transcript;
-    sendChatMessage(transcript);
+    const transcript = event.results?.[0]?.[0]?.transcript || "";
+    const inp = document.getElementById("chatInput");
+    if (inp) inp.value = transcript;
+    if (transcript.trim()) {
+      sendChatMessage(transcript);
+    }
   };
 
   recognition.onerror = () => {
     state.isRecording = false;
-    micBtn.classList.remove("mic-recording");
+    state.recognition = null;
+    if (micBtn) micBtn.classList.remove("mic-recording");
+    if (listenBadge) listenBadge.classList.add("hidden");
   };
 
   recognition.onend = () => {
     state.isRecording = false;
-    micBtn.classList.remove("mic-recording");
+    state.recognition = null;
+    if (micBtn) micBtn.classList.remove("mic-recording");
+    if (listenBadge) listenBadge.classList.add("hidden");
   };
 
   recognition.start();
@@ -1988,6 +2224,12 @@ function populateStep3Form() {
     const pdfHref = `/api/pdf/application?audit_id=${encodeURIComponent(state.auditId)}`;
     const kitZip = document.getElementById("kitDownloadPortalZip");
     const kitPdf = document.getElementById("kitDownloadAppPdf");
+    [kitZip, kitPdf].forEach((el) => {
+      if (el) {
+        el.classList.remove("pointer-events-none", "opacity-50");
+        el.removeAttribute("aria-disabled");
+      }
+    });
     if (kitZip) kitZip.href = zipHref;
     if (kitPdf) kitPdf.href = pdfHref;
   }
@@ -2067,9 +2309,17 @@ async function fileApplicationOnEdistrict() {
     const appHref = `/api/pdf/application?audit_id=${encodeURIComponent(state.auditId)}&tracking_id=${encodeURIComponent(json.tracking_id)}`;
     const recHref = `/api/pdf/receipt?audit_id=${encodeURIComponent(state.auditId)}&tracking_id=${encodeURIComponent(json.tracking_id)}`;
     const zipHref = `/api/export/portal-pack/${encodeURIComponent(state.auditId)}`;
-    document.getElementById("btnDownloadAppPdf").href = appHref;
-    document.getElementById("btnDownloadReceiptPdf").href = recHref;
+    const btnApp = document.getElementById("btnDownloadAppPdf");
+    const btnRec = document.getElementById("btnDownloadReceiptPdf");
     const btnZip = document.getElementById("btnDownloadPortalZip");
+    [btnApp, btnRec, btnZip].forEach((el) => {
+      if (el) {
+        el.classList.remove("pointer-events-none", "opacity-50");
+        el.removeAttribute("aria-disabled");
+      }
+    });
+    if (btnApp) btnApp.href = appHref;
+    if (btnRec) btnRec.href = recHref;
     if (btnZip) btnZip.href = zipHref;
 
     document.getElementById("receiptResultCard").classList.remove("hidden");

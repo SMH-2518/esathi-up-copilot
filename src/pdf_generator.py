@@ -27,6 +27,7 @@ import fitz  # PyMuPDF with HarfBuzz shaping
 import qrcode
 
 from src.rule_engine import AuditResult
+from src.verify_token import build_verify_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -885,7 +886,13 @@ def generate_scheme_application_pdf(
         "</div>"
     )
 
-    qr_data = f"{official_url}?appId={actual_tracking_id}&citizen={name}&score={audit_result.readiness_score}"
+    scheme_ref = str(scheme_info.get("scheme_id") or scheme_name or "up_scheme")
+    qr_data = build_verify_url(
+        tracking_id=actual_tracking_id,
+        scheme=scheme_ref,
+        score=audit_result.readiness_score,
+        status=audit_result.overall_status,
+    )
     qr_png = _generate_qr_code_bytes(qr_data)
     parts.append(
         "<table class='sig-tbl'><tr>"
@@ -930,7 +937,12 @@ def generate_edistrict_receipt_pdf(
     district = applicant_data.get("district") or summary.get("district") or "UP"
     csc_label = f"Jan Seva Kendra, {district}"
 
-    qr_data = f"https://edistrict.up.gov.in/edistrictUP/trackStatus?appNo={actual_tracking_id}&citizen={name}&status=APPLICATION_READY"
+    qr_data = build_verify_url(
+        tracking_id=actual_tracking_id,
+        scheme=scheme_name,
+        score=audit_result.readiness_score,
+        status=audit_result.overall_status,
+    )
     qr_png = _generate_qr_code_bytes(qr_data)
 
     body = (

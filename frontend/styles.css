@@ -404,7 +404,10 @@ body.high-contrast .sathi-thinking-dot {
 }
 
 body.high-contrast #serverWarmupPill,
-body.high-contrast #preflightProofGrid > div {
+body.high-contrast #preflightProofGrid > div,
+body.high-contrast #householdKpiStrip > div,
+body.high-contrast #familyVerifiedBanner,
+body.high-contrast #step3PostActions {
   background-color: #000000 !important;
   color: #FFD700 !important;
   border: 1px solid #FFD700 !important;

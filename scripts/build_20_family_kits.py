@@ -276,18 +276,18 @@ def _build_member_fields(
     gender = str(member.get("gender") or "Male")
     gender_lbl = "Male / पुरुष" if gender.lower() == "male" else "Female / महिला"
 
-    rel = str(member.get("relationship") or "Self")
-    if rel == "Self":
-        father_or_guardian = f"Late Ram Saran {head_name.split()[-1]}"
-    elif member.get("is_widow"):
-        father_or_guardian = "Late Mohan Ram (Husband)" if member.get("name") == "Sunita Devi" else f"Late Husband of {member.get('name')}"
-    elif rel in ("Wife", "Daughter-in-Law"):
-        father_or_guardian = head_name
-    else:
-        father_or_guardian = head_name
+    father_or_guardian = str(member.get("father_or_husband_name") or head_name).strip()
+    female_parent = str(member.get("mother_name") or female_parent).strip()
+    deceased_spouse = str(member.get("deceased_spouse_name") or father_or_guardian).strip()
+    inst_name = str(member.get("institution_name") or f"UP Educational Institution, {district}").strip()
 
     # Keep showcase override matching verify_5_families_live.py assertions verbatim for primary fixtures
     name = str(member.get("name") or head_name)
+    reg_bank = str(member.get("bank_name") or "").strip()
+    reg_branch = str(member.get("branch_name") or "").strip()
+    reg_ifsc = str(member.get("ifsc_code") or "").strip()
+    reg_acct = str(member.get("account_ref") or "").strip()
+
     if household.get("family_id") == "UP-FID-2026-881942" and name == "Ramesh Kumar":
         dob = "14/05/2004"
         course = "B.Tech 2nd Year (Passed)"
@@ -314,23 +314,44 @@ def _build_member_fields(
     else:
         dob = _approx_dob(age, int(fid_digits) + member_idx)
         ed = str(member.get("education_level") or "Class 12")
-        course = {"ug": "B.Tech / Undergraduate (Passed)", "class12": "Class 12 / Intermediate (Passed)", "class10": "Class 10 (Passed)", "class9": "Class 9 (Enrolled)", "class1": "Class 1 (Enrolled)"}.get(ed, ed.title())
-        fee = "₹45,000/-" if ed == "ug" else "₹12,500/-"
-        bank_choices = DISTRICT_BANK_DIRECTORY.get(district, [(f"State Bank of India, {district}", f"SBIN000{last4}")])
-        bank_name, ifsc = bank_choices[member_idx % len(bank_choices)]
-        acct_ref = f"ACCT-SPECIMEN-{last4}"
+        course = {
+            "ug": "B.A. / Undergraduate (Passed)",
+            "pg": "M.A. / Post-Graduate",
+            "diploma": "Diploma / Polytechnic (Passed)",
+            "class_12": "Class 12 / Intermediate (Enrolled)",
+            "class12": "Class 12 / Intermediate (Passed)",
+            "class_11": "Class 11 (Enrolled)",
+            "class_10": "Class 10 (Passed)",
+            "class10": "Class 10 (Passed)",
+            "class_9": "Class 9 (Enrolled)",
+            "class9": "Class 9 (Enrolled)",
+            "class_8": "Class 8 (Enrolled)",
+            "class_6": "Class 6 (Enrolled)",
+            "class_1": "Class 1 (Enrolled)",
+            "class1": "Class 1 (Enrolled)",
+        }.get(ed, ed.replace("_", " ").title())
+        fee = "₹18,500/-" if ed == "ug" else "₹4,800/-"
+        if reg_bank and reg_ifsc:
+            bank_name = f"{reg_bank}, {reg_branch}" if reg_branch else reg_bank
+            ifsc = reg_ifsc
+        else:
+            bank_choices = DISTRICT_BANK_DIRECTORY.get(district, [(f"State Bank of India, {district}", f"SBIN000{last4}")])
+            bank_name, ifsc = bank_choices[member_idx % len(bank_choices)]
+        acct_ref = reg_acct or f"ACCT-SPECIMEN-{last4}"
         issue_day = (date(2026, 11, 20) - timedelta(days=member_idx + (int(fid_digits) % 10))).strftime("%d/%m/%Y")
         issue_dt = issue_day
 
     cat = str(household.get("caste_category") or "General")
     income = int(household.get("annual_income_inr", 100000))
     broken_short = f"{name.split()[0]} Kr" if " " in name else name
+    bank_short = reg_bank or bank_name.split(",")[0].strip()
+    bank_header = f"{bank_short.upper()} — {reg_branch or district}"
 
     return {
         "full_name": name,
         "father_name": father_or_guardian,
         "mother_name": female_parent,
-        "deceased_name": father_or_guardian.replace("Late ", "").replace(" (Husband)", ""),
+        "deceased_name": deceased_spouse.replace("Late ", "").replace(" (Husband)", ""),
         "spouse_name": name,
         "date_of_death": "15/08/2025",
         "dob": dob,
@@ -338,6 +359,7 @@ def _build_member_fields(
         "district": district,
         "tehsil": tehsil,
         "village_or_ward": f"{ward} ({area})",
+        "address_line": f"{ward}, {tehsil}, {district}, UP",
         "state": str(household.get("state") or "Uttar Pradesh"),
         "annual_income": _fmt_inr(income),
         "annual_income_broken": "₹2,45,000/-",
@@ -345,11 +367,17 @@ def _build_member_fields(
         "issue_date_broken": "10/01/2021",
         "broken_name": broken_short,
         "caste_category": f"{cat} (Uttar Pradesh)" if cat == "OBC" else cat,
+        "institution_header": inst_name,
+        "institution_name": inst_name,
+        "institution_footer": f"{inst_name} — Verified",
         "course_name": course,
         "fee_amount": fee,
+        "fee_table_amount": f"{fee} PAID",
+        "bank_header": bank_header,
         "bank_name": bank_name,
         "account_ref": acct_ref,
         "ifsc_code": ifsc,
+        "bank_seal_text": f"{bank_short} | IFSC: {ifsc}",
         "id_placeholder": "[Aadhaar Redacted]",
     }
 
@@ -364,7 +392,7 @@ def _clean_previous_kits() -> None:
             shutil.rmtree(item)
 
 
-def build_all_kits(refresh_zones: bool = False) -> Dict[str, Any]:
+def build_all_kits(refresh_zones: bool = False, only_families: Optional[List[str]] = None) -> Dict[str, Any]:
     templates = unzip_friend_templates()
     tpl_status = _acquire_web_and_custom_templates(templates)
     zones = build_or_load_zones(templates, refresh=refresh_zones)
@@ -388,7 +416,11 @@ def build_all_kits(refresh_zones: bool = False) -> Dict[str, Any]:
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     households = registry["households"]
 
-    _clean_previous_kits()
+    if only_families:
+        target_set = {f.strip() for f in only_families if f.strip()}
+    else:
+        target_set = None
+        _clean_previous_kits()
 
     total_members = 0
     total_files = 0
@@ -397,8 +429,12 @@ def build_all_kits(refresh_zones: bool = False) -> Dict[str, Any]:
 
     for fam_idx, hh in enumerate(households, 1):
         fid = hh["family_id"]
+        if target_set is not None and fid not in target_set:
+            continue
         head_slug = _slug(hh.get("household_head") or fid)
         fam_dir = DEMO_KITS_DIR / f"{fam_idx:02d}_{fid}_{head_slug}"
+        if target_set is not None and fam_dir.exists():
+            shutil.rmtree(fam_dir)
         fam_dir.mkdir(parents=True, exist_ok=True)
         family_dirs.append(fam_dir.name)
 
@@ -456,14 +492,24 @@ def build_all_kits(refresh_zones: bool = False) -> Dict[str, Any]:
                     val = fields.get(field_key)
                     if not val:
                         continue
-                    is_bold = field_key in ("full_name", "id_placeholder", "annual_income")
-                    img = stamp_text_harfbuzz(img, box, str(val), font_path, bold=is_bold)
+                    is_bold = field_key in ("full_name", "id_placeholder", "annual_income", "institution_header", "bank_header")
+                    roi_slice = img[max(0, box[1]):min(img.shape[0], box[3]), max(0, box[0]):min(img.shape[1], box[2])]
+                    roi_lum = float(roi_slice.mean()) if roi_slice.size else 255.0
+                    ink_hex = "#FFFFFF" if roi_lum < 120.0 else "#0F172A"
+                    img = stamp_text_harfbuzz(img, box, str(val), font_path, color_hex=ink_hex, bold=is_bold)
 
                 img = stamp_corner_specimen_tag(img)
                 out_file = mem_dir / out_filename
                 cv2.imwrite(str(out_file), img, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
                 generated.append(str(out_file.relative_to(fam_dir).as_posix()))
                 total_files += 1
+
+                if out_filename == "02_income_cert_VALID.jpg" and fid == "UP-FID-2026-881942" and m_name == "Ramesh Kumar":
+                    blur_img = cv2.GaussianBlur(img, (21, 21), 5.0)
+                    blur_file = mem_dir / "02_income_cert_BLURRY.jpg"
+                    cv2.imwrite(str(blur_file), blur_img, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                    generated.append(str(blur_file.relative_to(fam_dir).as_posix()))
+                    total_files += 1
 
             fam_summary["members"].append({
                 "member_dir": mem_dir.name,
@@ -530,9 +576,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build 20 nested UP family demo kits with zero fake HTML fallbacks.")
     parser.add_argument("--refresh-zones", action="store_true")
     parser.add_argument("--skip-ocr-check", action="store_true")
+    parser.add_argument("--families", nargs="*", default=None, help="Optional subset of Family IDs to regenerate cleanly.")
     args = parser.parse_args()
 
-    summary = build_all_kits(refresh_zones=args.refresh_zones)
+    summary = build_all_kits(refresh_zones=args.refresh_zones, only_families=args.families)
     print(json.dumps(summary, indent=2, ensure_ascii=False))
 
     if not args.skip_ocr_check:

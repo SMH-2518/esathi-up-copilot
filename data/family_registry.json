@@ -25,7 +25,14 @@
           "gender": "Male",
           "occupation": "Carpenter",
           "trade": "carpenter",
-          "toolkit_months_ago": null
+          "toolkit_months_ago": null,
+          "father_or_husband_name": "Late Ram Saran Prasad",
+          "mother_name": "Late Shanti Prasad",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Lucknow",
+          "bank_name": "State Bank of India",
+          "branch_name": "Alambagh Branch, Lucknow",
+          "ifsc_code": "SBIN0001234",
+          "account_ref": "ACCT-SPEC-1942"
         },
         {
           "member_id": "UP-M-881942-2",
@@ -35,7 +42,14 @@
           "gender": "Male",
           "occupation": "Student B.Tech",
           "is_student": true,
-          "education_level": "ug"
+          "education_level": "ug",
+          "father_or_husband_name": "Ram Prasad",
+          "mother_name": "Meera Devi",
+          "institution_name": "Dr. A.P.J. Abdul Kalam Technical University (AKTU), Lucknow",
+          "bank_name": "State Bank of India",
+          "branch_name": "Alambagh Branch, Lucknow",
+          "ifsc_code": "SBIN0001234",
+          "account_ref": "ACCT-SPECIMEN-1942"
         },
         {
           "member_id": "UP-M-881942-3",
@@ -46,7 +60,14 @@
           "occupation": "Student Class 12",
           "is_student": true,
           "education_level": "class_12",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Ram Prasad",
+          "mother_name": "Meera Devi",
+          "institution_name": "Government Girls Inter College, Alambagh, Lucknow",
+          "bank_name": "State Bank of India",
+          "branch_name": "Alambagh Branch, Lucknow",
+          "ifsc_code": "SBIN0001234",
+          "account_ref": "ACCT-SPEC-1944"
         },
         {
           "member_id": "UP-M-881942-4",
@@ -55,7 +76,14 @@
           "age": 64,
           "gender": "Female",
           "occupation": "Homemaker / Senior",
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Late Ram Saran Prasad",
+          "mother_name": "Late Parvati Prasad",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Lucknow",
+          "bank_name": "State Bank of India",
+          "branch_name": "Alambagh Branch, Lucknow",
+          "ifsc_code": "SBIN0001234",
+          "account_ref": "ACCT-SPEC-1945"
         }
       ]
     },
@@ -82,7 +110,14 @@
           "age": 68,
           "gender": "Male",
           "occupation": "Senior Citizen",
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Late Ram Saran Ram",
+          "mother_name": "Late Shanti Ram",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Varanasi",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Pindra Branch, Varanasi",
+          "ifsc_code": "BARB0VARANA",
+          "account_ref": "ACCT-SPEC-0285"
         },
         {
           "member_id": "UP-M-410285-2",
@@ -92,7 +127,15 @@
           "gender": "Female",
           "occupation": "Homemaker",
           "is_widow": true,
-          "has_other_pension": false
+          "has_other_pension": false,
+          "deceased_spouse_name": "Late Mohan Ram",
+          "father_or_husband_name": "Late Mohan Ram",
+          "mother_name": "Savitri Devi",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Varanasi",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Pindra Branch, Varanasi",
+          "ifsc_code": "BARB0VARANA",
+          "account_ref": "ACCT-SPECIMEN-0285"
         },
         {
           "member_id": "UP-M-410285-3",
@@ -105,7 +148,14 @@
           "education_level": "ug",
           "is_girl_child_milestone": true,
           "is_unmarried": true,
-          "marriage_planned": true
+          "marriage_planned": true,
+          "father_or_husband_name": "Late Mohan Ram",
+          "mother_name": "Sunita Devi",
+          "institution_name": "Mahatma Gandhi Kashi Vidyapith (MGKVP), Varanasi",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Pindra Branch, Varanasi",
+          "ifsc_code": "BARB0VARANA",
+          "account_ref": "ACCT-SPEC-0287"
         },
         {
           "member_id": "UP-M-410285-4",
@@ -116,7 +166,14 @@
           "occupation": "Student Class 6",
           "is_student": true,
           "education_level": "class_6",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Late Mohan Ram",
+          "mother_name": "Sunita Devi",
+          "institution_name": "Composite Government School, Phoolpur, Varanasi",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Pindra Branch, Varanasi",
+          "ifsc_code": "BARB0VARANA",
+          "account_ref": "ACCT-SPEC-0288"
         }
       ]
     },
@@ -144,7 +201,14 @@
           "gender": "Male",
           "occupation": "Landholding Farmer",
           "has_khatauni": true,
-          "is_taxpayer": false
+          "is_taxpayer": false,
+          "father_or_husband_name": "Late Ram Saran Patel",
+          "mother_name": "Late Shanti Patel",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Prayagraj",
+          "bank_name": "State Bank of India",
+          "branch_name": "Phulpur Branch, Prayagraj",
+          "ifsc_code": "SBIN0000578",
+          "account_ref": "ACCT-SPEC-0194"
         },
         {
           "member_id": "UP-M-520194-2",
@@ -152,7 +216,14 @@
           "relationship": "Wife",
           "age": 49,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Shiv Shankar Patel",
+          "mother_name": "Smt. Saraswati Patel",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Prayagraj",
+          "bank_name": "State Bank of India",
+          "branch_name": "Phulpur Branch, Prayagraj",
+          "ifsc_code": "SBIN0000578",
+          "account_ref": "ACCT-SPEC-0195"
         },
         {
           "member_id": "UP-M-520194-3",
@@ -163,7 +234,14 @@
           "occupation": "Diploma Holder",
           "education_level": "diploma",
           "has_skill_cert": true,
-          "seeking_enterprise_loan": true
+          "seeking_enterprise_loan": true,
+          "father_or_husband_name": "Shiv Shankar Patel",
+          "mother_name": "Meena Patel",
+          "institution_name": "Government Polytechnic, Prayagraj, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Phulpur Branch, Prayagraj",
+          "ifsc_code": "SBIN0000578",
+          "account_ref": "ACCT-SPEC-0196"
         },
         {
           "member_id": "UP-M-520194-4",
@@ -176,7 +254,14 @@
           "education_level": "ug",
           "is_girl_child_milestone": true,
           "is_unmarried": true,
-          "marriage_planned": true
+          "marriage_planned": true,
+          "father_or_husband_name": "Shiv Shankar Patel",
+          "mother_name": "Meena Patel",
+          "institution_name": "State Degree College, Prayagraj, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Phulpur Branch, Prayagraj",
+          "ifsc_code": "SBIN0000578",
+          "account_ref": "ACCT-SPEC-0197"
         }
       ]
     },
@@ -203,7 +288,14 @@
           "age": 63,
           "gender": "Male",
           "occupation": "Former Daily Wager",
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Late Ram Saran Mishra",
+          "mother_name": "Late Shanti Mishra",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Gorakhpur",
+          "bank_name": "State Bank of India",
+          "branch_name": "Rustampur Branch, Gorakhpur",
+          "ifsc_code": "SBIN0000084",
+          "account_ref": "ACCT-SPEC-9812"
         },
         {
           "member_id": "UP-M-339812-2",
@@ -211,7 +303,14 @@
           "relationship": "Wife",
           "age": 58,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Rajendra Mishra",
+          "mother_name": "Smt. Saraswati Mishra",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Gorakhpur",
+          "bank_name": "State Bank of India",
+          "branch_name": "Rustampur Branch, Gorakhpur",
+          "ifsc_code": "SBIN0000084",
+          "account_ref": "ACCT-SPEC-9813"
         },
         {
           "member_id": "UP-M-339812-3",
@@ -221,7 +320,14 @@
           "gender": "Male",
           "occupation": "Unemployed / Divyang",
           "disability_percent": 60,
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Rajendra Mishra",
+          "mother_name": "Kamla Mishra",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Gorakhpur",
+          "bank_name": "State Bank of India",
+          "branch_name": "Rustampur Branch, Gorakhpur",
+          "ifsc_code": "SBIN0000084",
+          "account_ref": "ACCT-SPEC-9814"
         },
         {
           "member_id": "UP-M-339812-4",
@@ -232,7 +338,14 @@
           "occupation": "Student Class 11",
           "is_student": true,
           "education_level": "class_11",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Rajendra Mishra",
+          "mother_name": "Kamla Mishra",
+          "institution_name": "Government Inter College, Gorakhpur, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Rustampur Branch, Gorakhpur",
+          "ifsc_code": "SBIN0000084",
+          "account_ref": "ACCT-SPEC-9815"
         }
       ]
     },
@@ -260,7 +373,14 @@
           "gender": "Male",
           "occupation": "Landholding Farmer",
           "has_khatauni": true,
-          "is_taxpayer": false
+          "is_taxpayer": false,
+          "father_or_husband_name": "Late Ram Saran Yadav",
+          "mother_name": "Late Shanti Yadav",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Jhansi",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Moth Branch, Jhansi",
+          "ifsc_code": "PUNB0061400",
+          "account_ref": "ACCT-SPEC-4720"
         },
         {
           "member_id": "UP-M-614720-2",
@@ -270,7 +390,14 @@
           "gender": "Female",
           "occupation": "Tailor / Artisan",
           "trade": "tailor",
-          "toolkit_months_ago": null
+          "toolkit_months_ago": null,
+          "father_or_husband_name": "Mahendra Singh Yadav",
+          "mother_name": "Smt. Saraswati Yadav",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Jhansi",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Moth Branch, Jhansi",
+          "ifsc_code": "PUNB0061400",
+          "account_ref": "ACCT-SPEC-4721"
         },
         {
           "member_id": "UP-M-614720-3",
@@ -280,7 +407,14 @@
           "gender": "Male",
           "occupation": "Student B.Sc. 2nd Yr",
           "is_student": true,
-          "education_level": "ug"
+          "education_level": "ug",
+          "father_or_husband_name": "Mahendra Singh Yadav",
+          "mother_name": "Savitri Yadav",
+          "institution_name": "State Degree College, Jhansi, UP",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Moth Branch, Jhansi",
+          "ifsc_code": "PUNB0061400",
+          "account_ref": "ACCT-SPEC-4722"
         },
         {
           "member_id": "UP-M-614720-4",
@@ -291,7 +425,14 @@
           "occupation": "Student Class 9",
           "is_student": true,
           "education_level": "class_9",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Mahendra Singh Yadav",
+          "mother_name": "Savitri Yadav",
+          "institution_name": "Government Inter College, Jhansi, UP",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Moth Branch, Jhansi",
+          "ifsc_code": "PUNB0061400",
+          "account_ref": "ACCT-SPEC-4723"
         }
       ]
     },
@@ -321,7 +462,15 @@
           "is_bataidar": true,
           "is_widow": true,
           "accident_days_ago": 22,
-          "has_other_pension": false
+          "has_other_pension": false,
+          "deceased_spouse_name": "Late Rajesh Kumar",
+          "father_or_husband_name": "Late Rajesh Kumar",
+          "mother_name": "Late Devi Mother",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Banda",
+          "bank_name": "State Bank of India",
+          "branch_name": "Baberu Branch, Banda",
+          "ifsc_code": "SBIN0001825",
+          "account_ref": "ACCT-SPEC-8451"
         },
         {
           "member_id": "UP-M-728451-2",
@@ -331,7 +480,14 @@
           "gender": "Male",
           "occupation": "Student Class 12",
           "is_student": true,
-          "education_level": "class_12"
+          "education_level": "class_12",
+          "father_or_husband_name": "Kusum Devi",
+          "mother_name": "Savitri Devi",
+          "institution_name": "Government Inter College, Banda, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Baberu Branch, Banda",
+          "ifsc_code": "SBIN0001825",
+          "account_ref": "ACCT-SPEC-8452"
         },
         {
           "member_id": "UP-M-728451-3",
@@ -342,7 +498,14 @@
           "occupation": "Student Class 8",
           "is_student": true,
           "education_level": "class_8",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Kusum Devi",
+          "mother_name": "Savitri Devi",
+          "institution_name": "Government Inter College, Banda, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Baberu Branch, Banda",
+          "ifsc_code": "SBIN0001825",
+          "account_ref": "ACCT-SPEC-8453"
         }
       ]
     },
@@ -370,7 +533,14 @@
           "gender": "Male",
           "occupation": "Landholding Farmer",
           "has_khatauni": true,
-          "is_taxpayer": false
+          "is_taxpayer": false,
+          "father_or_husband_name": "Late Ram Saran Tiwari",
+          "mother_name": "Late Shanti Tiwari",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Sitapur",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Sidhauli Branch, Sitapur",
+          "ifsc_code": "BARB0SIDHAU",
+          "account_ref": "ACCT-SPEC-5109"
         },
         {
           "member_id": "UP-M-845109-2",
@@ -378,7 +548,14 @@
           "relationship": "Wife",
           "age": 46,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Dinesh Tiwari",
+          "mother_name": "Smt. Saraswati Tiwari",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Sitapur",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Sidhauli Branch, Sitapur",
+          "ifsc_code": "BARB0SIDHAU",
+          "account_ref": "ACCT-SPEC-5110"
         },
         {
           "member_id": "UP-M-845109-3",
@@ -389,7 +566,14 @@
           "occupation": "Class 10 + Electrician ITI cert",
           "education_level": "class_10",
           "has_skill_cert": true,
-          "seeking_enterprise_loan": true
+          "seeking_enterprise_loan": true,
+          "father_or_husband_name": "Dinesh Tiwari",
+          "mother_name": "Rekha Tiwari",
+          "institution_name": "Government Inter College, Sitapur, UP",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Sidhauli Branch, Sitapur",
+          "ifsc_code": "BARB0SIDHAU",
+          "account_ref": "ACCT-SPEC-5111"
         },
         {
           "member_id": "UP-M-845109-4",
@@ -400,7 +584,14 @@
           "occupation": "Student B.A. 1st Yr",
           "is_student": true,
           "education_level": "ug",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Dinesh Tiwari",
+          "mother_name": "Rekha Tiwari",
+          "institution_name": "State Degree College, Sitapur, UP",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Sidhauli Branch, Sitapur",
+          "ifsc_code": "BARB0SIDHAU",
+          "account_ref": "ACCT-SPEC-5112"
         }
       ]
     },
@@ -427,7 +618,14 @@
           "age": 48,
           "gender": "Male",
           "occupation": "Cobbler / Leather Artisan",
-          "trade": "cobbler"
+          "trade": "cobbler",
+          "father_or_husband_name": "Late Ram Saran Salim",
+          "mother_name": "Late Shanti Salim",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Agra",
+          "bank_name": "State Bank of India",
+          "branch_name": "Tajganj Branch, Agra",
+          "ifsc_code": "SBIN0000602",
+          "account_ref": "ACCT-SPEC-2340"
         },
         {
           "member_id": "UP-M-912340-2",
@@ -435,7 +633,14 @@
           "relationship": "Wife",
           "age": 44,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Mohammad Salim",
+          "mother_name": "Smt. Saraswati Salim",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Agra",
+          "bank_name": "State Bank of India",
+          "branch_name": "Tajganj Branch, Agra",
+          "ifsc_code": "SBIN0000602",
+          "account_ref": "ACCT-SPEC-2341"
         },
         {
           "member_id": "UP-M-912340-3",
@@ -447,7 +652,14 @@
           "is_unmarried": true,
           "marriage_planned": true,
           "is_student": false,
-          "is_girl_child_milestone": false
+          "is_girl_child_milestone": false,
+          "father_or_husband_name": "Mohammad Salim",
+          "mother_name": "Shabana Begum",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Agra",
+          "bank_name": "State Bank of India",
+          "branch_name": "Tajganj Branch, Agra",
+          "ifsc_code": "SBIN0000602",
+          "account_ref": "ACCT-SPEC-2342"
         },
         {
           "member_id": "UP-M-912340-4",
@@ -457,7 +669,14 @@
           "gender": "Male",
           "occupation": "Student Polytechnic",
           "is_student": true,
-          "education_level": "diploma"
+          "education_level": "diploma",
+          "father_or_husband_name": "Mohammad Salim",
+          "mother_name": "Shabana Begum",
+          "institution_name": "Government Polytechnic, Agra, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Tajganj Branch, Agra",
+          "ifsc_code": "SBIN0000602",
+          "account_ref": "ACCT-SPEC-2343"
         }
       ]
     },
@@ -484,7 +703,14 @@
           "age": 46,
           "gender": "Male",
           "occupation": "Agricultural Labourer",
-          "has_khatauni": false
+          "has_khatauni": false,
+          "father_or_husband_name": "Late Ram Saran Jatav",
+          "mother_name": "Late Shanti Jatav",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Bareilly",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Aonla Branch, Bareilly",
+          "ifsc_code": "PUNB0041200",
+          "account_ref": "ACCT-SPEC-4891"
         },
         {
           "member_id": "UP-M-234891-2",
@@ -492,7 +718,14 @@
           "relationship": "Wife",
           "age": 41,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Prempal Jatav",
+          "mother_name": "Smt. Saraswati Jatav",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Bareilly",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Aonla Branch, Bareilly",
+          "ifsc_code": "PUNB0041200",
+          "account_ref": "ACCT-SPEC-4892"
         },
         {
           "member_id": "UP-M-234891-3",
@@ -505,7 +738,14 @@
           "education_level": "pg",
           "is_girl_child_milestone": true,
           "is_unmarried": true,
-          "marriage_planned": true
+          "marriage_planned": true,
+          "father_or_husband_name": "Prempal Jatav",
+          "mother_name": "Geeta Devi",
+          "institution_name": "State Degree College, Bareilly, UP",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Aonla Branch, Bareilly",
+          "ifsc_code": "PUNB0041200",
+          "account_ref": "ACCT-SPEC-4893"
         },
         {
           "member_id": "UP-M-234891-4",
@@ -516,7 +756,14 @@
           "occupation": "Student Class 1",
           "is_student": true,
           "education_level": "class_1",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Prempal Jatav",
+          "mother_name": "Geeta Devi",
+          "institution_name": "Government Inter College, Bareilly, UP",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Aonla Branch, Bareilly",
+          "ifsc_code": "PUNB0041200",
+          "account_ref": "ACCT-SPEC-4894"
         }
       ]
     },
@@ -543,7 +790,14 @@
           "age": 34,
           "gender": "Male",
           "occupation": "Potter / Kumhar",
-          "trade": "potter"
+          "trade": "potter",
+          "father_or_husband_name": "Late Ram Saran Pandey",
+          "mother_name": "Late Shanti Pandey",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Ayodhya",
+          "bank_name": "State Bank of India",
+          "branch_name": "Sohawal Branch, Ayodhya",
+          "ifsc_code": "SBIN0000677",
+          "account_ref": "ACCT-SPEC-9184"
         },
         {
           "member_id": "UP-M-309184-2",
@@ -551,7 +805,14 @@
           "relationship": "Wife",
           "age": 30,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Arvind Pandey",
+          "mother_name": "Smt. Saraswati Pandey",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Ayodhya",
+          "bank_name": "State Bank of India",
+          "branch_name": "Sohawal Branch, Ayodhya",
+          "ifsc_code": "SBIN0000677",
+          "account_ref": "ACCT-SPEC-9185"
         },
         {
           "member_id": "UP-M-309184-3",
@@ -562,7 +823,14 @@
           "occupation": "Student Class 2",
           "is_student": true,
           "education_level": "class_2",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Arvind Pandey",
+          "mother_name": "Pooja Pandey",
+          "institution_name": "Government Inter College, Ayodhya, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Sohawal Branch, Ayodhya",
+          "ifsc_code": "SBIN0000677",
+          "account_ref": "ACCT-SPEC-9186"
         },
         {
           "member_id": "UP-M-309184-4",
@@ -571,7 +839,14 @@
           "age": 1,
           "gender": "Female",
           "occupation": "Infant immunized girl child",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Arvind Pandey",
+          "mother_name": "Pooja Pandey",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Ayodhya",
+          "bank_name": "State Bank of India",
+          "branch_name": "Sohawal Branch, Ayodhya",
+          "ifsc_code": "SBIN0000677",
+          "account_ref": "ACCT-SPEC-9187"
         }
       ]
     },
@@ -598,7 +873,14 @@
           "age": 65,
           "gender": "Male",
           "occupation": "Senior Citizen",
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Late Ram Saran Verma",
+          "mother_name": "Late Shanti Verma",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Azamgarh",
+          "bank_name": "Union Bank of India",
+          "branch_name": "Sagri Branch, Azamgarh",
+          "ifsc_code": "UBIN0534110",
+          "account_ref": "ACCT-SPEC-7621"
         },
         {
           "member_id": "UP-M-447621-2",
@@ -608,7 +890,15 @@
           "gender": "Female",
           "occupation": "Homemaker",
           "is_widow": true,
-          "has_other_pension": false
+          "has_other_pension": false,
+          "deceased_spouse_name": "Late Suresh Verma",
+          "father_or_husband_name": "Late Suresh Verma",
+          "mother_name": "Savitri Devi",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Azamgarh",
+          "bank_name": "Union Bank of India",
+          "branch_name": "Sagri Branch, Azamgarh",
+          "ifsc_code": "UBIN0534110",
+          "account_ref": "ACCT-SPEC-7622"
         },
         {
           "member_id": "UP-M-447621-3",
@@ -618,7 +908,14 @@
           "gender": "Male",
           "occupation": "Student Class 12",
           "is_student": true,
-          "education_level": "class_12"
+          "education_level": "class_12",
+          "father_or_husband_name": "Late Suresh Verma",
+          "mother_name": "Malti Verma",
+          "institution_name": "Government Inter College, Azamgarh, UP",
+          "bank_name": "Union Bank of India",
+          "branch_name": "Sagri Branch, Azamgarh",
+          "ifsc_code": "UBIN0534110",
+          "account_ref": "ACCT-SPEC-7623"
         },
         {
           "member_id": "UP-M-447621-4",
@@ -629,7 +926,14 @@
           "occupation": "Student Class 7",
           "is_student": true,
           "education_level": "class_7",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Late Suresh Verma",
+          "mother_name": "Malti Verma",
+          "institution_name": "Government Inter College, Azamgarh, UP",
+          "bank_name": "Union Bank of India",
+          "branch_name": "Sagri Branch, Azamgarh",
+          "ifsc_code": "UBIN0534110",
+          "account_ref": "ACCT-SPEC-7624"
         }
       ]
     },
@@ -656,7 +960,14 @@
           "age": 62,
           "gender": "Female",
           "occupation": "Homemaker / Senior",
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Late Ram Saran Shukla",
+          "mother_name": "Late Shanti Shukla",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Kanpur Nagar",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Kakadeo Branch, Kanpur",
+          "ifsc_code": "BARB0KAKADE",
+          "account_ref": "ACCT-SPEC-8903"
         },
         {
           "member_id": "UP-M-558903-2",
@@ -666,7 +977,14 @@
           "gender": "Male",
           "occupation": "Unemployed / Divyang",
           "disability_percent": 50,
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Bimla Shukla",
+          "mother_name": "Savitri Devi",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Kanpur Nagar",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Kakadeo Branch, Kanpur",
+          "ifsc_code": "BARB0KAKADE",
+          "account_ref": "ACCT-SPEC-8904"
         },
         {
           "member_id": "UP-M-558903-3",
@@ -677,7 +995,14 @@
           "occupation": "Class 10 + tailoring cert",
           "education_level": "class_10",
           "has_skill_cert": true,
-          "seeking_enterprise_loan": true
+          "seeking_enterprise_loan": true,
+          "father_or_husband_name": "Late Mohan Shukla",
+          "mother_name": "Smt. Kamla Shukla",
+          "institution_name": "Government Inter College, Kanpur Nagar, UP",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Kakadeo Branch, Kanpur",
+          "ifsc_code": "BARB0KAKADE",
+          "account_ref": "ACCT-SPEC-8905"
         }
       ]
     },
@@ -707,7 +1032,14 @@
           "disability_percent": 70,
           "has_khatauni": true,
           "is_taxpayer": false,
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Late Ram Saran Gond",
+          "mother_name": "Late Shanti Gond",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Mirzapur",
+          "bank_name": "State Bank of India",
+          "branch_name": "Chhanvey Branch, Mirzapur",
+          "ifsc_code": "SBIN0000137",
+          "account_ref": "ACCT-SPEC-2418"
         },
         {
           "member_id": "UP-M-662418-2",
@@ -716,7 +1048,14 @@
           "age": 41,
           "gender": "Female",
           "occupation": "Basket Weaver",
-          "trade": "basket_weaver"
+          "trade": "basket_weaver",
+          "father_or_husband_name": "Birsa Gond",
+          "mother_name": "Smt. Saraswati Gond",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Mirzapur",
+          "bank_name": "State Bank of India",
+          "branch_name": "Chhanvey Branch, Mirzapur",
+          "ifsc_code": "SBIN0000137",
+          "account_ref": "ACCT-SPEC-2419"
         },
         {
           "member_id": "UP-M-662418-3",
@@ -726,7 +1065,14 @@
           "gender": "Male",
           "occupation": "Student B.A. 2nd Yr",
           "is_student": true,
-          "education_level": "ug"
+          "education_level": "ug",
+          "father_or_husband_name": "Birsa Gond",
+          "mother_name": "Phoolmati Gond",
+          "institution_name": "State Degree College, Mirzapur, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Chhanvey Branch, Mirzapur",
+          "ifsc_code": "SBIN0000137",
+          "account_ref": "ACCT-SPEC-2420"
         },
         {
           "member_id": "UP-M-662418-4",
@@ -737,7 +1083,14 @@
           "occupation": "Student Class 10",
           "is_student": true,
           "education_level": "class_10",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Birsa Gond",
+          "mother_name": "Phoolmati Gond",
+          "institution_name": "Government Inter College, Mirzapur, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Chhanvey Branch, Mirzapur",
+          "ifsc_code": "SBIN0000137",
+          "account_ref": "ACCT-SPEC-2421"
         }
       ]
     },
@@ -763,7 +1116,14 @@
           "relationship": "Self",
           "age": 50,
           "gender": "Male",
-          "occupation": "Private Shop Helper"
+          "occupation": "Private Shop Helper",
+          "father_or_husband_name": "Late Ram Saran Saini",
+          "mother_name": "Late Shanti Saini",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Meerut",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Meerut City Branch",
+          "ifsc_code": "PUNB0033800",
+          "account_ref": "ACCT-SPEC-1532"
         },
         {
           "member_id": "UP-M-771532-2",
@@ -771,7 +1131,14 @@
           "relationship": "Wife",
           "age": 46,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Suresh Saini",
+          "mother_name": "Smt. Saraswati Saini",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Meerut",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Meerut City Branch",
+          "ifsc_code": "PUNB0033800",
+          "account_ref": "ACCT-SPEC-1533"
         },
         {
           "member_id": "UP-M-771532-3",
@@ -783,7 +1150,14 @@
           "education_level": "class_12",
           "has_skill_cert": true,
           "seeking_enterprise_loan": true,
-          "trade": "mobile_repair"
+          "trade": "mobile_repair",
+          "father_or_husband_name": "Suresh Saini",
+          "mother_name": "Babita Saini",
+          "institution_name": "Government Inter College, Meerut, UP",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Meerut City Branch",
+          "ifsc_code": "PUNB0033800",
+          "account_ref": "ACCT-SPEC-1534"
         },
         {
           "member_id": "UP-M-771532-4",
@@ -793,7 +1167,14 @@
           "gender": "Male",
           "occupation": "Student B.Com 1st Yr",
           "is_student": true,
-          "education_level": "ug"
+          "education_level": "ug",
+          "father_or_husband_name": "Suresh Saini",
+          "mother_name": "Babita Saini",
+          "institution_name": "State Degree College, Meerut, UP",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Meerut City Branch",
+          "ifsc_code": "PUNB0033800",
+          "account_ref": "ACCT-SPEC-1535"
         }
       ]
     },
@@ -819,7 +1200,14 @@
           "relationship": "Self",
           "age": 53,
           "gender": "Male",
-          "occupation": "Contractual Sanitation Worker"
+          "occupation": "Contractual Sanitation Worker",
+          "father_or_husband_name": "Late Ram Saran Valmiki",
+          "mother_name": "Late Shanti Valmiki",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Mathura",
+          "bank_name": "State Bank of India",
+          "branch_name": "Vrindavan Branch, Mathura",
+          "ifsc_code": "SBIN0000682",
+          "account_ref": "ACCT-SPEC-3210"
         },
         {
           "member_id": "UP-M-883210-2",
@@ -827,7 +1215,14 @@
           "relationship": "Wife",
           "age": 48,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Omprakash Valmiki",
+          "mother_name": "Smt. Saraswati Valmiki",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Mathura",
+          "bank_name": "State Bank of India",
+          "branch_name": "Vrindavan Branch, Mathura",
+          "ifsc_code": "SBIN0000682",
+          "account_ref": "ACCT-SPEC-3211"
         },
         {
           "member_id": "UP-M-883210-3",
@@ -837,7 +1232,14 @@
           "gender": "Male",
           "occupation": "Student B.Sc. Final Yr",
           "is_student": true,
-          "education_level": "ug"
+          "education_level": "ug",
+          "father_or_husband_name": "Omprakash Valmiki",
+          "mother_name": "Saroj Devi",
+          "institution_name": "State Degree College, Mathura, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Vrindavan Branch, Mathura",
+          "ifsc_code": "SBIN0000682",
+          "account_ref": "ACCT-SPEC-3212"
         },
         {
           "member_id": "UP-M-883210-4",
@@ -848,7 +1250,14 @@
           "occupation": "Polytechnic Diploma",
           "education_level": "diploma",
           "has_skill_cert": true,
-          "seeking_enterprise_loan": true
+          "seeking_enterprise_loan": true,
+          "father_or_husband_name": "Omprakash Valmiki",
+          "mother_name": "Saroj Devi",
+          "institution_name": "Government Polytechnic, Mathura, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Vrindavan Branch, Mathura",
+          "ifsc_code": "SBIN0000682",
+          "account_ref": "ACCT-SPEC-3213"
         }
       ]
     },
@@ -875,7 +1284,14 @@
           "age": 42,
           "gender": "Male",
           "occupation": "Brassware Artisan",
-          "trade": "handicraft_metal"
+          "trade": "handicraft_metal",
+          "father_or_husband_name": "Late Ram Saran Ansari",
+          "mother_name": "Late Shanti Ansari",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Moradabad",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Kanth Branch, Moradabad",
+          "ifsc_code": "PUNB0029400",
+          "account_ref": "ACCT-SPEC-4075"
         },
         {
           "member_id": "UP-M-994075-2",
@@ -883,7 +1299,14 @@
           "relationship": "Wife",
           "age": 38,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Imran Ansari",
+          "mother_name": "Smt. Saraswati Ansari",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Moradabad",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Kanth Branch, Moradabad",
+          "ifsc_code": "PUNB0029400",
+          "account_ref": "ACCT-SPEC-4076"
         },
         {
           "member_id": "UP-M-994075-3",
@@ -894,7 +1317,14 @@
           "occupation": "Graduate + craft training cert",
           "education_level": "ug",
           "has_skill_cert": true,
-          "seeking_enterprise_loan": true
+          "seeking_enterprise_loan": true,
+          "father_or_husband_name": "Imran Ansari",
+          "mother_name": "Farhana Ansari",
+          "institution_name": "State Degree College, Moradabad, UP",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Kanth Branch, Moradabad",
+          "ifsc_code": "PUNB0029400",
+          "account_ref": "ACCT-SPEC-4077"
         },
         {
           "member_id": "UP-M-994075-4",
@@ -905,7 +1335,14 @@
           "occupation": "Student Class 11",
           "is_student": true,
           "education_level": "class_11",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Imran Ansari",
+          "mother_name": "Farhana Ansari",
+          "institution_name": "Government Inter College, Moradabad, UP",
+          "bank_name": "Punjab National Bank",
+          "branch_name": "Kanth Branch, Moradabad",
+          "ifsc_code": "PUNB0029400",
+          "account_ref": "ACCT-SPEC-4078"
         }
       ]
     },
@@ -932,7 +1369,14 @@
           "age": 65,
           "gender": "Male",
           "occupation": "Senior Citizen",
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Late Ram Saran Sharma",
+          "mother_name": "Late Shanti Sharma",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Aligarh",
+          "bank_name": "State Bank of India",
+          "branch_name": "Iglas Branch, Aligarh",
+          "ifsc_code": "SBIN0001914",
+          "account_ref": "ACCT-SPEC-5492"
         },
         {
           "member_id": "UP-M-105492-2",
@@ -941,7 +1385,14 @@
           "age": 61,
           "gender": "Female",
           "occupation": "Homemaker / Senior",
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Jagdish Sharma",
+          "mother_name": "Smt. Saraswati Sharma",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Aligarh",
+          "bank_name": "State Bank of India",
+          "branch_name": "Iglas Branch, Aligarh",
+          "ifsc_code": "SBIN0001914",
+          "account_ref": "ACCT-SPEC-5493"
         },
         {
           "member_id": "UP-M-105492-3",
@@ -950,7 +1401,14 @@
           "age": 35,
           "gender": "Male",
           "occupation": "Barber / Nai",
-          "trade": "barber"
+          "trade": "barber",
+          "father_or_husband_name": "Jagdish Sharma",
+          "mother_name": "Sharda Sharma",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Aligarh",
+          "bank_name": "State Bank of India",
+          "branch_name": "Iglas Branch, Aligarh",
+          "ifsc_code": "SBIN0001914",
+          "account_ref": "ACCT-SPEC-5494"
         },
         {
           "member_id": "UP-M-105492-4",
@@ -958,7 +1416,14 @@
           "relationship": "Daughter-in-Law",
           "age": 31,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Late Mohan Sharma",
+          "mother_name": "Smt. Kamla Sharma",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Aligarh",
+          "bank_name": "State Bank of India",
+          "branch_name": "Iglas Branch, Aligarh",
+          "ifsc_code": "SBIN0001914",
+          "account_ref": "ACCT-SPEC-5495"
         }
       ]
     },
@@ -988,7 +1453,14 @@
           "govt_pension_monthly": 22000,
           "is_taxpayer": true,
           "has_khatauni": true,
-          "has_other_pension": true
+          "has_other_pension": true,
+          "father_or_husband_name": "Late Ram Saran Tyagi",
+          "mother_name": "Late Shanti Tyagi",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Ghaziabad",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Kavi Nagar Branch, Ghaziabad",
+          "ifsc_code": "BARB0KAVING",
+          "account_ref": "ACCT-SPEC-6814"
         },
         {
           "member_id": "UP-M-206814-2",
@@ -996,7 +1468,14 @@
           "relationship": "Wife",
           "age": 59,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Ashok Kumar Tyagi",
+          "mother_name": "Smt. Saraswati Tyagi",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Ghaziabad",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Kavi Nagar Branch, Ghaziabad",
+          "ifsc_code": "BARB0KAVING",
+          "account_ref": "ACCT-SPEC-6815"
         },
         {
           "member_id": "UP-M-206814-3",
@@ -1009,7 +1488,14 @@
           "has_skill_cert": true,
           "is_taxpayer": true,
           "seeking_enterprise_loan": true,
-          "has_active_loan_subsidy": true
+          "has_active_loan_subsidy": true,
+          "father_or_husband_name": "Ashok Kumar Tyagi",
+          "mother_name": "Vandana Tyagi",
+          "institution_name": "State Degree College, Ghaziabad, UP",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Kavi Nagar Branch, Ghaziabad",
+          "ifsc_code": "BARB0KAVING",
+          "account_ref": "ACCT-SPEC-6816"
         },
         {
           "member_id": "UP-M-206814-4",
@@ -1020,7 +1506,14 @@
           "occupation": "Student MBA",
           "is_student": true,
           "education_level": "pg",
-          "is_girl_child_milestone": true
+          "is_girl_child_milestone": true,
+          "father_or_husband_name": "Ashok Kumar Tyagi",
+          "mother_name": "Vandana Tyagi",
+          "institution_name": "State Degree College, Ghaziabad, UP",
+          "bank_name": "Bank of Baroda",
+          "branch_name": "Kavi Nagar Branch, Ghaziabad",
+          "ifsc_code": "BARB0KAVING",
+          "account_ref": "ACCT-SPEC-6817"
         }
       ]
     },
@@ -1048,7 +1541,14 @@
           "gender": "Male",
           "occupation": "Mason",
           "trade": "mason",
-          "toolkit_months_ago": 14
+          "toolkit_months_ago": 14,
+          "father_or_husband_name": "Late Ram Saran Maurya",
+          "mother_name": "Late Shanti Maurya",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Jaunpur",
+          "bank_name": "Union Bank of India",
+          "branch_name": "Kerakat Branch, Jaunpur",
+          "ifsc_code": "UBIN0532819",
+          "account_ref": "ACCT-SPEC-7925"
         },
         {
           "member_id": "UP-M-307925-2",
@@ -1056,7 +1556,14 @@
           "relationship": "Wife",
           "age": 44,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Rameshwar Maurya",
+          "mother_name": "Smt. Saraswati Maurya",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Jaunpur",
+          "bank_name": "Union Bank of India",
+          "branch_name": "Kerakat Branch, Jaunpur",
+          "ifsc_code": "UBIN0532819",
+          "account_ref": "ACCT-SPEC-7926"
         },
         {
           "member_id": "UP-M-307925-3",
@@ -1066,7 +1573,14 @@
           "gender": "Male",
           "occupation": "Divyang",
           "disability_percent": 35,
-          "has_other_pension": false
+          "has_other_pension": false,
+          "father_or_husband_name": "Rameshwar Maurya",
+          "mother_name": "Suman Maurya",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Jaunpur",
+          "bank_name": "Union Bank of India",
+          "branch_name": "Kerakat Branch, Jaunpur",
+          "ifsc_code": "UBIN0532819",
+          "account_ref": "ACCT-SPEC-7927"
         },
         {
           "member_id": "UP-M-307925-4",
@@ -1079,7 +1593,14 @@
           "education_level": "class_12",
           "is_girl_child_milestone": true,
           "is_unmarried": true,
-          "marriage_planned": true
+          "marriage_planned": true,
+          "father_or_husband_name": "Rameshwar Maurya",
+          "mother_name": "Suman Maurya",
+          "institution_name": "Government Inter College, Jaunpur, UP",
+          "bank_name": "Union Bank of India",
+          "branch_name": "Kerakat Branch, Jaunpur",
+          "ifsc_code": "UBIN0532819",
+          "account_ref": "ACCT-SPEC-7928"
         }
       ]
     },
@@ -1108,7 +1629,14 @@
           "occupation": "Landholding Farmer",
           "has_khatauni": true,
           "accident_days_ago": 80,
-          "is_taxpayer": false
+          "is_taxpayer": false,
+          "father_or_husband_name": "Late Ram Saran Chauhan",
+          "mother_name": "Late Shanti Chauhan",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Ballia",
+          "bank_name": "State Bank of India",
+          "branch_name": "Bairia Branch, Ballia",
+          "ifsc_code": "SBIN0001055",
+          "account_ref": "ACCT-SPEC-8136"
         },
         {
           "member_id": "UP-M-408136-2",
@@ -1116,7 +1644,14 @@
           "relationship": "Wife",
           "age": 40,
           "gender": "Female",
-          "occupation": "Homemaker"
+          "occupation": "Homemaker",
+          "father_or_husband_name": "Kamleshwar Chauhan",
+          "mother_name": "Smt. Saraswati Chauhan",
+          "institution_name": "UP Citizen Skill & Welfare Registry, Ballia",
+          "bank_name": "State Bank of India",
+          "branch_name": "Bairia Branch, Ballia",
+          "ifsc_code": "SBIN0001055",
+          "account_ref": "ACCT-SPEC-8137"
         },
         {
           "member_id": "UP-M-408136-3",
@@ -1126,7 +1661,14 @@
           "gender": "Male",
           "occupation": "Student B.A. 1st Yr",
           "is_student": true,
-          "education_level": "ug"
+          "education_level": "ug",
+          "father_or_husband_name": "Kamleshwar Chauhan",
+          "mother_name": "Usha Devi",
+          "institution_name": "State Degree College, Ballia, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Bairia Branch, Ballia",
+          "ifsc_code": "SBIN0001055",
+          "account_ref": "ACCT-SPEC-8138"
         },
         {
           "member_id": "UP-M-408136-4",
@@ -1138,7 +1680,14 @@
           "is_student": true,
           "education_level": "class_4",
           "is_girl_child_milestone": true,
-          "birth_order": 3
+          "birth_order": 3,
+          "father_or_husband_name": "Kamleshwar Chauhan",
+          "mother_name": "Usha Devi",
+          "institution_name": "Government Inter College, Ballia, UP",
+          "bank_name": "State Bank of India",
+          "branch_name": "Bairia Branch, Ballia",
+          "ifsc_code": "SBIN0001055",
+          "account_ref": "ACCT-SPEC-8139"
         }
       ]
     }

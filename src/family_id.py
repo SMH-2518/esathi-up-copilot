@@ -153,7 +153,7 @@ REQUIRED_DOCUMENTS_BY_SCHEME: Dict[str, List[str]] = {
     "up_kanya_sumangala": [
         "Aadhaar Card of Parent/Guardian & Girl Child",
         "Annual Income Certificate (<= Rs. 3,00,000/year)",
-        "Birth Certificate / Stage Admission Proof",
+        "UP Form-5 Birth / Immunization Proof OR School Admission / Marksheet",
         "Bank Account details (Parent or Girl Child) with DBT active",
     ],
 }
@@ -279,6 +279,25 @@ def list_sandbox_samples() -> Dict[str, Any]:
     }
 
 
+def _format_inr_indian(amount: int) -> str:
+    """Format an integer INR amount using Indian comma grouping (e.g. ₹72,000+)."""
+    val = max(0, int(amount))
+    if val == 0:
+        return "₹0"
+    s = str(val)
+    if len(s) <= 3:
+        return f"₹{s}+"
+    last3 = s[-3:]
+    rest = s[:-3]
+    parts = []
+    while len(rest) > 2:
+        parts.insert(0, rest[-2:])
+        rest = rest[:-2]
+    if rest:
+        parts.insert(0, rest)
+    return f"₹{','.join(parts)},{last3}+"
+
+
 def proactive_family_audit(
     family_id: str,
     schemes_config_path: Optional[str] = None,
@@ -304,6 +323,9 @@ def proactive_family_audit(
 
     audited_members: List[Dict[str, Any]] = []
     total_schemes_found = 0
+    eligible_members_count = 0
+    blocked_schemes_count = 0
+    total_benefit_unlocked_inr = 0
 
     for m in family.get("members", []):
         dob = m.get("date_of_birth_iso", "")
@@ -521,17 +543,25 @@ def proactive_family_audit(
                 "UP Domicile Verification",
             ]
 
+            scheme_benefit_inr = int(s.get("annual_benefit_inr") or 0)
+            total_benefit_unlocked_inr += scheme_benefit_inr
+
             eligible_schemes.append({
                 "scheme_id": scheme_id,
                 "scheme_name": s.get("scheme_name"),
                 "department": s.get("department"),
                 "benefit_type": s.get("benefit_type"),
+                "annual_benefit_inr": scheme_benefit_inr,
                 "description": s.get("description"),
                 "official_portal_url": s.get("official_portal_url"),
                 "required_documents": req_docs,
                 "proactive_reason": reason,
             })
             total_schemes_found += 1
+
+        if eligible_schemes:
+            eligible_members_count += 1
+        blocked_schemes_count += len(rejected_explanations)
 
         if eligible_schemes:
             scheme_names = ", ".join(es["scheme_name"] for es in eligible_schemes)
@@ -570,5 +600,10 @@ def proactive_family_audit(
         "ration_card_no": family.get("ration_card_no"),
         "members": audited_members,
         "total_proactive_schemes_found": total_schemes_found,
+        "eligible_members_count": eligible_members_count,
+        "matched_schemes_count": total_schemes_found,
+        "blocked_schemes_count": blocked_schemes_count,
+        "total_benefit_unlocked_inr": total_benefit_unlocked_inr,
+        "total_benefit_unlocked_formatted": _format_inr_indian(total_benefit_unlocked_inr),
         "audit_timestamp_iso": datetime.now().isoformat(),
     }

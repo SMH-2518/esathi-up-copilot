@@ -18,6 +18,7 @@ from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 import gc
+import html as html_lib
 import io
 import json
 import os
@@ -64,6 +65,7 @@ from src.preprocessor import (
     mask_id_card_privacy,
 )
 from src.rule_engine import audit_citizen_application, load_schemes_config
+from src.verify_token import verify_signature
 from src.vernacular_client import VernacularClient
 
 load_dotenv()
@@ -204,6 +206,79 @@ async def health_check():
     }
 
 
+@app.get("/verify", response_class=HTMLResponse)
+async def verify_audit_badge(
+    tracking_id: str = Query(""),
+    scheme: str = Query(""),
+    score: str = Query(""),
+    status: str = Query(""),
+    sig: str = Query(""),
+):
+    """Stateless HMAC-SHA256 verification badge for scanned PDF QR codes (Zero PII)."""
+    is_valid = bool(
+        tracking_id
+        and status == "APPLICATION_READY"
+        and verify_signature(tracking_id=tracking_id, scheme=scheme, score=score, status=status, sig=sig)
+    )
+    badge_bg = "#ECFDF5" if is_valid else "#FEF2F2"
+    badge_border = "#15803D" if is_valid else "#B91C1C"
+    badge_color = "#14532D" if is_valid else "#7F1D1D"
+    title_txt = "Pre-Submission Audit Verified" if is_valid else "Verification Signature Invalid"
+    subtitle_txt = (
+        "This e-Sathi UP Pre-Submission Audit Receipt passed cryptographic integrity verification."
+        if is_valid
+        else "This verification link is missing or does not match a valid e-Sathi HMAC-SHA256 signature."
+    )
+    safe_tid = html_lib.escape(tracking_id or "-")
+    safe_scheme = html_lib.escape(scheme or "-")
+    safe_score = html_lib.escape(score or "-")
+    safe_status = html_lib.escape(status or "UNVERIFIED")
+    safe_sig = html_lib.escape(sig or "-")
+
+    html_doc = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{html_lib.escape(title_txt)} | e-Sathi UP</title>
+  <style>
+    body {{ font-family: system-ui, -apple-system, sans-serif; background:#F8FAFC; color:#0F172A; margin:0; padding:24px; }}
+    .bar {{ height:4px; background:linear-gradient(90deg,#FF9933 0 33.3%,#FFFFFF 33.3% 66.6%,#138808 66.6% 100%); margin:-24px -24px 24px -24px; }}
+    .card {{ max-width:560px; margin:24px auto; background:#FFF; border:1px solid #CBD5E1; border-radius:12px; padding:24px; box-shadow:0 4px 16px rgba(15,23,42,0.06); }}
+    .badge {{ background:{badge_bg}; border:2px solid {badge_border}; color:{badge_color}; border-radius:8px; padding:14px 16px; margin-bottom:18px; }}
+    table {{ width:100%; border-collapse:collapse; font-size:13px; }}
+    td {{ padding:8px 10px; border-bottom:1px solid #E2E8F0; }}
+    td.lbl {{ color:#475569; font-weight:600; width:38%; }}
+    .note {{ margin-top:16px; font-size:12px; color:#475569; }}
+  </style>
+</head>
+<body>
+  <div class="bar"></div>
+  <div class="card">
+    <div style="font-size:12px;font-weight:700;color:#1D0A69;text-transform:uppercase;margin-bottom:6px;">
+      Government of Uttar Pradesh • e-Sathi Zero-Rejection Co-Pilot
+    </div>
+    <div class="badge">
+      <div style="font-size:18px;font-weight:800;">{html_lib.escape(title_txt)}</div>
+      <div style="font-size:13px;margin-top:4px;">{html_lib.escape(subtitle_txt)}</div>
+    </div>
+    <table>
+      <tr><td class="lbl">Tracking Reference</td><td><code>{safe_tid}</code></td></tr>
+      <tr><td class="lbl">Welfare Scheme</td><td>{safe_scheme}</td></tr>
+      <tr><td class="lbl">Audit Status</td><td><b>{safe_status}</b></td></tr>
+      <tr><td class="lbl">Readiness Score</td><td><b>{safe_score} / 100</b></td></tr>
+      <tr><td class="lbl">HMAC-SHA256 Digest</td><td><code>{safe_sig}</code></td></tr>
+      <tr><td class="lbl">DPDP Retention</td><td><b>0 Bytes PII Stored / Stateless</b></td></tr>
+    </table>
+    <div class="note">
+      Zero personal citizen names, Aadhaar digits, or documents are encoded in or stored by this verification endpoint.
+    </div>
+  </div>
+</body>
+</html>"""
+    return HTMLResponse(content=html_doc, status_code=200)
+
+
 @app.get("/", response_class=HTMLResponse)
 async def serve_index():
     """Serve the primary GIGW 3.0 citizen portal interface."""
@@ -300,7 +375,16 @@ async def lookup_family_id(family_id: str):
     clean_id = family_id.strip()
     try:
         audit_data = proactive_family_audit(clean_id)
-        return {"success": True, "registry_label": REGISTRY_LABEL, "data": audit_data}
+        return {
+            "success": True,
+            "registry_label": REGISTRY_LABEL,
+            "eligible_members_count": audit_data.get("eligible_members_count", 0),
+            "matched_schemes_count": audit_data.get("matched_schemes_count", 0),
+            "blocked_schemes_count": audit_data.get("blocked_schemes_count", 0),
+            "total_benefit_unlocked_inr": audit_data.get("total_benefit_unlocked_inr", 0),
+            "total_benefit_unlocked_formatted": audit_data.get("total_benefit_unlocked_formatted", "₹0"),
+            "data": audit_data,
+        }
     except KeyError:
         available = list_demo_families()
         raise HTTPException(
@@ -364,6 +448,7 @@ async def run_document_audit(request: Request):
     Accepts both `slot_<slot_id>` multipart uploads (from dynamic 11-scheme matrix) and legacy
     field names (`id_card`, `income_cert`, `handwritten_slip`, `supporting_doc`).
     """
+    audit_t0 = time.perf_counter()
     form = await request.form()
 
     def _form_str(key: str, default: str = "") -> str:
@@ -433,20 +518,29 @@ async def run_document_audit(request: Request):
     comp_inc_kb = 0.0
 
     loop = asyncio.get_running_loop()
+    preflight_ms = 0.0
+    ocr_ms = 0.0
+
+    # Order slots deterministically matching rules/up_schemes.json document_slots order
+    ordered_slot_keys = sorted(
+        list(uploaded_raw.keys()),
+        key=lambda k: int((slot_spec_by_id.get(k) or {}).get("order", 99)),
+    )
 
     async with _AUDIT_SEMAPHORE:
-        for sl_id in list(uploaded_raw.keys()):
+        for sl_id in ordered_slot_keys:
             raw_b, mime = uploaded_raw.pop(sl_id)
+            t_pre0 = time.perf_counter()
             spec = slot_spec_by_id.get(sl_id)
             if not spec:
                 if sl_id == "id_card":
-                    spec = {"slot_id": "id_card", "extractor_type": "identity", "label_en": "Citizen Identity Proof", "required": True}
+                    spec = {"slot_id": "id_card", "extractor_type": "identity", "label_en": "Citizen Identity Proof", "required": True, "max_kb": 100, "portal_format": "pdf"}
                 elif sl_id == "income_cert":
-                    spec = {"slot_id": "income_cert", "extractor_type": "income_cert", "label_en": "Income Certificate", "required": True}
+                    spec = {"slot_id": "income_cert", "extractor_type": "income_cert", "label_en": "Income Certificate", "required": True, "max_kb": 100, "portal_format": "pdf"}
                 elif sl_id == "handwritten_slip":
-                    spec = {"slot_id": "handwritten_slip", "extractor_type": "handwritten", "label_en": "Enrollment / Fee Slip", "required": False}
+                    spec = {"slot_id": "handwritten_slip", "extractor_type": "handwritten", "label_en": "Enrollment / Fee Slip", "required": False, "max_kb": 200, "portal_format": "pdf"}
                 else:
-                    spec = {"slot_id": sl_id, "extractor_type": "supporting", "label_en": "Supporting Document", "required": False}
+                    spec = {"slot_id": sl_id, "extractor_type": "supporting", "label_en": "Supporting Document", "required": False, "max_kb": 100, "portal_format": "pdf"}
 
             blur_val, blurry_flag = detect_blur(raw_b)
             max_kb = min(int(spec.get("max_kb") or 100), 200)
@@ -484,11 +578,15 @@ async def run_document_audit(request: Request):
                 thumb_data_url = None
 
             comp_b, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
+            preflight_ms += (time.perf_counter() - t_pre0) * 1000.0
             raw_kb_actual = round(len(raw_b) / 1024.0, 2)
             slot_files[sl_id] = comp_b
             proc_mime = "image/jpeg" if processed_b.startswith(b"\xff\xd8") else ("image/png" if processed_b.startswith(b"\x89PNG") else mime)
+            is_req = bool(spec.get("required"))
             slot_metrics[sl_id] = {
                 "label": spec.get("label_en") or sl_id,
+                "required": is_req,
+                "portal_format": (spec.get("portal_format") or "pdf").lower(),
                 "blur_score": round(blur_val, 1),
                 "is_blurry": blurry_flag,
                 "deskew_angle": round(angle, 2),
@@ -512,8 +610,8 @@ async def run_document_audit(request: Request):
                 orig_inc_kb, comp_inc_kb = orig_kb, comp_kb
 
             ex_type = spec.get("extractor_type")
-            is_req = bool(spec.get("required"))
             res: Any = None
+            t_ocr0 = time.perf_counter()
             try:
                 if ex_type == "identity" and sl_id == "id_card":
                     res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_identity_card, processed_b, proc_mime)
@@ -533,16 +631,27 @@ async def run_document_audit(request: Request):
                     try:
                         res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_slot, spec, processed_b, proc_mime)
                     except Exception as err:
-                        if is_req:
+                        if is_req and not blurry_flag:
                             raise err
                         res = {"error": str(err)}
             except Exception as ocr_err:
-                del raw_b, processed_b
-                gc.collect()
-                err_msg = str(ocr_err)
-                if "blocked this network" in err_msg or "FAILED_PRECONDITION" in err_msg:
-                    raise HTTPException(status_code=502, detail=err_msg)
-                raise HTTPException(status_code=502, detail=f"Document OCR failed: {err_msg}")
+                if blurry_flag:
+                    # Blurry scans fail-closed deterministically via BLURRY_IMAGE rather than crashing HTTP 502
+                    if ex_type == "identity" and sl_id == "id_card":
+                        res = IdentityDocData()
+                    elif ex_type == "income_cert" and sl_id == "income_cert":
+                        res = IncomeCertData()
+                    else:
+                        res = {"error": f"Blurry image failed OCR: {ocr_err}"}
+                else:
+                    del raw_b, processed_b
+                    gc.collect()
+                    err_msg = str(ocr_err)
+                    if "blocked this network" in err_msg or "FAILED_PRECONDITION" in err_msg:
+                        raise HTTPException(status_code=502, detail=err_msg)
+                    raise HTTPException(status_code=502, detail=f"Document OCR failed: {err_msg}")
+            finally:
+                ocr_ms += (time.perf_counter() - t_ocr0) * 1000.0
 
             extracted_models[sl_id] = res
             extracted_dicts[sl_id] = res.model_dump() if hasattr(res, "model_dump") else res
@@ -571,6 +680,7 @@ async def run_document_audit(request: Request):
         except Exception:
             pass
 
+    t_rules0 = time.perf_counter()
     audit_res = audit_citizen_application(
         id_doc=id_data,
         income_doc=inc_data,
@@ -580,7 +690,9 @@ async def run_document_audit(request: Request):
         target_scheme_id=scheme_str or None,
         extracted_slots=extracted_models,
         uploaded_slot_ids=list(slot_files.keys()) if scheme_str else None,
+        slot_metrics=slot_metrics,
     )
+    rules_ms = (time.perf_counter() - t_rules0) * 1000.0
 
     if not matched_cfg:
         ready_match = next((m for m in audit_res.scheme_matches if m.currently_ready), None)
@@ -694,6 +806,16 @@ async def run_document_audit(request: Request):
         "slot_metrics": slot_metrics,
     }
 
+    pipeline_telemetry = {
+        "preflight_ms": round(preflight_ms, 2),
+        "ocr_ms": round(ocr_ms, 2),
+        "rules_ms": round(rules_ms, 2),
+        "total_ms": round((time.perf_counter() - audit_t0) * 1000.0, 2),
+        "ocr_provider": ocr_provider,
+        "pii_retained_bytes": 0,
+        "dpdp_compliant": True,
+    }
+
     return {
         "success": True,
         "audit_id": audit_id,
@@ -704,6 +826,7 @@ async def run_document_audit(request: Request):
         "copy_paste_fields": copy_paste_fields,
         "scheme_meta": scheme_meta,
         "preprocessor_metrics": preprocessor_metrics,
+        "pipeline_telemetry": pipeline_telemetry,
         "local_ocr": local_ocr_trace,
         "providers": {
             "ocr_provider": ocr_provider,

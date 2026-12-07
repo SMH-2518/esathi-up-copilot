@@ -13,7 +13,9 @@
       "status_tracking_url": "https://scholarship.up.gov.in/ and https://pfms.nic.in/",
       "disbursement_timeline": "Institute forwarding -> District Scholarship Committee verification -> Aadhaar-seeded PFMS DBT in phases (typically 2-4 months after forwarding closes / before FY end).",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["OBC"],
+      "allowed_categories": [
+        "OBC"
+      ],
       "max_annual_income_inr": 200000,
       "income_cert_max_age_days": 1095,
       "min_age": 15,
@@ -24,26 +26,130 @@
       "description": "Post-matric scholarship and fee reimbursement for Other Backward Classes (OBC) students enrolled in recognized higher secondary / college courses in UP.",
       "eligibility_rules": {
         "permanent_up_resident": true,
-        "allowed_categories": ["OBC"],
+        "allowed_categories": [
+          "OBC"
+        ],
         "requires_post_class10_regular": true,
         "max_annual_income_inr": 200000,
         "income_cert_max_age_days": 1095
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Aadhaar / Citizen Identity Proof", "label_hi": "आधार / नागरिक पहचान पत्र", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_Identity_Proof.pdf"},
-        {"slot_id": "income_cert", "order": 2, "label_en": "e-District Income Certificate (<= Rs. 2,00,000)", "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹2,00,000)", "required": true, "extractor_type": "income_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "02_Income_Certificate.pdf"},
-        {"slot_id": "caste_cert", "order": 3, "label_en": "e-District OBC Caste Certificate", "label_hi": "ई-डिस्ट्रिक्ट अन्य पिछड़ा वर्ग जाति प्रमाण पत्र", "required": true, "extractor_type": "caste_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "03_OBC_Caste_Certificate.pdf"},
-        {"slot_id": "prev_marksheet", "order": 4, "label_en": "Previous Qualifying Marksheet", "label_hi": "पिछली उत्तीर्ण परीक्षा की अंकतालिका", "required": true, "extractor_type": "academic_or_skill", "portal_format": "pdf", "max_kb": 200, "export_filename": "04_Previous_Marksheet.pdf"},
-        {"slot_id": "fee_bonafide", "order": 5, "label_en": "Current Fee Receipt & Bonafide Slip", "label_hi": "वर्तमान शुल्क रसीद एवं बोनाफाइड प्रमाण", "required": true, "extractor_type": "academic_or_skill", "portal_format": "pdf", "max_kb": 200, "export_filename": "05_Fee_Receipt_Bonafide.pdf"},
-        {"slot_id": "bank_passbook", "order": 6, "label_en": "NPCI/Aadhaar-Seeded Bank Passbook", "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "06_Bank_Passbook.pdf"}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Aadhaar / Citizen Identity Proof",
+          "label_hi": "आधार / नागरिक पहचान पत्र",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_Identity_Proof.pdf"
+        },
+        {
+          "slot_id": "income_cert",
+          "order": 2,
+          "label_en": "e-District Income Certificate (<= Rs. 2,00,000)",
+          "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹2,00,000)",
+          "required": true,
+          "extractor_type": "income_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "02_Income_Certificate.pdf"
+        },
+        {
+          "slot_id": "caste_cert",
+          "order": 3,
+          "label_en": "e-District OBC Caste Certificate",
+          "label_hi": "ई-डिस्ट्रिक्ट अन्य पिछड़ा वर्ग जाति प्रमाण पत्र",
+          "required": true,
+          "extractor_type": "caste_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "03_OBC_Caste_Certificate.pdf"
+        },
+        {
+          "slot_id": "prev_marksheet",
+          "order": 4,
+          "label_en": "Previous Qualifying Marksheet",
+          "label_hi": "पिछली उत्तीर्ण परीक्षा की अंकतालिका",
+          "required": true,
+          "extractor_type": "academic_or_skill",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "04_Previous_Marksheet.pdf"
+        },
+        {
+          "slot_id": "fee_bonafide",
+          "order": 5,
+          "label_en": "Current Fee Receipt & Bonafide Slip",
+          "label_hi": "वर्तमान शुल्क रसीद एवं बोनाफाइड प्रमाण",
+          "required": true,
+          "extractor_type": "academic_or_skill",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "05_Fee_Receipt_Bonafide.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 6,
+          "label_en": "NPCI/Aadhaar-Seeded Bank Passbook",
+          "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "06_Bank_Passbook.pdf"
+        }
       ],
       "form_sections": [
-        {"section": "1. OTR & Registration", "fields": ["otr_number", "application_mode", "user_category"]},
-        {"section": "2. Personal & Domicile Details", "fields": ["full_name", "date_of_birth_iso", "gender", "state", "district", "family_id"]},
-        {"section": "3. Academic & Institution Details", "fields": ["institute_name", "highest_class_or_degree", "passed_previous_class", "fee_amount_inr"]},
-        {"section": "4. Caste & Income Verification", "fields": ["caste_category", "annual_income_inr", "issue_date_iso", "certificate_number"]},
-        {"section": "5. Bank Account (DBT)", "fields": ["bank_name", "account_number_masked", "ifsc_code"]}
-      ]
+        {
+          "section": "1. OTR & Registration",
+          "fields": [
+            "otr_number",
+            "application_mode",
+            "user_category"
+          ]
+        },
+        {
+          "section": "2. Personal & Domicile Details",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "gender",
+            "state",
+            "district",
+            "family_id"
+          ]
+        },
+        {
+          "section": "3. Academic & Institution Details",
+          "fields": [
+            "institute_name",
+            "highest_class_or_degree",
+            "passed_previous_class",
+            "fee_amount_inr"
+          ]
+        },
+        {
+          "section": "4. Caste & Income Verification",
+          "fields": [
+            "caste_category",
+            "annual_income_inr",
+            "issue_date_iso",
+            "certificate_number"
+          ]
+        },
+        {
+          "section": "5. Bank Account (DBT)",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 15000,
+      "benefit_frequency": "annual"
     },
     {
       "scheme_id": "up_post_matric_sc_st",
@@ -58,7 +164,10 @@
       "status_tracking_url": "https://scholarship.up.gov.in/ and https://pfms.nic.in/",
       "disbursement_timeline": "Institute forwarding -> District Scholarship Committee verification -> Aadhaar-seeded PFMS DBT in phases (typically 2-4 months after forwarding closes / before FY end).",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["SC", "ST"],
+      "allowed_categories": [
+        "SC",
+        "ST"
+      ],
       "max_annual_income_inr": 250000,
       "income_cert_max_age_days": 1095,
       "min_age": 15,
@@ -69,26 +178,131 @@
       "description": "Full fee reimbursement and monthly stipend for Scheduled Caste (SC) and Scheduled Tribe (ST) students pursuing post-matric studies in UP.",
       "eligibility_rules": {
         "permanent_up_resident": true,
-        "allowed_categories": ["SC", "ST"],
+        "allowed_categories": [
+          "SC",
+          "ST"
+        ],
         "requires_post_class10_regular": true,
         "max_annual_income_inr": 250000,
         "income_cert_max_age_days": 1095
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Aadhaar / Citizen Identity Proof", "label_hi": "आधार / नागरिक पहचान पत्र", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_Identity_Proof.pdf"},
-        {"slot_id": "income_cert", "order": 2, "label_en": "e-District Income Certificate (<= Rs. 2,50,000)", "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹2,50,000)", "required": true, "extractor_type": "income_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "02_Income_Certificate.pdf"},
-        {"slot_id": "caste_cert", "order": 3, "label_en": "e-District SC/ST Caste Certificate", "label_hi": "ई-डिस्ट्रिक्ट एससी/एसटी जाति प्रमाण पत्र", "required": true, "extractor_type": "caste_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "03_SC_ST_Caste_Certificate.pdf"},
-        {"slot_id": "prev_marksheet", "order": 4, "label_en": "Previous Qualifying Marksheet", "label_hi": "पिछली उत्तीर्ण परीक्षा की अंकतालिका", "required": true, "extractor_type": "academic_or_skill", "portal_format": "pdf", "max_kb": 200, "export_filename": "04_Previous_Marksheet.pdf"},
-        {"slot_id": "fee_bonafide", "order": 5, "label_en": "Current Fee Receipt & Admission Proof", "label_hi": "वर्तमान शुल्क रसीद एवं प्रवेश प्रमाण", "required": true, "extractor_type": "academic_or_skill", "portal_format": "pdf", "max_kb": 200, "export_filename": "05_Fee_Receipt_Bonafide.pdf"},
-        {"slot_id": "bank_passbook", "order": 6, "label_en": "NPCI/Aadhaar-Seeded Bank Passbook", "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "06_Bank_Passbook.pdf"}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Aadhaar / Citizen Identity Proof",
+          "label_hi": "आधार / नागरिक पहचान पत्र",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_Identity_Proof.pdf"
+        },
+        {
+          "slot_id": "income_cert",
+          "order": 2,
+          "label_en": "e-District Income Certificate (<= Rs. 2,50,000)",
+          "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹2,50,000)",
+          "required": true,
+          "extractor_type": "income_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "02_Income_Certificate.pdf"
+        },
+        {
+          "slot_id": "caste_cert",
+          "order": 3,
+          "label_en": "e-District SC/ST Caste Certificate",
+          "label_hi": "ई-डिस्ट्रिक्ट एससी/एसटी जाति प्रमाण पत्र",
+          "required": true,
+          "extractor_type": "caste_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "03_SC_ST_Caste_Certificate.pdf"
+        },
+        {
+          "slot_id": "prev_marksheet",
+          "order": 4,
+          "label_en": "Previous Qualifying Marksheet",
+          "label_hi": "पिछली उत्तीर्ण परीक्षा की अंकतालिका",
+          "required": true,
+          "extractor_type": "academic_or_skill",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "04_Previous_Marksheet.pdf"
+        },
+        {
+          "slot_id": "fee_bonafide",
+          "order": 5,
+          "label_en": "Current Fee Receipt & Admission Proof",
+          "label_hi": "वर्तमान शुल्क रसीद एवं प्रवेश प्रमाण",
+          "required": true,
+          "extractor_type": "academic_or_skill",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "05_Fee_Receipt_Bonafide.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 6,
+          "label_en": "NPCI/Aadhaar-Seeded Bank Passbook",
+          "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "06_Bank_Passbook.pdf"
+        }
       ],
       "form_sections": [
-        {"section": "1. OTR & Registration", "fields": ["otr_number", "application_mode", "user_category"]},
-        {"section": "2. Personal & Domicile Details", "fields": ["full_name", "date_of_birth_iso", "gender", "state", "district", "family_id"]},
-        {"section": "3. Academic & Institution Details", "fields": ["institute_name", "highest_class_or_degree", "passed_previous_class", "fee_amount_inr"]},
-        {"section": "4. Caste & Income Verification", "fields": ["caste_category", "annual_income_inr", "issue_date_iso", "certificate_number"]},
-        {"section": "5. Bank Account (DBT)", "fields": ["bank_name", "account_number_masked", "ifsc_code"]}
-      ]
+        {
+          "section": "1. OTR & Registration",
+          "fields": [
+            "otr_number",
+            "application_mode",
+            "user_category"
+          ]
+        },
+        {
+          "section": "2. Personal & Domicile Details",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "gender",
+            "state",
+            "district",
+            "family_id"
+          ]
+        },
+        {
+          "section": "3. Academic & Institution Details",
+          "fields": [
+            "institute_name",
+            "highest_class_or_degree",
+            "passed_previous_class",
+            "fee_amount_inr"
+          ]
+        },
+        {
+          "section": "4. Caste & Income Verification",
+          "fields": [
+            "caste_category",
+            "annual_income_inr",
+            "issue_date_iso",
+            "certificate_number"
+          ]
+        },
+        {
+          "section": "5. Bank Account (DBT)",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 15000,
+      "benefit_frequency": "annual"
     },
     {
       "scheme_id": "up_kanya_sumangala",
@@ -103,7 +317,12 @@
       "status_tracking_url": "https://mksy.up.gov.in/",
       "disbursement_timeline": "Block/Tehsil & DPO verification -> milestone-based PFMS DBT (typically 45-90 days post-verification).",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "allowed_categories": [
+        "General",
+        "OBC",
+        "SC",
+        "ST"
+      ],
       "max_annual_income_inr": 300000,
       "income_cert_max_age_days": 1095,
       "min_age": 0,
@@ -120,22 +339,113 @@
         "income_cert_max_age_days": 1095,
         "max_children_per_family": 2,
         "max_girls_per_family": 2,
-        "exceptions": ["twins_at_second_delivery", "adopted_orphan_girl"]
+        "exceptions": [
+          "twins_at_second_delivery",
+          "adopted_orphan_girl"
+        ]
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Parent / Applicant Aadhaar & UP Residence Proof", "label_hi": "माता-पिता/आवेदक का आधार एवं निवास प्रमाण", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_Identity_Proof.pdf"},
-        {"slot_id": "income_cert", "order": 2, "label_en": "e-District Income Certificate (<= Rs. 3,00,000)", "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹3,00,000)", "required": true, "extractor_type": "income_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "02_Income_Certificate.pdf"},
-        {"slot_id": "birth_cert", "order": 3, "label_en": "Girl Child Birth Certificate", "label_hi": "बालिका का जन्म प्रमाण पत्र", "required": true, "extractor_type": "vital_or_medical", "portal_format": "pdf", "max_kb": 100, "export_filename": "03_Birth_Certificate.pdf"},
-        {"slot_id": "stage_proof", "order": 4, "label_en": "Vaccination Card / School-College Admission Proof", "label_hi": "टीकाकरण कार्ड / विद्यालय-महाविद्यालय प्रवेश प्रमाण", "required": true, "extractor_type": "academic_or_skill", "portal_format": "pdf", "max_kb": 200, "export_filename": "04_Stage_Milestone_Proof.pdf"},
-        {"slot_id": "bank_passbook", "order": 5, "label_en": "Parent / Girl Child Bank Passbook (DBT)", "label_hi": "बैंक पासबुक (DBT सक्रिय)", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "05_Bank_Passbook.pdf"}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Parent / Applicant Aadhaar & UP Residence Proof",
+          "label_hi": "माता-पिता/आवेदक का आधार एवं निवास प्रमाण",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_Identity_Proof.pdf"
+        },
+        {
+          "slot_id": "income_cert",
+          "order": 2,
+          "label_en": "e-District Income Certificate (<= Rs. 3,00,000)",
+          "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹3,00,000)",
+          "required": true,
+          "extractor_type": "income_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "02_Income_Certificate.pdf"
+        },
+        {
+          "slot_id": "birth_cert",
+          "order": 3,
+          "label_en": "Girl Child Birth Certificate",
+          "label_hi": "बालिका का जन्म प्रमाण पत्र",
+          "required": true,
+          "extractor_type": "vital_or_medical",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "03_Birth_Certificate.pdf"
+        },
+        {
+          "slot_id": "stage_proof",
+          "order": 4,
+          "label_en": "UP Form-5 Birth / Immunization Proof OR School Admission / Marksheet",
+          "label_hi": "यूपी फॉर्म-5 जन्म / टीकाकरण प्रमाण अथवा विद्यालय प्रवेश / अंकतालिका",
+          "required": true,
+          "extractor_type": "academic_or_skill",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "04_Stage_Milestone_Proof.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 5,
+          "label_en": "Parent / Girl Child Bank Passbook (DBT)",
+          "label_hi": "बैंक पासबुक (DBT सक्रिय)",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "05_Bank_Passbook.pdf"
+        }
       ],
       "form_sections": [
-        {"section": "1. Citizen Registration", "fields": ["full_name", "district", "state", "family_id"]},
-        {"section": "2. Parent & Family Income", "fields": ["annual_income_inr", "issue_date_iso", "certificate_number"]},
-        {"section": "3. Girl Child & Milestone Stage", "fields": ["subject_name", "date_of_birth_iso", "gender", "event_date"]},
-        {"section": "4. School / Vaccination Proof", "fields": ["institute_name", "highest_class_or_degree"]},
-        {"section": "5. Bank Account (DBT)", "fields": ["bank_name", "account_number_masked", "ifsc_code"]}
-      ]
+        {
+          "section": "1. Citizen Registration",
+          "fields": [
+            "full_name",
+            "district",
+            "state",
+            "family_id"
+          ]
+        },
+        {
+          "section": "2. Parent & Family Income",
+          "fields": [
+            "annual_income_inr",
+            "issue_date_iso",
+            "certificate_number"
+          ]
+        },
+        {
+          "section": "3. Girl Child & Milestone Stage",
+          "fields": [
+            "subject_name",
+            "date_of_birth_iso",
+            "gender",
+            "event_date"
+          ]
+        },
+        {
+          "section": "4. School / Vaccination Proof",
+          "fields": [
+            "institute_name",
+            "highest_class_or_degree"
+          ]
+        },
+        {
+          "section": "5. Bank Account (DBT)",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 25000,
+      "benefit_frequency": "milestone_total"
     },
     {
       "scheme_id": "up_old_age_pension",
@@ -150,7 +460,12 @@
       "status_tracking_url": "https://sspy-up.gov.in/",
       "disbursement_timeline": "BDO/SDM -> DSWO/DPO/DDWO approval -> quarterly DBT installments (Rs. 1,000/month released quarterly).",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "allowed_categories": [
+        "General",
+        "OBC",
+        "SC",
+        "ST"
+      ],
       "max_annual_income_rural_inr": 46080,
       "max_annual_income_urban_inr": 56460,
       "income_cert_max_age_days": 1095,
@@ -169,17 +484,90 @@
         "no_other_pension": true
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Aadhaar / Age Proof (Age >= 60)", "label_hi": "आधार कार्ड / आयु प्रमाण पत्र (60+ वर्ष)", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_Age_Proof.pdf"},
-        {"slot_id": "income_cert", "order": 2, "label_en": "e-District Income Certificate (Rural <=46,080 / Urban <=56,460)", "label_hi": "आय प्रमाण पत्र (ग्रामीण <=₹46,080 / शहरी <=₹56,460)", "required": true, "extractor_type": "income_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "02_Income_Certificate.pdf"},
-        {"slot_id": "bank_passbook", "order": 3, "label_en": "NPCI/Aadhaar-Seeded Bank Passbook", "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "03_Bank_Passbook.pdf"},
-        {"slot_id": "passport_photo", "order": 4, "label_en": "Passport Size Photograph (JPG <= 50 KB)", "label_hi": "पासपोर्ट आकार की फोटो (JPG <= 50 KB)", "required": false, "extractor_type": "bank_or_photo", "portal_format": "jpg", "max_kb": 50, "export_filename": "04_Passport_Photo.jpg", "is_photo": true}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Aadhaar / Age Proof (Age >= 60)",
+          "label_hi": "आधार कार्ड / आयु प्रमाण पत्र (60+ वर्ष)",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_Age_Proof.pdf"
+        },
+        {
+          "slot_id": "income_cert",
+          "order": 2,
+          "label_en": "e-District Income Certificate (Rural <=46,080 / Urban <=56,460)",
+          "label_hi": "आय प्रमाण पत्र (ग्रामीण <=₹46,080 / शहरी <=₹56,460)",
+          "required": true,
+          "extractor_type": "income_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "02_Income_Certificate.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 3,
+          "label_en": "NPCI/Aadhaar-Seeded Bank Passbook",
+          "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "03_Bank_Passbook.pdf"
+        },
+        {
+          "slot_id": "passport_photo",
+          "order": 4,
+          "label_en": "Passport Size Photograph (JPG <= 50 KB)",
+          "label_hi": "पासपोर्ट आकार की फोटो (JPG <= 50 KB)",
+          "required": false,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "jpg",
+          "max_kb": 50,
+          "export_filename": "04_Passport_Photo.jpg",
+          "is_photo": true
+        }
       ],
       "form_sections": [
-        {"section": "1. District & Area Classification", "fields": ["state", "district", "residence_area", "family_id"]},
-        {"section": "2. Applicant Personal & Age Details", "fields": ["full_name", "date_of_birth_iso", "applicant_age", "gender"]},
-        {"section": "3. Bank Account (DBT)", "fields": ["bank_name", "account_number_masked", "ifsc_code"]},
-        {"section": "4. Income Verification", "fields": ["annual_income_inr", "issue_date_iso", "certificate_number"]}
-      ]
+        {
+          "section": "1. District & Area Classification",
+          "fields": [
+            "state",
+            "district",
+            "residence_area",
+            "family_id"
+          ]
+        },
+        {
+          "section": "2. Applicant Personal & Age Details",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "applicant_age",
+            "gender"
+          ]
+        },
+        {
+          "section": "3. Bank Account (DBT)",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        },
+        {
+          "section": "4. Income Verification",
+          "fields": [
+            "annual_income_inr",
+            "issue_date_iso",
+            "certificate_number"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 12000,
+      "benefit_frequency": "annual"
     },
     {
       "scheme_id": "up_widow_pension",
@@ -194,7 +582,12 @@
       "status_tracking_url": "https://sspy-up.gov.in/",
       "disbursement_timeline": "BDO/SDM -> DSWO/DPO/DDWO approval -> quarterly DBT installments (Rs. 1,000/month released quarterly).",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "allowed_categories": [
+        "General",
+        "OBC",
+        "SC",
+        "ST"
+      ],
       "max_annual_income_inr": 200000,
       "income_cert_max_age_days": 1095,
       "min_age": 18,
@@ -216,17 +609,91 @@
         "no_other_pension": true
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Aadhaar / Citizen Identity Proof (Female >= 18)", "label_hi": "आधार / पहचान पत्र (महिला >= 18 वर्ष)", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_Identity_Proof.pdf"},
-        {"slot_id": "income_cert", "order": 2, "label_en": "e-District Income Certificate (<= Rs. 2,00,000)", "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹2,00,000)", "required": true, "extractor_type": "income_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "02_Income_Certificate.pdf"},
-        {"slot_id": "death_cert", "order": 3, "label_en": "Husband's Death Certificate", "label_hi": "पति का मृत्यु प्रमाण पत्र", "required": true, "extractor_type": "vital_or_medical", "portal_format": "pdf", "max_kb": 100, "export_filename": "03_Husband_Death_Certificate.pdf"},
-        {"slot_id": "bank_passbook", "order": 4, "label_en": "NPCI/Aadhaar-Seeded Bank Passbook", "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "04_Bank_Passbook.pdf"}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Aadhaar / Citizen Identity Proof (Female >= 18)",
+          "label_hi": "आधार / पहचान पत्र (महिला >= 18 वर्ष)",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_Identity_Proof.pdf"
+        },
+        {
+          "slot_id": "income_cert",
+          "order": 2,
+          "label_en": "e-District Income Certificate (<= Rs. 2,00,000)",
+          "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹2,00,000)",
+          "required": true,
+          "extractor_type": "income_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "02_Income_Certificate.pdf"
+        },
+        {
+          "slot_id": "death_cert",
+          "order": 3,
+          "label_en": "Husband's Death Certificate",
+          "label_hi": "पति का मृत्यु प्रमाण पत्र",
+          "required": true,
+          "extractor_type": "vital_or_medical",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "03_Husband_Death_Certificate.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 4,
+          "label_en": "NPCI/Aadhaar-Seeded Bank Passbook",
+          "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "04_Bank_Passbook.pdf"
+        }
       ],
       "form_sections": [
-        {"section": "1. District & Area Classification", "fields": ["state", "district", "residence_area", "family_id"]},
-        {"section": "2. Applicant & Widowhood Verification", "fields": ["full_name", "date_of_birth_iso", "applicant_age", "gender", "subject_name", "event_date"]},
-        {"section": "3. Bank Account (DBT)", "fields": ["bank_name", "account_number_masked", "ifsc_code"]},
-        {"section": "4. Income & Death Certificate", "fields": ["annual_income_inr", "issue_date_iso", "certificate_number"]}
-      ]
+        {
+          "section": "1. District & Area Classification",
+          "fields": [
+            "state",
+            "district",
+            "residence_area",
+            "family_id"
+          ]
+        },
+        {
+          "section": "2. Applicant & Widowhood Verification",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "applicant_age",
+            "gender",
+            "subject_name",
+            "event_date"
+          ]
+        },
+        {
+          "section": "3. Bank Account (DBT)",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        },
+        {
+          "section": "4. Income & Death Certificate",
+          "fields": [
+            "annual_income_inr",
+            "issue_date_iso",
+            "certificate_number"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 12000,
+      "benefit_frequency": "annual"
     },
     {
       "scheme_id": "up_divyang_pension",
@@ -241,7 +708,12 @@
       "status_tracking_url": "https://sspy-up.gov.in/",
       "disbursement_timeline": "BDO/SDM -> DSWO/DPO/DDWO approval -> quarterly DBT installments (Rs. 1,000/month released quarterly).",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "allowed_categories": [
+        "General",
+        "OBC",
+        "SC",
+        "ST"
+      ],
       "max_annual_income_rural_inr": 46080,
       "max_annual_income_urban_inr": 56460,
       "leprosy_max_annual_income_inr": 200000,
@@ -264,17 +736,91 @@
         "no_other_pension": true
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Aadhaar / Citizen Identity Proof (Age >= 18)", "label_hi": "आधार / पहचान पत्र (आयु >= 18)", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_Identity_Proof.pdf"},
-        {"slot_id": "income_cert", "order": 2, "label_en": "e-District Income Certificate", "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र", "required": true, "extractor_type": "income_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "02_Income_Certificate.pdf"},
-        {"slot_id": "disability_cert", "order": 3, "label_en": "UDID / CMO Disability Certificate (>= 40%)", "label_hi": "UDID / CMO दिव्यांगता प्रमाण पत्र (>= 40%)", "required": true, "extractor_type": "vital_or_medical", "portal_format": "pdf", "max_kb": 200, "export_filename": "03_UDID_Disability_Certificate.pdf"},
-        {"slot_id": "bank_passbook", "order": 4, "label_en": "NPCI/Aadhaar-Seeded Bank Passbook", "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "04_Bank_Passbook.pdf"}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Aadhaar / Citizen Identity Proof (Age >= 18)",
+          "label_hi": "आधार / पहचान पत्र (आयु >= 18)",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_Identity_Proof.pdf"
+        },
+        {
+          "slot_id": "income_cert",
+          "order": 2,
+          "label_en": "e-District Income Certificate",
+          "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र",
+          "required": true,
+          "extractor_type": "income_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "02_Income_Certificate.pdf"
+        },
+        {
+          "slot_id": "disability_cert",
+          "order": 3,
+          "label_en": "UDID / CMO Disability Certificate (>= 40%)",
+          "label_hi": "UDID / CMO दिव्यांगता प्रमाण पत्र (>= 40%)",
+          "required": true,
+          "extractor_type": "vital_or_medical",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "03_UDID_Disability_Certificate.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 4,
+          "label_en": "NPCI/Aadhaar-Seeded Bank Passbook",
+          "label_hi": "बैंक पासबुक (NPCI/आधार सीडेड)",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "04_Bank_Passbook.pdf"
+        }
       ],
       "form_sections": [
-        {"section": "1. District & Residence Type", "fields": ["state", "district", "residence_area", "family_id"]},
-        {"section": "2. Applicant Identity & Age", "fields": ["full_name", "date_of_birth_iso", "applicant_age", "gender"]},
-        {"section": "3. Disability / UDID Verification", "fields": ["disability_percent", "is_leprosy", "udid_number"]},
-        {"section": "4. Income & Bank Account (DBT)", "fields": ["annual_income_inr", "issue_date_iso", "bank_name", "account_number_masked", "ifsc_code"]}
-      ]
+        {
+          "section": "1. District & Residence Type",
+          "fields": [
+            "state",
+            "district",
+            "residence_area",
+            "family_id"
+          ]
+        },
+        {
+          "section": "2. Applicant Identity & Age",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "applicant_age",
+            "gender"
+          ]
+        },
+        {
+          "section": "3. Disability / UDID Verification",
+          "fields": [
+            "disability_percent",
+            "is_leprosy",
+            "udid_number"
+          ]
+        },
+        {
+          "section": "4. Income & Bank Account (DBT)",
+          "fields": [
+            "annual_income_inr",
+            "issue_date_iso",
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 12000,
+      "benefit_frequency": "annual"
     },
     {
       "scheme_id": "up_samuhik_vivah",
@@ -289,7 +835,12 @@
       "status_tracking_url": "https://cmsvy.upsdc.gov.in/",
       "disbursement_timeline": "District verification before scheduled mass marriage event -> DBT grant + marriage items disbursed around event date.",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "allowed_categories": [
+        "General",
+        "OBC",
+        "SC",
+        "ST"
+      ],
       "max_annual_income_inr": 300000,
       "income_cert_max_age_days": 1095,
       "min_age": 18,
@@ -309,19 +860,111 @@
         "min_registration_days_prior": 7
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Bride Aadhaar & Age Proof (>= 18 yrs)", "label_hi": "वधू का आधार एवं आयु प्रमाण (>= 18 वर्ष)", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Bride_Aadhaar_Age_Proof.pdf"},
-        {"slot_id": "groom_id", "order": 2, "label_en": "Groom Aadhaar & Age Proof (>= 21 yrs)", "label_hi": "वर का आधार एवं आयु प्रमाण (>= 21 वर्ष)", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "02_Groom_Aadhaar_Age_Proof.pdf"},
-        {"slot_id": "income_cert", "order": 3, "label_en": "e-District Income Certificate (<= Rs. 3,00,000)", "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹3,00,000)", "required": true, "extractor_type": "income_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "03_Income_Certificate.pdf"},
-        {"slot_id": "caste_cert", "order": 4, "label_en": "Caste Certificate (SC/ST/OBC; Optional for General)", "label_hi": "जाति प्रमाण पत्र (SC/ST/OBC; सामान्य हेतु वैकल्पिक)", "required": false, "extractor_type": "caste_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "04_Caste_Certificate.pdf"},
-        {"slot_id": "remarriage_proof", "order": 5, "label_en": "Death Cert / Divorce Decree (If Remarriage)", "label_hi": "मृत्यु प्रमाण पत्र / तलाक डिक्री (पुनर्विवाह हेतु)", "required": false, "extractor_type": "vital_or_medical", "portal_format": "pdf", "max_kb": 100, "export_filename": "05_Remarriage_Proof.pdf"},
-        {"slot_id": "bank_passbook", "order": 6, "label_en": "Bride Bank Passbook (DBT)", "label_hi": "वधू की बैंक पासबुक (DBT)", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "06_Bride_Bank_Passbook.pdf"}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Bride Aadhaar & Age Proof (>= 18 yrs)",
+          "label_hi": "वधू का आधार एवं आयु प्रमाण (>= 18 वर्ष)",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Bride_Aadhaar_Age_Proof.pdf"
+        },
+        {
+          "slot_id": "groom_id",
+          "order": 2,
+          "label_en": "Groom Aadhaar & Age Proof (>= 21 yrs)",
+          "label_hi": "वर का आधार एवं आयु प्रमाण (>= 21 वर्ष)",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "02_Groom_Aadhaar_Age_Proof.pdf"
+        },
+        {
+          "slot_id": "income_cert",
+          "order": 3,
+          "label_en": "e-District Income Certificate (<= Rs. 3,00,000)",
+          "label_hi": "ई-डिस्ट्रिक्ट आय प्रमाण पत्र (<= ₹3,00,000)",
+          "required": true,
+          "extractor_type": "income_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "03_Income_Certificate.pdf"
+        },
+        {
+          "slot_id": "caste_cert",
+          "order": 4,
+          "label_en": "Caste Certificate (SC/ST/OBC; Optional for General)",
+          "label_hi": "जाति प्रमाण पत्र (SC/ST/OBC; सामान्य हेतु वैकल्पिक)",
+          "required": false,
+          "extractor_type": "caste_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "04_Caste_Certificate.pdf"
+        },
+        {
+          "slot_id": "remarriage_proof",
+          "order": 5,
+          "label_en": "Death Cert / Divorce Decree (If Remarriage)",
+          "label_hi": "मृत्यु प्रमाण पत्र / तलाक डिक्री (पुनर्विवाह हेतु)",
+          "required": false,
+          "extractor_type": "vital_or_medical",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "05_Remarriage_Proof.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 6,
+          "label_en": "Bride Bank Passbook (DBT)",
+          "label_hi": "वधू की बैंक पासबुक (DBT)",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "06_Bride_Bank_Passbook.pdf"
+        }
       ],
       "form_sections": [
-        {"section": "1. Bride Details (Age >= 18)", "fields": ["full_name", "date_of_birth_iso", "applicant_age", "state", "district"]},
-        {"section": "2. Groom Details (Age >= 21)", "fields": ["groom_name", "groom_dob", "groom_age"]},
-        {"section": "3. Family Income & Caste", "fields": ["annual_income_inr", "issue_date_iso", "caste_category"]},
-        {"section": "4. Bride Bank Account (DBT)", "fields": ["bank_name", "account_number_masked", "ifsc_code"]}
-      ]
+        {
+          "section": "1. Bride Details (Age >= 18)",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "applicant_age",
+            "state",
+            "district"
+          ]
+        },
+        {
+          "section": "2. Groom Details (Age >= 21)",
+          "fields": [
+            "groom_name",
+            "groom_dob",
+            "groom_age"
+          ]
+        },
+        {
+          "section": "3. Family Income & Caste",
+          "fields": [
+            "annual_income_inr",
+            "issue_date_iso",
+            "caste_category"
+          ]
+        },
+        {
+          "section": "4. Bride Bank Account (DBT)",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 51000,
+      "benefit_frequency": "one_time"
     },
     {
       "scheme_id": "up_pm_kisan_agristack",
@@ -336,7 +979,12 @@
       "status_tracking_url": "https://pmkisan.gov.in/",
       "disbursement_timeline": "Tehsil/District land verification + eKYC -> Rs. 6,000/year in three Rs. 2,000 four-monthly DBT installments.",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "allowed_categories": [
+        "General",
+        "OBC",
+        "SC",
+        "ST"
+      ],
       "max_annual_income_inr": null,
       "min_age": 18,
       "max_age": 120,
@@ -358,16 +1006,76 @@
         ]
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Aadhaar Card & eKYC Proof", "label_hi": "आधार कार्ड एवं ई-केवाईसी प्रमाण", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_eKYC_Proof.pdf"},
-        {"slot_id": "khatauni", "order": 2, "label_en": "UP Bhulekh Khatauni / Landholding Record", "label_hi": "यूपी भूलेख खतौनी / भूमि अभिलेख", "required": true, "extractor_type": "land_or_business", "portal_format": "pdf", "max_kb": 200, "export_filename": "02_Khatauni_Land_Record.pdf"},
-        {"slot_id": "bank_passbook", "order": 3, "label_en": "Aadhaar-Seeded Bank Passbook (DBT)", "label_hi": "आधार-सीडेड बैंक पासबुक (DBT)", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "03_Bank_Passbook.pdf"}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Aadhaar Card & eKYC Proof",
+          "label_hi": "आधार कार्ड एवं ई-केवाईसी प्रमाण",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_eKYC_Proof.pdf"
+        },
+        {
+          "slot_id": "khatauni",
+          "order": 2,
+          "label_en": "UP Bhulekh Khatauni / Landholding Record",
+          "label_hi": "यूपी भूलेख खतौनी / भूमि अभिलेख",
+          "required": true,
+          "extractor_type": "land_or_business",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "02_Khatauni_Land_Record.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 3,
+          "label_en": "Aadhaar-Seeded Bank Passbook (DBT)",
+          "label_hi": "आधार-सीडेड बैंक पासबुक (DBT)",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "03_Bank_Passbook.pdf"
+        }
       ],
       "form_sections": [
-        {"section": "1. Farmer Identity & eKYC", "fields": ["full_name", "date_of_birth_iso", "gender", "state", "district"]},
-        {"section": "2. Landholding (AgriStack / Khatauni)", "fields": ["holder_name", "land_area_hectares", "document_subtype"]},
-        {"section": "3. Exclusion Self-Declaration", "fields": ["family_id"]},
-        {"section": "4. Bank Account (DBT)", "fields": ["bank_name", "account_number_masked", "ifsc_code"]}
-      ]
+        {
+          "section": "1. Farmer Identity & eKYC",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "gender",
+            "state",
+            "district"
+          ]
+        },
+        {
+          "section": "2. Landholding (AgriStack / Khatauni)",
+          "fields": [
+            "holder_name",
+            "land_area_hectares",
+            "document_subtype"
+          ]
+        },
+        {
+          "section": "3. Exclusion Self-Declaration",
+          "fields": [
+            "family_id"
+          ]
+        },
+        {
+          "section": "4. Bank Account (DBT)",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 6000,
+      "benefit_frequency": "annual"
     },
     {
       "scheme_id": "up_krishak_durghatna",
@@ -382,7 +1090,12 @@
       "status_tracking_url": "https://bor.up.gov.in/KAS/",
       "disbursement_timeline": "DM/Tehsildar inquiry after claim filing (within 45/75 days) -> state revenue DBT sanction (typically 60-90 days post-inquiry).",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "allowed_categories": [
+        "General",
+        "OBC",
+        "SC",
+        "ST"
+      ],
       "max_annual_income_inr": null,
       "min_age": 18,
       "max_age": 70,
@@ -402,18 +1115,100 @@
         "requires_landholding_or_bataidari": true
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Victim / Claimant Aadhaar & Age Proof (18–70 yrs)", "label_hi": "किसान / आश्रित आधार एवं आयु प्रमाण (18–70 वर्ष)", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_Identity_Proof.pdf"},
-        {"slot_id": "khatauni", "order": 2, "label_en": "Khatauni / Registered Lease / Bataidari Proof", "label_hi": "खतौनी / पंजीकृत पट्टा / बटाईदारी प्रमाण", "required": true, "extractor_type": "land_or_business", "portal_format": "pdf", "max_kb": 200, "export_filename": "02_Khatauni_Bataidari_Proof.pdf"},
-        {"slot_id": "death_or_disability_cert", "order": 3, "label_en": "Death Certificate or Medical Disability Certificate", "label_hi": "मृत्यु प्रमाण पत्र अथवा चिकित्सा दिव्यांगता प्रमाण पत्र", "required": true, "extractor_type": "vital_or_medical", "portal_format": "pdf", "max_kb": 200, "export_filename": "03_Death_or_Medical_Cert.pdf"},
-        {"slot_id": "fir_postmortem", "order": 4, "label_en": "FIR / GD Entry & Post-Mortem Report", "label_hi": "एफ.आई.आर. एवं पोस्टमार्टम रिपोर्ट", "required": true, "extractor_type": "vital_or_medical", "portal_format": "pdf", "max_kb": 200, "export_filename": "04_FIR_PostMortem_Report.pdf"},
-        {"slot_id": "bank_passbook", "order": 5, "label_en": "Claimant Bank Passbook (DBT)", "label_hi": "आश्रित/किसान बैंक पासबुक (DBT)", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "05_Claimant_Bank_Passbook.pdf"}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Victim / Claimant Aadhaar & Age Proof (18–70 yrs)",
+          "label_hi": "किसान / आश्रित आधार एवं आयु प्रमाण (18–70 वर्ष)",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_Identity_Proof.pdf"
+        },
+        {
+          "slot_id": "khatauni",
+          "order": 2,
+          "label_en": "Khatauni / Registered Lease / Bataidari Proof",
+          "label_hi": "खतौनी / पंजीकृत पट्टा / बटाईदारी प्रमाण",
+          "required": true,
+          "extractor_type": "land_or_business",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "02_Khatauni_Bataidari_Proof.pdf"
+        },
+        {
+          "slot_id": "death_or_disability_cert",
+          "order": 3,
+          "label_en": "Death Certificate or Medical Disability Certificate",
+          "label_hi": "मृत्यु प्रमाण पत्र अथवा चिकित्सा दिव्यांगता प्रमाण पत्र",
+          "required": true,
+          "extractor_type": "vital_or_medical",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "03_Death_or_Medical_Cert.pdf"
+        },
+        {
+          "slot_id": "fir_postmortem",
+          "order": 4,
+          "label_en": "FIR / GD Entry & Post-Mortem Report",
+          "label_hi": "एफ.आई.आर. एवं पोस्टमार्टम रिपोर्ट",
+          "required": true,
+          "extractor_type": "vital_or_medical",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "04_FIR_PostMortem_Report.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 5,
+          "label_en": "Claimant Bank Passbook (DBT)",
+          "label_hi": "आश्रित/किसान बैंक पासबुक (DBT)",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "05_Claimant_Bank_Passbook.pdf"
+        }
       ],
       "form_sections": [
-        {"section": "1. Affected Farmer Identity (Age 18-70)", "fields": ["full_name", "date_of_birth_iso", "applicant_age", "state", "district"]},
-        {"section": "2. Land / Bataidari Verification", "fields": ["holder_name", "land_area_hectares", "document_subtype"]},
-        {"section": "3. Accident & Claim Timeline (45/75 Days)", "fields": ["event_date", "document_subtype", "disability_percent"]},
-        {"section": "4. Claimant Bank Account (DBT)", "fields": ["bank_name", "account_number_masked", "ifsc_code"]}
-      ]
+        {
+          "section": "1. Affected Farmer Identity (Age 18-70)",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "applicant_age",
+            "state",
+            "district"
+          ]
+        },
+        {
+          "section": "2. Land / Bataidari Verification",
+          "fields": [
+            "holder_name",
+            "land_area_hectares",
+            "document_subtype"
+          ]
+        },
+        {
+          "section": "3. Accident & Claim Timeline (45/75 Days)",
+          "fields": [
+            "event_date",
+            "document_subtype",
+            "disability_percent"
+          ]
+        },
+        {
+          "section": "4. Claimant Bank Account (DBT)",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 500000,
+      "benefit_frequency": "one_time"
     },
     {
       "scheme_id": "up_cm_yuva",
@@ -428,7 +1223,12 @@
       "status_tracking_url": "https://msme.cmyuva.org.in/",
       "disbursement_timeline": "DIC screening -> partner bank sanction & interest-free loan disbursement (typically 30-60 days after bank verification).",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "allowed_categories": [
+        "General",
+        "OBC",
+        "SC",
+        "ST"
+      ],
       "max_annual_income_inr": null,
       "min_age": 21,
       "max_age": 40,
@@ -446,21 +1246,134 @@
         "no_other_subsidy_loan_except_pmsvanidhi": true
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Aadhaar & UP Address Proof (Age 21–40)", "label_hi": "आधार एवं उत्तर प्रदेश पता प्रमाण (21–40 वर्ष)", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_Address_Proof.pdf"},
-        {"slot_id": "pan_card", "order": 2, "label_en": "PAN Card", "label_hi": "पैन कार्ड", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "02_PAN_Card.pdf"},
-        {"slot_id": "education_cert", "order": 3, "label_en": "Class 8+ Marksheet & Age Proof", "label_hi": "कक्षा 8+ अंकतालिका एवं आयु प्रमाण", "required": true, "extractor_type": "academic_or_skill", "portal_format": "pdf", "max_kb": 200, "export_filename": "03_Class8Plus_Marksheet.pdf"},
-        {"slot_id": "skill_cert", "order": 4, "label_en": "Skill Training / ITI / Diploma / Degree Certificate", "label_hi": "कौशल प्रशिक्षण / ITI / डिप्लोमा / डिग्री प्रमाण पत्र", "required": true, "extractor_type": "academic_or_skill", "portal_format": "pdf", "max_kb": 200, "export_filename": "04_Skill_Training_Certificate.pdf"},
-        {"slot_id": "project_report", "order": 5, "label_en": "Enterprise Project Report (DPR)", "label_hi": "उद्यम परियोजना रिपोर्ट (Project Report)", "required": true, "extractor_type": "land_or_business", "portal_format": "pdf", "max_kb": 300, "export_filename": "05_Project_Report.pdf"},
-        {"slot_id": "bank_passbook", "order": 6, "label_en": "Bank Passbook 1st Page", "label_hi": "बैंक पासबुक प्रथम पृष्ठ", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "06_Bank_Passbook_FirstPage.pdf"},
-        {"slot_id": "affidavit", "order": 7, "label_en": "Notarized Non-Subsidy Affidavit (Optional for Pre-Audit)", "label_hi": "नोटराइज्ड शपथ पत्र (वैकल्पिक)", "required": false, "extractor_type": "land_or_business", "portal_format": "pdf", "max_kb": 200, "export_filename": "07_Notarized_Affidavit.pdf"},
-        {"slot_id": "photo_sig", "order": 8, "label_en": "Passport Photo & Signature (JPG <= 20 KB)", "label_hi": "पासपोर्ट फोटो एवं हस्ताक्षर (JPG <= 20 KB)", "required": false, "extractor_type": "bank_or_photo", "portal_format": "jpg", "max_kb": 20, "export_filename": "08_Photo_Signature.jpg", "is_photo": true}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Aadhaar & UP Address Proof (Age 21–40)",
+          "label_hi": "आधार एवं उत्तर प्रदेश पता प्रमाण (21–40 वर्ष)",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_Address_Proof.pdf"
+        },
+        {
+          "slot_id": "pan_card",
+          "order": 2,
+          "label_en": "PAN Card",
+          "label_hi": "पैन कार्ड",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "02_PAN_Card.pdf"
+        },
+        {
+          "slot_id": "education_cert",
+          "order": 3,
+          "label_en": "Class 8+ Marksheet & Age Proof",
+          "label_hi": "कक्षा 8+ अंकतालिका एवं आयु प्रमाण",
+          "required": true,
+          "extractor_type": "academic_or_skill",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "03_Class8Plus_Marksheet.pdf"
+        },
+        {
+          "slot_id": "skill_cert",
+          "order": 4,
+          "label_en": "Skill Training / ITI / Diploma / Degree Certificate",
+          "label_hi": "कौशल प्रशिक्षण / ITI / डिप्लोमा / डिग्री प्रमाण पत्र",
+          "required": true,
+          "extractor_type": "academic_or_skill",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "04_Skill_Training_Certificate.pdf"
+        },
+        {
+          "slot_id": "project_report",
+          "order": 5,
+          "label_en": "Enterprise Project Report (DPR)",
+          "label_hi": "उद्यम परियोजना रिपोर्ट (Project Report)",
+          "required": true,
+          "extractor_type": "land_or_business",
+          "portal_format": "pdf",
+          "max_kb": 300,
+          "export_filename": "05_Project_Report.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 6,
+          "label_en": "Bank Passbook 1st Page",
+          "label_hi": "बैंक पासबुक प्रथम पृष्ठ",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "06_Bank_Passbook_FirstPage.pdf"
+        },
+        {
+          "slot_id": "affidavit",
+          "order": 7,
+          "label_en": "Notarized Non-Subsidy Affidavit (Optional for Pre-Audit)",
+          "label_hi": "नोटराइज्ड शपथ पत्र (वैकल्पिक)",
+          "required": false,
+          "extractor_type": "land_or_business",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "07_Notarized_Affidavit.pdf"
+        },
+        {
+          "slot_id": "photo_sig",
+          "order": 8,
+          "label_en": "Passport Photo & Signature (JPG <= 20 KB)",
+          "label_hi": "पासपोर्ट फोटो एवं हस्ताक्षर (JPG <= 20 KB)",
+          "required": false,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "jpg",
+          "max_kb": 20,
+          "export_filename": "08_Photo_Signature.jpg",
+          "is_photo": true
+        }
       ],
       "form_sections": [
-        {"section": "1. Applicant Identity & PAN (Age 21-40)", "fields": ["full_name", "date_of_birth_iso", "applicant_age", "pan_number", "state", "district"]},
-        {"section": "2. Education & Skill Qualification", "fields": ["highest_class_or_degree", "skill_cert_present", "institute_name"]},
-        {"section": "3. Enterprise Project Proposal", "fields": ["trade_name", "project_cost_inr"]},
-        {"section": "4. Bank Account", "fields": ["bank_name", "account_number_masked", "ifsc_code"]}
-      ]
+        {
+          "section": "1. Applicant Identity & PAN (Age 21-40)",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "applicant_age",
+            "pan_number",
+            "state",
+            "district"
+          ]
+        },
+        {
+          "section": "2. Education & Skill Qualification",
+          "fields": [
+            "highest_class_or_degree",
+            "skill_cert_present",
+            "institute_name"
+          ]
+        },
+        {
+          "section": "3. Enterprise Project Proposal",
+          "fields": [
+            "trade_name",
+            "project_cost_inr"
+          ]
+        },
+        {
+          "section": "4. Bank Account",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 500000,
+      "benefit_frequency": "credit_limit"
     },
     {
       "scheme_id": "up_vishwakarma_2",
@@ -475,7 +1388,12 @@
       "status_tracking_url": "https://msme1connect.up.gov.in/Home/SchemesList/69",
       "disbursement_timeline": "District Industries Centre (DIC) selection -> 6-day training + toolkit & stipend release post-training.",
       "required_state": "Uttar Pradesh",
-      "allowed_categories": ["General", "OBC", "SC", "ST"],
+      "allowed_categories": [
+        "General",
+        "OBC",
+        "SC",
+        "ST"
+      ],
       "max_annual_income_inr": null,
       "min_age": 18,
       "max_age": 120,
@@ -508,31 +1426,152 @@
         "Solar Technician and Welder"
       ],
       "trade_aliases": {
-        "Carpenter": ["carpenter", "badhai", "woodwork", "wood worker", "furniture"],
-        "Tailor": ["tailor", "darzi", "stitching", "sewing"],
-        "Basket Maker": ["basket", "tokri", "bunkar", "basket weaver"],
-        "Barber": ["barber", "nai", "hair", "salon"],
-        "Goldsmith": ["goldsmith", "sunar", "jewellery", "jewelry"],
-        "Blacksmith": ["blacksmith", "lohar", "iron"],
-        "Potter": ["potter", "kumhar", "clay", "terracotta"],
-        "Cobbler": ["cobbler", "mochi", "shoe", "leather", "footwear"],
-        "Confectioner": ["confectioner", "halwai", "sweet"],
-        "Washerman": ["washerman", "dhobi", "laundry"],
-        "Mason": ["mason", "rajmistri", "masonry", "construction"],
-        "Weaver": ["weaver", "bunkar", "handloom", "weaving"],
-        "Locksmith": ["locksmith", "tala", "lock"],
-        "Toy Maker": ["toy", "khilona"],
-        "Brassware Artisan": ["brass", "peetal", "metalcraft", "brassware", "handicraft metal"],
-        "Bamboo and Cane Artisan": ["bamboo", "cane", "bans", "bent"],
-        "Electrician": ["electrician", "electrical", "wiring"],
-        "Plumber": ["plumber", "plumbing", "pipe"],
-        "Mobile Repair Technician": ["mobile repair", "smartphone repair", "mobile technician"],
-        "AC and Refrigerator Mechanic": ["ac", "refrigerator", "fridge", "hvac", "air conditioner"],
-        "Beauty Parlour and Cosmetology": ["beauty", "parlour", "parlor", "cosmetology", "makeup"],
-        "Boutique and Fashion Designing": ["boutique", "fashion", "garment design"],
-        "Computer Hardware and DTP": ["computer", "hardware", "dtp", "desktop publishing"],
-        "Auto and Two-Wheeler Mechanic": ["auto mechanic", "two-wheeler", "bike mechanic", "automobile", "motor mechanic"],
-        "Solar Technician and Welder": ["solar", "welder", "welding", "fabrication"]
+        "Carpenter": [
+          "carpenter",
+          "badhai",
+          "woodwork",
+          "wood worker",
+          "furniture"
+        ],
+        "Tailor": [
+          "tailor",
+          "darzi",
+          "stitching",
+          "sewing"
+        ],
+        "Basket Maker": [
+          "basket",
+          "tokri",
+          "bunkar",
+          "basket weaver"
+        ],
+        "Barber": [
+          "barber",
+          "nai",
+          "hair",
+          "salon"
+        ],
+        "Goldsmith": [
+          "goldsmith",
+          "sunar",
+          "jewellery",
+          "jewelry"
+        ],
+        "Blacksmith": [
+          "blacksmith",
+          "lohar",
+          "iron"
+        ],
+        "Potter": [
+          "potter",
+          "kumhar",
+          "clay",
+          "terracotta"
+        ],
+        "Cobbler": [
+          "cobbler",
+          "mochi",
+          "shoe",
+          "leather",
+          "footwear"
+        ],
+        "Confectioner": [
+          "confectioner",
+          "halwai",
+          "sweet"
+        ],
+        "Washerman": [
+          "washerman",
+          "dhobi",
+          "laundry"
+        ],
+        "Mason": [
+          "mason",
+          "rajmistri",
+          "masonry",
+          "construction"
+        ],
+        "Weaver": [
+          "weaver",
+          "bunkar",
+          "handloom",
+          "weaving"
+        ],
+        "Locksmith": [
+          "locksmith",
+          "tala",
+          "lock"
+        ],
+        "Toy Maker": [
+          "toy",
+          "khilona"
+        ],
+        "Brassware Artisan": [
+          "brass",
+          "peetal",
+          "metalcraft",
+          "brassware",
+          "handicraft metal"
+        ],
+        "Bamboo and Cane Artisan": [
+          "bamboo",
+          "cane",
+          "bans",
+          "bent"
+        ],
+        "Electrician": [
+          "electrician",
+          "electrical",
+          "wiring"
+        ],
+        "Plumber": [
+          "plumber",
+          "plumbing",
+          "pipe"
+        ],
+        "Mobile Repair Technician": [
+          "mobile repair",
+          "smartphone repair",
+          "mobile technician"
+        ],
+        "AC and Refrigerator Mechanic": [
+          "ac",
+          "refrigerator",
+          "fridge",
+          "hvac",
+          "air conditioner"
+        ],
+        "Beauty Parlour and Cosmetology": [
+          "beauty",
+          "parlour",
+          "parlor",
+          "cosmetology",
+          "makeup"
+        ],
+        "Boutique and Fashion Designing": [
+          "boutique",
+          "fashion",
+          "garment design"
+        ],
+        "Computer Hardware and DTP": [
+          "computer",
+          "hardware",
+          "dtp",
+          "desktop publishing"
+        ],
+        "Auto and Two-Wheeler Mechanic": [
+          "auto mechanic",
+          "two-wheeler",
+          "bike mechanic",
+          "automobile",
+          "motor mechanic"
+        ],
+        "Solar Technician and Welder": [
+          "solar",
+          "welder",
+          "welding",
+          "fabrication"
+        ]
       },
       "benefit_type": "Free 10-day skill training + toolkit up to ₹15,000 + collateral-free loan up to ₹10,00,000 (15% margin-money subsidy)",
       "benefit_summary": "Free up to 10-day skill training, modern toolkit up to ₹15,000, and interest-free collateral-free loan up to ₹10,00,000 with 15% margin-money subsidy (no income cap or caste bar).",
@@ -547,19 +1586,216 @@
         "notified_trades_count": 25
       },
       "document_slots": [
-        {"slot_id": "id_card", "order": 1, "label_en": "Aadhaar / UP Residence & Age Proof (>= 18)", "label_hi": "आधार / यूपी निवास एवं आयु प्रमाण (>= 18 वर्ष)", "required": true, "extractor_type": "identity", "portal_format": "pdf", "max_kb": 100, "export_filename": "01_Aadhaar_Residence_Proof.pdf"},
-        {"slot_id": "trade_cert", "order": 2, "label_en": "Traditional/Modern Trade Verification Certificate", "label_hi": "पारंपरिक/आधुनिक ट्रेड सत्यापन प्रमाण पत्र", "required": true, "extractor_type": "land_or_business", "portal_format": "pdf", "max_kb": 200, "export_filename": "02_Trade_Verification_Certificate.pdf"},
-        {"slot_id": "bank_passbook", "order": 3, "label_en": "Bank Passbook / Cancelled Cheque", "label_hi": "बैंक पासबुक / कैंसल्ड चेक", "required": true, "extractor_type": "bank_or_photo", "portal_format": "pdf", "max_kb": 100, "export_filename": "03_Bank_Passbook.pdf"},
-        {"slot_id": "caste_or_disability", "order": 4, "label_en": "Caste / Disability Certificate (Optional)", "label_hi": "जाति / दिव्यांग प्रमाण पत्र (वैकल्पिक)", "required": false, "extractor_type": "caste_cert", "portal_format": "pdf", "max_kb": 100, "export_filename": "04_Caste_Disability_Cert.pdf"},
-        {"slot_id": "project_report", "order": 5, "label_en": "Loan Project Report (Optional)", "label_hi": "ऋण परियोजना रिपोर्ट (वैकल्पिक)", "required": false, "extractor_type": "land_or_business", "portal_format": "pdf", "max_kb": 300, "export_filename": "05_Loan_Project_Report.pdf"},
-        {"slot_id": "passport_photo", "order": 6, "label_en": "Passport Size Photograph (JPG <= 50 KB, Optional)", "label_hi": "पासपोर्ट आकार की फोटो (JPG <= 50 KB, वैकल्पिक)", "required": false, "extractor_type": "bank_or_photo", "portal_format": "jpg", "max_kb": 50, "export_filename": "06_Passport_Photo.jpg", "is_photo": true}
+        {
+          "slot_id": "id_card",
+          "order": 1,
+          "label_en": "Aadhaar / UP Residence & Age Proof (>= 18)",
+          "label_hi": "आधार / यूपी निवास एवं आयु प्रमाण (>= 18 वर्ष)",
+          "required": true,
+          "extractor_type": "identity",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "01_Aadhaar_Residence_Proof.pdf"
+        },
+        {
+          "slot_id": "trade_cert",
+          "order": 2,
+          "label_en": "Traditional/Modern Trade Verification Certificate",
+          "label_hi": "पारंपरिक/आधुनिक ट्रेड सत्यापन प्रमाण पत्र",
+          "required": true,
+          "extractor_type": "land_or_business",
+          "portal_format": "pdf",
+          "max_kb": 200,
+          "export_filename": "02_Trade_Verification_Certificate.pdf"
+        },
+        {
+          "slot_id": "bank_passbook",
+          "order": 3,
+          "label_en": "Bank Passbook / Cancelled Cheque",
+          "label_hi": "बैंक पासबुक / कैंसल्ड चेक",
+          "required": true,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "03_Bank_Passbook.pdf"
+        },
+        {
+          "slot_id": "caste_or_disability",
+          "order": 4,
+          "label_en": "Caste / Disability Certificate (Optional)",
+          "label_hi": "जाति / दिव्यांग प्रमाण पत्र (वैकल्पिक)",
+          "required": false,
+          "extractor_type": "caste_cert",
+          "portal_format": "pdf",
+          "max_kb": 100,
+          "export_filename": "04_Caste_Disability_Cert.pdf"
+        },
+        {
+          "slot_id": "project_report",
+          "order": 5,
+          "label_en": "Loan Project Report (Optional)",
+          "label_hi": "ऋण परियोजना रिपोर्ट (वैकल्पिक)",
+          "required": false,
+          "extractor_type": "land_or_business",
+          "portal_format": "pdf",
+          "max_kb": 300,
+          "export_filename": "05_Loan_Project_Report.pdf"
+        },
+        {
+          "slot_id": "passport_photo",
+          "order": 6,
+          "label_en": "Passport Size Photograph (JPG <= 50 KB, Optional)",
+          "label_hi": "पासपोर्ट आकार की फोटो (JPG <= 50 KB, वैकल्पिक)",
+          "required": false,
+          "extractor_type": "bank_or_photo",
+          "portal_format": "jpg",
+          "max_kb": 50,
+          "export_filename": "06_Passport_Photo.jpg",
+          "is_photo": true
+        }
       ],
       "form_sections": [
-        {"section": "1. Artisan Identity & UP Native Proof", "fields": ["full_name", "date_of_birth_iso", "applicant_age", "state", "district", "family_id"]},
-        {"section": "2. Notified Trade Verification (25 Trades)", "fields": ["trade_name", "document_subtype"]},
-        {"section": "3. Loan & Margin Subsidy (Optional)", "fields": ["project_cost_inr"]},
-        {"section": "4. Bank Account (DBT)", "fields": ["bank_name", "account_number_masked", "ifsc_code"]}
-      ]
+        {
+          "section": "1. Artisan Identity & UP Native Proof",
+          "fields": [
+            "full_name",
+            "date_of_birth_iso",
+            "applicant_age",
+            "state",
+            "district",
+            "family_id"
+          ]
+        },
+        {
+          "section": "2. Notified Trade Verification (25 Trades)",
+          "fields": [
+            "trade_name",
+            "document_subtype"
+          ]
+        },
+        {
+          "section": "3. Loan & Margin Subsidy (Optional)",
+          "fields": [
+            "project_cost_inr"
+          ]
+        },
+        {
+          "section": "4. Bank Account (DBT)",
+          "fields": [
+            "bank_name",
+            "account_number_masked",
+            "ifsc_code"
+          ]
+        }
+      ],
+      "annual_benefit_inr": 15000,
+      "benefit_frequency": "toolkit_grant"
     }
-  ]
+  ],
+  "remediation_catalog": {
+    "BLURRY_IMAGE": {
+      "where": "Citizen Camera / Nearest Jan Seva Kendra (CSC)",
+      "portal_url": "",
+      "fee_inr": "₹0",
+      "est_days": "Immediate (2 mins)",
+      "what_to_carry": "Original clear paper document",
+      "action_step": "Re-capture in bright daylight on a flat dark surface — avoid flash glare or hand shake."
+    },
+    "CERT_EXPIRED": {
+      "where": "UP e-District Portal or nearest Jan Seva Kendra (CSC) / Tehsil",
+      "portal_url": "https://edistrict.up.gov.in/",
+      "fee_inr": "₹15 (CSC)",
+      "est_days": "7 working days",
+      "what_to_carry": "Aadhaar, Self-declaration (Swaghoshana Patra), Ration Card / Electricity Bill",
+      "action_step": "Renew UP Income Certificate online before portal submission (3-year / 1095-day validity limit)."
+    },
+    "INCOME_EXCEEDS_CAP": {
+      "where": "Tehsildar Office / e-District Grievance Cell",
+      "portal_url": "https://edistrict.up.gov.in/",
+      "fee_inr": "₹0–15",
+      "est_days": "7–15 working days",
+      "what_to_carry": "Latest household income proof / Lekhpal reassessment request",
+      "action_step": "Verify whether family income assessment needs correction or explore eligible schemes without strict BPL income caps."
+    },
+    "INCOME_MISSING": {
+      "where": "UP e-District Portal / Tehsil Lekhpal",
+      "portal_url": "https://edistrict.up.gov.in/",
+      "fee_inr": "₹15 (CSC)",
+      "est_days": "7 working days",
+      "what_to_carry": "Original UP e-District Income Certificate with QR & serial number",
+      "action_step": "Re-upload a sharp full-page scan of your valid e-District Income Certificate clearly showing annual income INR."
+    },
+    "NAME_MISMATCH": {
+      "where": "Nearest Aadhaar Seva Kendra OR UP e-District Portal (CSC)",
+      "portal_url": "https://edistrict.up.gov.in/",
+      "fee_inr": "₹15–50",
+      "est_days": "5–10 working days",
+      "what_to_carry": "Aadhaar Card, High School/Birth Proof, Swaghoshana Patra",
+      "action_step": "Match spelling letter-for-letter across Aadhaar, Income/Caste Certificate, and Bank Passbook before applying."
+    },
+    "DOB_MISSING": {
+      "where": "Nearest Aadhaar Seva Kendra / Municipal Birth Registrar",
+      "portal_url": "https://myaadhaar.uidai.gov.in/",
+      "fee_inr": "₹50",
+      "est_days": "7–14 working days",
+      "what_to_carry": "Birth Certificate / Class 10 Marksheet",
+      "action_step": "Upload an ID scan clearly displaying DD/MM/YYYY Date of Birth for statutory age verification."
+    },
+    "STATE_MISMATCH": {
+      "where": "UP e-District Portal (Niwas Praman Patra) / Aadhaar Update Center",
+      "portal_url": "https://edistrict.up.gov.in/",
+      "fee_inr": "₹15–50",
+      "est_days": "7 working days",
+      "what_to_carry": "Uttar Pradesh Domicile Certificate (Niwas), Ration Card, Electricity Bill",
+      "action_step": "Ensure both identity proof and revenue certificates show Uttar Pradesh domicile/issuing jurisdiction."
+    },
+    "BANK_DETAILS_MISSING": {
+      "where": "Home Bank Branch / BC Sakhi",
+      "portal_url": "https://npci.org.in/",
+      "fee_inr": "₹0",
+      "est_days": "1–3 working days",
+      "what_to_carry": "Original Bank Passbook, Aadhaar Card (for NPCI/DBT seeding check)",
+      "action_step": "Upload front passbook page clearly showing Account Holder Name, Account Number, and 11-character IFSC Code."
+    },
+    "KHATAUNI_FIELDS_MISSING": {
+      "where": "UP Bhulekh Portal / Tehsil Computer Counter",
+      "portal_url": "https://upbhulekh.gov.in/",
+      "fee_inr": "₹15",
+      "est_days": "1 working day",
+      "what_to_carry": "Village name, Khata / Gata Khasra number",
+      "action_step": "Download certified UP Bhulekh Khatauni extract clearly showing Khatedar name, Khata/Gata number, and area."
+    },
+    "MISSING_REQUIRED_DOC": {
+      "where": "UP e-District / Issuing Department Portal",
+      "portal_url": "https://edistrict.up.gov.in/",
+      "fee_inr": "₹0–15",
+      "est_days": "3–7 working days",
+      "what_to_carry": "Aadhaar Card + scheme-specific supporting document",
+      "action_step": "Upload every mandatory document slot marked with * in the Step 2 document matrix before running the audit."
+    },
+    "AGE_OR_DISABILITY_CUTOFF": {
+      "where": "UP Social Welfare / CMO UDID Portal",
+      "portal_url": "https://swavlambancard.gov.in/",
+      "fee_inr": "₹0",
+      "est_days": "7–15 working days",
+      "what_to_carry": "Age proof (Birth/Class 10) or CMO Disability Medical Board report",
+      "action_step": "Verify statutory age bracket / >=40% UDID threshold, or select a matching scheme from the Family ID roster."
+    },
+    "CATEGORY_OR_GENDER_MISMATCH": {
+      "where": "UP e-District Caste Verification / Welfare Portal",
+      "portal_url": "https://edistrict.up.gov.in/",
+      "fee_inr": "₹15",
+      "est_days": "7 working days",
+      "what_to_carry": "e-District Caste Certificate + Aadhaar Card",
+      "action_step": "Select the scheme matching the applicant caste category/gender or upload the matching category certificate."
+    },
+    "CLAIM_WINDOW_EXCEEDED": {
+      "where": "Office of District Magistrate / Tehsildar (Board of Revenue)",
+      "portal_url": "https://bor.up.gov.in/KAS/",
+      "fee_inr": "₹0",
+      "est_days": "15–30 working days",
+      "what_to_carry": "FIR/Post-mortem, Khatauni, written condonation petition if 46–75 days",
+      "action_step": "Claims between 46–75 days require written District Magistrate delay condonation; claims >75 days exceed the statutory hard cap."
+    }
+  }
 }

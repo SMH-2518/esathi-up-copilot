@@ -29,6 +29,7 @@ class RuleCheck(BaseModel):
     fix_en: str
     message_localized: Optional[str] = None
     fix_localized: Optional[str] = None
+    remediation: Optional[Dict[str, Any]] = None
 
 
 class SchemeEvaluation(BaseModel):
@@ -51,6 +52,7 @@ class AuditResult(BaseModel):
     scheme_matches: List[SchemeEvaluation]
     summary_message_en: str
     extracted_summary: Dict[str, Any]
+    remediations: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 def _parse_date(date_str: Optional[str]) -> Optional[date]:
@@ -158,6 +160,34 @@ def load_schemes_config(config_path: Optional[str] = None) -> List[Dict[str, Any
     return data.get("schemes", [])
 
 
+def load_remediation_catalog(config_path: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
+    """Load structured remediation guidance cards from rules/up_schemes.json."""
+    if config_path is None:
+        base_dir = Path(__file__).resolve().parent.parent
+        config_path = str(base_dir / "rules" / "up_schemes.json")
+
+    with open(config_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return data.get("remediation_catalog", {})
+
+
+def _classify_scheme_rule_code(rule_text: str) -> str:
+    low = (rule_text or "").lower()
+    if "income" in low or "cap" in low or "limit" in low:
+        return "INCOME_EXCEEDS_CAP"
+    if "missing required document" in low or "mandatory" in low or "certificate is required" in low:
+        return "MISSING_REQUIRED_DOC"
+    if "age" in low or "disability" in low or "udid" in low or "class 8" in low:
+        return "AGE_OR_DISABILITY_CUTOFF"
+    if "accident" in low or "window" in low or "hard cap" in low:
+        return "CLAIM_WINDOW_EXCEEDED"
+    if "ifsc" in low or "bank" in low:
+        return "BANK_DETAILS_MISSING"
+    if "khatauni" in low:
+        return "KHATAUNI_FIELDS_MISSING"
+    return "CATEGORY_OR_GENDER_MISMATCH"
+
+
 def audit_citizen_application(
     id_doc: IdentityDocData,
     income_doc: Optional[IncomeCertData],
@@ -168,24 +198,75 @@ def audit_citizen_application(
     target_scheme_id: Optional[str] = None,
     extracted_slots: Optional[Dict[str, Any]] = None,
     uploaded_slot_ids: Optional[List[str]] = None,
+    slot_metrics: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> AuditResult:
     """
     Execute 100% deterministic cross-document validation and welfare scheme matching.
 
     Fail-Closed Policy:
     Fails closed if date_of_birth_iso, state, or scheme-required fields (annual_income_inr,
-    issuing_state, disability_percent, accident_date_iso, trade_name, etc.) are missing/None.
+    issuing_state, disability_percent, accident_date_iso, trade_name, etc.), or mandatory
+    upload blur quality (Laplacian variance < 60.0) fail verification.
     """
     today = as_of_date or date.today()
     schemes = load_schemes_config(schemes_config_path)
+    remediation_catalog = load_remediation_catalog(schemes_config_path)
     slots_map = extracted_slots or {}
     uploaded_set = set(uploaded_slot_ids) if uploaded_slot_ids is not None else None
     target_scheme = next((s for s in schemes if s.get("scheme_id") == target_scheme_id), None) if target_scheme_id else None
 
     target_slot_ids = {sl.get("slot_id") for sl in (target_scheme or {}).get("document_slots", [])}
+    target_slot_req_map = {
+        sl.get("slot_id"): bool(sl.get("required"))
+        for sl in (target_scheme or {}).get("document_slots", [])
+        if sl.get("slot_id")
+    }
     requires_income_doc = (target_scheme is None) or ("income_cert" in target_slot_ids)
     # If caller explicitly passed income_doc with empty/missing values on an income-free scheme, skip income cert checks.
     doc_checks: List[RuleCheck] = []
+
+    # =========================================================================
+    # CHECK 0: Hard Fail-Closed Blur Gate (BLURRY_IMAGE) on Mandatory Slots
+    # =========================================================================
+    if slot_metrics:
+        blur_threshold = 60.0
+        for sl_id, sm in slot_metrics.items():
+            if not isinstance(sm, dict):
+                continue
+            if "required" in sm:
+                is_mandatory = bool(sm.get("required"))
+            elif sl_id in target_slot_req_map:
+                is_mandatory = target_slot_req_map[sl_id]
+            else:
+                is_mandatory = True
+            if not is_mandatory:
+                continue
+
+            raw_blur = sm.get("blur_score")
+            is_blurry = bool(sm.get("is_blurry")) or (raw_blur is not None and float(raw_blur) < blur_threshold)
+            if is_blurry:
+                slot_lbl = sm.get("label") or sl_id
+                blur_str = f"{float(raw_blur):.1f}" if raw_blur is not None else "Unknown"
+                rem = remediation_catalog.get("BLURRY_IMAGE")
+                doc_checks.append(
+                    RuleCheck(
+                        rule_id="BLURRY_IMAGE",
+                        label=f"Scan Clarity ({slot_lbl})",
+                        passed=False,
+                        expected=f"Sharp readable scan (blur_score >= {blur_threshold:.0f})",
+                        actual=f"{slot_lbl}: blur_score={blur_str} (< {blur_threshold:.0f})",
+                        severity="CRITICAL",
+                        message_en=(
+                            f"Uploaded document '{slot_lbl}' failed sharpness inspection "
+                            f"(blur_score={blur_str} < {blur_threshold:.0f}). Government portals automatically reject illegible/blurred scans."
+                        ),
+                        fix_en=(rem or {}).get(
+                            "action_step",
+                            "Re-capture in bright daylight on a flat dark surface — avoid flash glare or camera shake.",
+                        ),
+                        remediation=rem,
+                    )
+                )
 
     # =========================================================================
     # CHECK 1: Cross-Document Name Audit (NAME_MISMATCH)
@@ -798,6 +879,27 @@ def audit_citizen_application(
         "residence_area": residence_area,
     }
 
+    # Attach structured remediation guidance to any failed RuleCheck or target-scheme eligibility failure
+    remediations: List[Dict[str, Any]] = []
+    seen_codes = set()
+    for chk in doc_checks:
+        if not chk.passed:
+            code = "CERT_EXPIRED" if chk.rule_id == "CERT_EXPIRED" else chk.rule_id
+            if chk.remediation is None and code in remediation_catalog:
+                chk.remediation = remediation_catalog[code]
+            if chk.remediation:
+                remediations.append({"rule_id": chk.rule_id, "label": chk.label, **chk.remediation})
+                seen_codes.add(chk.rule_id)
+
+    if target_scheme_id:
+        t_eval = next((s for s in scheme_matches if s.scheme_id == target_scheme_id), None)
+        if t_eval and t_eval.failed_rules:
+            for r_txt in t_eval.failed_rules:
+                r_code = _classify_scheme_rule_code(r_txt)
+                if r_code not in seen_codes and r_code in remediation_catalog:
+                    remediations.append({"rule_id": r_code, "label": r_txt, **remediation_catalog[r_code]})
+                    seen_codes.add(r_code)
+
     return AuditResult(
         overall_status=overall_status,
         readiness_score=score,
@@ -805,4 +907,5 @@ def audit_citizen_application(
         scheme_matches=scheme_matches,
         summary_message_en=summary_message_en,
         extracted_summary=extracted_summary,
+        remediations=remediations,
     )
