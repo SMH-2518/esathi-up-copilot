@@ -269,8 +269,10 @@ def test_extractor_handles_400_failed_precondition_failovers_and_error_message()
     png_bytes = _make_dummy_png_bytes()
     precondition_err = RuntimeError("400 FAILED_PRECONDITION: User location is not supported for the API use.")
 
-    # 1. Failover to Groq qwen/qwen3.8-27b when GROQ_API_KEY is set (with reasoning_format=hidden & <think>/fence strip)
+    # 1. Fast-fail on Gemini 400 FAILED_PRECONDITION straight to Groq meta-llama/llama-4-scout-17b-16e-instruct
     ext_groq = DocumentExtractor(api_key="fake-gem", groq_api_key="fake-groq")
+    ext_groq.client = MagicMock()
+    ext_groq.client.models.generate_content.side_effect = precondition_err
     groq_resp = MagicMock()
     groq_resp.status_code = 200
     groq_resp.json.return_value = {
@@ -292,14 +294,13 @@ def test_extractor_handles_400_failed_precondition_failovers_and_error_message()
         ]
     }
     with patch("src.extractor.extract_raw_text_local", return_value={"raw_text": "", "char_count": 0, "engine": "Tesseract-OCR (eng+hin)", "available": False}), \
-         patch.object(ext_groq, "_generate_with_retry", side_effect=precondition_err), \
          patch("src.extractor.requests.post", return_value=groq_resp) as mock_post:
         id_res = ext_groq.extract_identity_card(png_bytes)
         assert id_res.full_name == "Sita Devi"
-        assert "qwen/qwen3.8-27b" in id_res._ocr_provider
+        assert "meta-llama/llama-4-scout-17b-16e-instruct" in id_res._ocr_provider
+        assert ext_groq.client.models.generate_content.call_count == 1
         sent_payload = mock_post.call_args.kwargs["json"]
-        assert sent_payload["model"] == "qwen/qwen3.8-27b"
-        assert sent_payload["reasoning_format"] == "hidden"
+        assert sent_payload["model"] == "meta-llama/llama-4-scout-17b-16e-instruct"
 
     # 1b. OCR_PRIMARY_PROVIDER=groq skips Gemini on primary path
     ext_groq_first = DocumentExtractor(api_key="fake-gem", groq_api_key="fake-groq", primary_provider="groq")
@@ -356,3 +357,38 @@ def test_ocr_scan_endpoint_runs_in_memory():
     assert data["engine"] == "Tesseract-OCR (eng+hin)"
     assert isinstance(data["available"], bool)
     assert data["telemetry"]["under_100kb"] is True
+
+
+def test_sathi_chat_obc_scholarship_payout_timeline_never_uses_stale_refusal():
+    client = TestClient(server.app)
+    query = "how much time will it take for government to provide me money in obc scholarship"
+    with patch.object(server.vernacular, "_call_llm_text", return_value=(None, "Unavailable")), \
+         patch.object(server.vernacular, "synthesize_speech", return_value=(None, "Unavailable", None)):
+        resp = client.post("/api/chat", json={"query": query, "target_lang": "en"})
+    assert resp.status_code == 200
+    reply = resp.json()["reply"]
+    assert "Verified rules are loaded only for the listed UP schemes" not in reply
+    assert "scholarship.up.gov.in" in reply or "pfms.nic.in" in reply
+
+
+def test_sathi_chat_routes_fallback_to_llama_3_1_8b_instant():
+    import src.vernacular_client as vc_mod
+
+    vc = VernacularClient(gemini_api_key="fake-gem", groq_api_key="fake-groq")
+    vc._gemini_client = MagicMock()
+    vc._gemini_client.models.generate_content.side_effect = RuntimeError("400 FAILED_PRECONDITION: User location is not supported.")
+    vc_mod._GEMINI_CHAT_GEO_BLOCKED = False
+
+    groq_chat_resp = MagicMock()
+    groq_chat_resp.status_code = 200
+    groq_chat_resp.json.return_value = {
+        "choices": [{"message": {"content": "OBC Scholarship PFMS DBT payout takes 2-4 months after verification. Track at scholarship.up.gov.in."}}]
+    }
+    with patch("src.vernacular_client.os.getenv", side_effect=lambda k, d="": "" if k == "OCR_PRIMARY_PROVIDER" else d), \
+         patch("src.vernacular_client.requests.post", return_value=groq_chat_resp) as mock_post:
+        text, provider = vc._call_llm_text("Explain OBC scholarship timeline")
+    assert "scholarship.up.gov.in" in (text or "")
+    assert "llama-3.1-8b-instant" in provider
+    assert mock_post.call_args.kwargs["json"]["model"] == "llama-3.1-8b-instant"
+    assert vc._gemini_client.models.generate_content.call_count == 1
+    vc_mod._GEMINI_CHAT_GEO_BLOCKED = False

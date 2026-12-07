@@ -26,14 +26,31 @@ from PIL import Image, ImageDraw
 from pydantic import BaseModel, Field, PrivateAttr
 import requests
 
-from src.local_ocr import extract_raw_text_local, is_tesseract_available
+from src.local_ocr import extract_raw_text_local, is_local_ocr_available, is_tesseract_available
 
 load_dotenv()
 
 PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
-FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash")
+FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite")
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_VISION_MODEL = "qwen/qwen3.8-27b"
+GROQ_VISION_MODEL = "meta-llama/llama-4-scout-17b-16e-instruct"
+GROQ_VISION_MODELS = ("meta-llama/llama-4-scout-17b-16e-instruct", "qwen/qwen3.8-27b")
+GROQ_TEXT_MODELS = ("openai/gpt-oss-120b", "openai/gpt-oss-20b")
+_DEAD_GROQ_VISION_MODELS: set[str] = set()
+
+
+def _normalize_ifsc_ocr_text(text: str) -> str:
+    """Fix common OCR O/0 confusion at position 5 of Indian 11-char IFSC codes (AAAA0BBBBBB)."""
+    if not text:
+        return text
+    return re.sub(r"\b([A-Z]{4})O([A-Z0-9]{6})\b", lambda m: f"{m.group(1)}0{m.group(2)}", text)
+
+
+def _is_groq_model_unavailable(resp: requests.Response) -> bool:
+    if resp.status_code not in (400, 404):
+        return False
+    low = (resp.text or "").lower()
+    return any(tok in low for tok in ("model_not_found", "decommissioned", "does not exist", "not supported"))
 
 
 class IdentityDocData(BaseModel):
@@ -643,7 +660,7 @@ class DocumentExtractor:
             )
 
     def is_available(self) -> bool:
-        return bool(self.client is not None or self.groq_api_key or is_tesseract_available())
+        return bool(self.client is not None or self.groq_api_key or is_local_ocr_available())
 
     def _generate_with_retry(self, **kwargs) -> Tuple[Any, str]:
         """Call Gemini API across primary + fallback models with exponential backoff."""
@@ -716,18 +733,18 @@ class DocumentExtractor:
         schema: Type[T],
         prompt: str,
         local_hint: str,
-    ) -> T:
-        """Structured extraction via Groq Vision / JSON API (e.g. qwen/qwen3.8-27b) with bounded 429 backoff."""
+    ) -> Tuple[T, str]:
+        """Structured extraction via Groq Vision cascade (llama-4-scout -> qwen3.8) with 1200px token guard."""
         schema_hint = _compact_schema_hint(schema)
 
-        # Normalize to <= 1024px JPEG in RAM to keep payloads fast & compact
+        # Vision Token Budget Guard: normalize to max 1200px JPEG q=82 in RAM
         encoded_bytes = image_bytes
         out_mime = mime_type
         try:
             with Image.open(io.BytesIO(image_bytes)) as im:
                 im_rgb = im.convert("RGB")
-                if max(im_rgb.size) > 1024:
-                    im_rgb.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+                if max(im_rgb.size) > 1200:
+                    im_rgb.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
                 buf = io.BytesIO()
                 im_rgb.save(buf, format="JPEG", quality=82, optimize=True)
                 encoded_bytes = buf.getvalue()
@@ -743,48 +760,108 @@ class DocumentExtractor:
             f"Return ONLY one valid JSON object matching these fields:\n{schema_hint}"
         )
         if local_hint:
-            full_prompt += f"\n\nOCR Hint:\n{local_hint[:1000]}"
-
-        payload: Dict[str, Any] = {
-            "model": GROQ_VISION_MODEL,
-            "temperature": 0.0,
-            "max_completion_tokens": 500,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": full_prompt},
-                        {"type": "image_url", "image_url": {"url": data_url}},
-                    ],
-                }
-            ],
-        }
-        if GROQ_VISION_MODEL.startswith("qwen/qwen3"):
-            payload["reasoning_format"] = "hidden"
+            full_prompt += f"\n\nOCR Hint:\n{_normalize_ifsc_ocr_text(local_hint)[:1000]}"
 
         headers = {
             "Authorization": f"Bearer {self.groq_api_key}",
             "Content-Type": "application/json",
             "User-Agent": "esathi-up-copilot/3.0",
         }
+        is_mock_key = self.groq_api_key.startswith("fake") or self.groq_api_key.startswith("bad")
+        models_to_try = [
+            m for m in GROQ_VISION_MODELS if is_mock_key or m not in _DEAD_GROQ_VISION_MODELS
+        ] or list(GROQ_VISION_MODELS)
 
         last_err = ""
-        for attempt in range(3):
-            resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=35.0)
-            wait_s, is_tpd = self._groq_retry_wait(resp, attempt)
-            if wait_s is not None:
-                time.sleep(wait_s)
-                continue
-            if resp.status_code >= 400:
-                last_err = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
-                raise RuntimeError(last_err)
-            data = resp.json()
-            raw_content = data["choices"][0]["message"]["content"]
-            cleaned_json = _clean_json_text(raw_content)
-            return schema.model_validate_json(cleaned_json)
+        for model_name in models_to_try:
+            payload: Dict[str, Any] = {
+                "model": model_name,
+                "temperature": 0.0,
+                "max_completion_tokens": 500,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": full_prompt},
+                            {"type": "image_url", "image_url": {"url": data_url}},
+                        ],
+                    }
+                ],
+            }
+            if model_name.startswith("qwen/qwen3"):
+                payload["reasoning_format"] = "hidden"
+
+            for attempt in range(3):
+                resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=35.0)
+                if _is_groq_model_unavailable(resp):
+                    if not is_mock_key:
+                        _DEAD_GROQ_VISION_MODELS.add(model_name)
+                    last_err = f"Groq HTTP {resp.status_code}: {resp.text[:250]}"
+                    break
+                wait_s, is_tpd = self._groq_retry_wait(resp, attempt)
+                if wait_s is not None:
+                    time.sleep(wait_s)
+                    continue
+                if resp.status_code >= 400:
+                    last_err = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
+                    if resp.status_code in (401, 403):
+                        raise RuntimeError(last_err)
+                    break
+                data = resp.json()
+                raw_content = data["choices"][0]["message"]["content"]
+                cleaned_json = _clean_json_text(raw_content)
+                return schema.model_validate_json(cleaned_json), model_name
 
         raise RuntimeError(last_err or "Groq HTTP 429: Rate limit exceeded after retries")
+
+    def _call_groq_text_json(self, prompt: str, max_tokens: int = 900) -> Tuple[str, str]:
+        """Execute structured JSON extraction against Groq text models (independent quota from Vision TPD)."""
+        headers = {
+            "Authorization": f"Bearer {self.groq_api_key}",
+            "Content-Type": "application/json",
+            "User-Agent": "esathi-up-copilot/3.0",
+        }
+        last_err = ""
+        for model_name in GROQ_TEXT_MODELS:
+            payload: Dict[str, Any] = {
+                "model": model_name,
+                "temperature": 0.0,
+                "max_completion_tokens": max(1600, max_tokens),
+                "response_format": {"type": "json_object"},
+                "messages": [{"role": "user", "content": prompt}],
+            }
+            if model_name.startswith("openai/gpt-oss"):
+                payload["reasoning_effort"] = "low"
+            for attempt in range(2):
+                resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=25.0)
+                wait_s, _ = self._groq_retry_wait(resp, attempt)
+                if wait_s is not None:
+                    time.sleep(wait_s)
+                    continue
+                if resp.status_code >= 400:
+                    last_err = f"Groq Text ({model_name}) HTTP {resp.status_code}: {resp.text[:250]}"
+                    break
+                raw_content = resp.json()["choices"][0]["message"]["content"]
+                return _clean_json_text(raw_content), model_name
+        raise RuntimeError(last_err or "Groq Text structured extraction failed")
+
+    def _extract_text_via_groq(self, schema: Type[T], prompt: str, local_hint: str) -> Tuple[T, str]:
+        """Parse local RapidOCR/Tesseract text into a validated Pydantic schema via Groq Text LLM."""
+        schema_hint = _compact_schema_hint(schema)
+        cleaned_ocr = _normalize_ifsc_ocr_text(local_hint)[:3500]
+        full_prompt = (
+            f"{prompt}\n\n"
+            f"Extract ONLY values explicitly grounded in the OCR text below. Return ONE valid JSON object matching:\n"
+            f"{schema_hint}\n\n"
+            "Rules: convert dates to YYYY-MM-DD, integers for currency/income/fee/disability_percent, "
+            "extract bank_ifsc and trailing 4 digits from masked account refs (e.g. 'ACCT-SPECIMEN-4102' -> account_last4: '4102'), "
+            "if text mentions 'Govt. of Uttar Pradesh' or 'edistrict.up.gov.in' set issuing_state to 'Uttar Pradesh', "
+            "leave missing fields null, NEVER invent values or output 12-digit Aadhaar numbers.\n\n"
+            f"OCR Text:\n{cleaned_ocr}"
+        )
+        cleaned_json, model_used = self._call_groq_text_json(full_prompt, max_tokens=1600)
+        return schema.model_validate_json(cleaned_json), model_used
 
     def _extract_structured(
         self,
@@ -839,7 +916,7 @@ class DocumentExtractor:
                 provider_errors["groq"] = "GROQ_API_KEY not configured"
                 return None
             try:
-                parsed = self._extract_via_groq(
+                parsed, used_groq_model = self._extract_via_groq(
                     image_bytes=image_bytes,
                     mime_type=mime_type,
                     schema=schema,
@@ -847,7 +924,7 @@ class DocumentExtractor:
                     local_hint=local_hint,
                 )
                 suffix = "Primary" if is_primary else "Failover"
-                parsed._ocr_provider = f"Groq Vision ({GROQ_VISION_MODEL}) ({suffix})"
+                parsed._ocr_provider = f"Groq Vision ({used_groq_model}) ({suffix})"
                 parsed._local_ocr = local_ocr
                 return parsed
             except Exception as exc:
@@ -876,7 +953,21 @@ class DocumentExtractor:
                 if res is not None:
                     return res
 
-        # 3. Failover 2: Zero-External-Vision Local Tesseract Regex Fallback
+        # 3. Failover 2: Local In-Memory OCR (RapidOCR / Tesseract) + Groq Text LLM (independent quota)
+        if (
+            local_ocr.get("char_count", 0) >= 25
+            and self.groq_api_key
+            and "HTTP 401" not in provider_errors.get("groq", "")
+        ):
+            try:
+                parsed, used_text_model = self._extract_text_via_groq(schema, prompt, local_hint)
+                parsed._ocr_provider = f"{local_ocr.get('engine', 'Local OCR')} + Groq Text ({used_text_model}) (Failover)"
+                parsed._local_ocr = local_ocr
+                return parsed
+            except Exception as exc:
+                provider_errors["groq_text"] = str(exc)
+
+        # 4. Failover 3: Zero-External-LLM Local Regex Fallback
         if local_ocr.get("char_count", 0) >= 25:
             parsed = _parse_local_ocr_regex(local_hint, doc_kind)
             parsed._ocr_provider = "Local Tesseract-OCR (Fallback)"
@@ -1172,42 +1263,53 @@ class DocumentExtractor:
                 batch_errors["groq"] = "GROQ_API_KEY not configured"
                 return None
             b64_img = base64.b64encode(sheet_bytes).decode("ascii")
-            payload: Dict[str, Any] = {
-                "model": GROQ_VISION_MODEL,
-                "temperature": 0.0,
-                "max_completion_tokens": 900,
-                "response_format": {"type": "json_object"},
-                "messages": [
-                    {
-                        "role": "user",
-                        "content": [
-                            {"type": "text", "text": prompt},
-                            {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64_img}"}},
-                        ],
-                    }
-                ],
-            }
-            if GROQ_VISION_MODEL.startswith("qwen/qwen3"):
-                payload["reasoning_format"] = "hidden"
             headers = {
                 "Authorization": f"Bearer {self.groq_api_key}",
                 "Content-Type": "application/json",
                 "User-Agent": "esathi-up-copilot/3.0",
             }
-            for attempt in range(3):
-                resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=40.0)
-                wait_s, is_tpd = self._groq_retry_wait(resp, attempt)
-                if wait_s is not None:
-                    time.sleep(wait_s)
-                    continue
-                if resp.status_code >= 400:
-                    if is_tpd:
-                        groq_tpd_exhausted = True
-                    batch_errors["groq"] = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
-                    return None
-                content = resp.json()["choices"][0]["message"]["content"]
-                used_provider = f"Groq Vision ({GROQ_VISION_MODEL}) (Batch)"
-                return json.loads(_clean_json_text(content))
+            is_mock_key = self.groq_api_key.startswith("fake") or self.groq_api_key.startswith("bad")
+            models_to_try = [
+                m for m in GROQ_VISION_MODELS if is_mock_key or m not in _DEAD_GROQ_VISION_MODELS
+            ] or list(GROQ_VISION_MODELS)
+
+            for model_name in models_to_try:
+                payload: Dict[str, Any] = {
+                    "model": model_name,
+                    "temperature": 0.0,
+                    "max_completion_tokens": 900,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": prompt},
+                                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64_img}"}},
+                            ],
+                        }
+                    ],
+                }
+                if model_name.startswith("qwen/qwen3"):
+                    payload["reasoning_format"] = "hidden"
+                for attempt in range(3):
+                    resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=40.0)
+                    if _is_groq_model_unavailable(resp):
+                        if not is_mock_key:
+                            _DEAD_GROQ_VISION_MODELS.add(model_name)
+                        batch_errors["groq"] = f"Groq HTTP {resp.status_code}: {resp.text[:250]}"
+                        break
+                    wait_s, is_tpd = self._groq_retry_wait(resp, attempt)
+                    if wait_s is not None:
+                        time.sleep(wait_s)
+                        continue
+                    if resp.status_code >= 400:
+                        if is_tpd:
+                            groq_tpd_exhausted = True
+                        batch_errors["groq"] = f"Groq HTTP {resp.status_code}: {resp.text[:300]}"
+                        break
+                    content = resp.json()["choices"][0]["message"]["content"]
+                    used_provider = f"Groq Vision ({model_name}) (Batch)"
+                    return json.loads(_clean_json_text(content))
             return None
 
         def _run_gemini_batch() -> Optional[Dict[str, Any]]:
@@ -1257,7 +1359,65 @@ class DocumentExtractor:
                 results[sl_id] = self.extract_slot(spec, img_b, mime)
             return results
 
-        if groq_tpd_exhausted and (self.client is None or gemini_precondition) and not is_tesseract_available():
+        # Failover: Local OCR (RapidOCR / Tesseract) + single Groq Text JSON batch (bypasses Vision TPD exhaustion)
+        if self.groq_api_key and "HTTP 401" not in batch_errors.get("groq", "") and is_local_ocr_available():
+            local_by_slot: Dict[str, Dict[str, Any]] = {}
+            text_blocks: List[str] = []
+            engines_used: List[str] = []
+            for sl_id, spec, img_b, _mime in ocr_items:
+                loc = extract_raw_text_local(img_b)
+                local_by_slot[sl_id] = loc
+                txt = (loc.get("raw_text") or "").strip()
+                if txt:
+                    engines_used.append(str(loc.get("engine") or "Local OCR"))
+                    ex_type = (spec or {}).get("extractor_type", "supporting")
+                    text_blocks.append(
+                        f"=== SLOT_ID: {sl_id} ({ex_type}) ===\n{_normalize_ifsc_ocr_text(txt)[:2200]}"
+                    )
+
+            if text_blocks:
+                text_prompt = (
+                    "Below is raw in-memory OCR text extracted from multiple UP citizen documents.\n"
+                    "Extract fields for EVERY slot_id and return ONE JSON object whose top-level keys are the exact slot_ids:\n"
+                    + "\n".join(schema_lines)
+                    + "\nRules: convert dates to YYYY-MM-DD, integers for annual_income_inr/project_cost_inr/fee_amount_inr/disability_percent, "
+                    "extract bank_name, bank_ifsc (11-char IFSC), and account_last4 (trailing 4 digits/chars, e.g. 'ACCT-SPECIMEN-4102' -> '4102'), "
+                    "if text mentions 'Govt. of Uttar Pradesh' or 'edistrict.up.gov.in' set issuing_state to 'Uttar Pradesh', "
+                    "leave missing fields null, NEVER invent unprinted values or output 12-digit Aadhaar numbers.\n\n"
+                    + "\n\n".join(text_blocks)
+                )
+                try:
+                    cleaned_batch, text_model = self._call_groq_text_json(text_prompt, max_tokens=1600)
+                    raw_text_dict = json.loads(cleaned_batch)
+                    eng_label = engines_used[0] if engines_used else "Local OCR"
+                    if isinstance(raw_text_dict, dict):
+                        for sl_id, spec, img_b, mime in ocr_items:
+                            sub = raw_text_dict.get(sl_id)
+                            if isinstance(sub, dict):
+                                try:
+                                    model_obj = schemas_by_slot[sl_id].model_validate(sub)
+                                    model_obj._ocr_provider = f"{eng_label} + Groq Text ({text_model}) (Batch Failover)"
+                                    model_obj._local_ocr = local_by_slot.get(sl_id, {"batched": True})
+                                    results[sl_id] = model_obj
+                                    continue
+                                except Exception:
+                                    pass
+                            # Fall back safely for any single missing sub-dict using already-computed local text / regex
+                            ex_type = (spec or {}).get("extractor_type", "supporting")
+                            doc_k = {"identity": "id_card"}.get(ex_type, ex_type)
+                            loc_hint = (local_by_slot.get(sl_id) or {}).get("raw_text", "")
+                            if len(loc_hint) >= 25:
+                                fallback_obj = _parse_local_ocr_regex(loc_hint, doc_k)
+                                fallback_obj._ocr_provider = f"{eng_label} (Regex Fallback)"
+                                fallback_obj._local_ocr = local_by_slot[sl_id]
+                                results[sl_id] = fallback_obj
+                            else:
+                                results[sl_id] = self.extract_slot(spec, img_b, mime)
+                        return results
+                except Exception as exc:
+                    batch_errors["groq_text"] = str(exc)
+
+        if groq_tpd_exhausted and (self.client is None or gemini_precondition) and not is_local_ocr_available():
             batch_errors["tesseract"] = "available=False, char_count=0"
             if gemini_precondition:
                 raise RuntimeError(

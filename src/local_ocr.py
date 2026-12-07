@@ -9,8 +9,10 @@ from __future__ import annotations
 import io
 import os
 import shutil
+import threading
 from typing import Any, Dict, Optional
 
+import numpy as np
 from PIL import Image
 
 try:
@@ -18,8 +20,16 @@ try:
 except ImportError:  # pragma: no cover - defensive fallback
     pytesseract = None  # type: ignore[assignment]
 
+try:
+    from rapidocr import RapidOCR  # type: ignore[import-untyped]
+except ImportError:  # pragma: no cover - optional wheel fallback
+    RapidOCR = None  # type: ignore[assignment]
+
 
 ENGINE_NAME = "Tesseract-OCR (eng+hin)"
+RAPIDOCR_ENGINE_NAME = "RapidOCR (ONNX CPU)"
+_RAPIDOCR_LOCK = threading.Lock()
+_RAPIDOCR_INSTANCE: Any = None
 
 WINDOWS_TESSERACT_CANDIDATES = (
     r"C:\Program Files\Tesseract-OCR\tesseract.exe",
@@ -55,27 +65,79 @@ def is_tesseract_available() -> bool:
     return True
 
 
-def extract_raw_text_local(image_bytes: bytes) -> Dict[str, Any]:
-    """Extract raw OCR text 100% in-memory from image bytes using Tesseract (eng+hin).
+def is_rapidocr_available() -> bool:
+    """Return True if pure-Python RapidOCR (onnxruntime) is importable."""
+    return RapidOCR is not None
 
-    Never writes uploaded bytes to disk. Gracefully returns available=False when
-    the system tesseract binary is not installed.
+
+def is_local_ocr_available() -> bool:
+    """Return True if either system Tesseract or in-memory RapidOCR is available."""
+    return is_tesseract_available() or is_rapidocr_available()
+
+
+def _get_rapidocr_engine() -> Any:
+    """Lazy-initialize and cache one thread-safe RapidOCR engine instance."""
+    global _RAPIDOCR_INSTANCE
+    if RapidOCR is None:
+        return None
+    if _RAPIDOCR_INSTANCE is None:
+        with _RAPIDOCR_LOCK:
+            if _RAPIDOCR_INSTANCE is None:
+                _RAPIDOCR_INSTANCE = RapidOCR()
+    return _RAPIDOCR_INSTANCE
+
+
+def _extract_via_rapidocr(image_bytes: bytes) -> Dict[str, Any]:
+    """Run in-memory ONNX CPU OCR (<=1280px cap for <250MB Render RSS safety)."""
+    engine = _get_rapidocr_engine()
+    if engine is None:
+        return {
+            "raw_text": "",
+            "char_count": 0,
+            "engine": RAPIDOCR_ENGINE_NAME,
+            "available": False,
+        }
+    try:
+        with Image.open(io.BytesIO(image_bytes)) as im:
+            im_rgb = im.convert("RGB")
+            if max(im_rgb.size) > 1280:
+                im_rgb.thumbnail((1280, 1280), Image.Resampling.LANCZOS)
+            arr = np.array(im_rgb)
+        with _RAPIDOCR_LOCK:
+            res = engine(arr)
+        txts = list(getattr(res, "txts", None) or [])
+        cleaned = "\n".join(str(t).strip() for t in txts if str(t).strip()).strip()
+        return {
+            "raw_text": cleaned,
+            "char_count": len(cleaned),
+            "engine": RAPIDOCR_ENGINE_NAME,
+            "available": True,
+        }
+    except Exception:
+        return {
+            "raw_text": "",
+            "char_count": 0,
+            "engine": RAPIDOCR_ENGINE_NAME,
+            "available": False,
+        }
+
+
+def extract_raw_text_local(image_bytes: bytes) -> Dict[str, Any]:
+    """Extract raw OCR text 100% in-memory from image bytes (Tesseract eng+hin, fallback RapidOCR).
+
+    Never writes uploaded bytes to disk. Gracefully reports available=False only when
+    both system Tesseract and in-memory RapidOCR are unavailable.
     """
     if not image_bytes:
         return {
             "raw_text": "",
             "char_count": 0,
-            "engine": ENGINE_NAME,
-            "available": is_tesseract_available(),
+            "engine": ENGINE_NAME if is_tesseract_available() else RAPIDOCR_ENGINE_NAME,
+            "available": is_local_ocr_available(),
         }
 
     if not is_tesseract_available():
-        return {
-            "raw_text": "",
-            "char_count": 0,
-            "engine": ENGINE_NAME,
-            "available": False,
-        }
+        return _extract_via_rapidocr(image_bytes)
 
     try:
         pil_img = Image.open(io.BytesIO(image_bytes)).convert("RGB")

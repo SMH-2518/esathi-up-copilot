@@ -22,9 +22,13 @@ from src.languages import DEFAULT_LANGUAGE_CODE, LANGUAGES_REGISTRY, is_rtl_lang
 load_dotenv()
 
 PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
-FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash")
+GEMINI_CHAT_MODELS = ("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite")
+FALLBACK_GEMINI_MODELS = GEMINI_CHAT_MODELS
 GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL = "qwen/qwen3.8-27b"
+GROQ_MODEL = "llama-3.1-8b-instant"
+GROQ_CHAT_MODELS = ("llama-3.1-8b-instant", "openai/gpt-oss-120b", "openai/gpt-oss-20b")
+_DEAD_GROQ_CHAT_MODELS: set[str] = set()
+_GEMINI_CHAT_GEO_BLOCKED = False
 
 EDGE_TTS_VOICES: Dict[str, str] = {
     "hi": "hi-IN-SwaraNeural",
@@ -121,16 +125,21 @@ class VernacularClient:
                 self._gemini_client = None
 
     def _call_llm_text(self, prompt: str, json_mode: bool = False) -> Tuple[Optional[str], str]:
-        """Execute text generation via Gemini with Groq failover."""
+        """Execute isolated Sathi text generation (Gemini chat -> Groq llama-3.1-8b-instant / gpt-oss fallback)."""
+        global _GEMINI_CHAT_GEO_BLOCKED
         last_exc: Optional[Exception] = None
 
-        if self._gemini_client is not None:
+        def _try_gemini_chat() -> Tuple[Optional[str], str]:
+            global _GEMINI_CHAT_GEO_BLOCKED
+            nonlocal last_exc
+            if self._gemini_client is None or _GEMINI_CHAT_GEO_BLOCKED:
+                return None, "Unavailable"
             config = (
                 types.GenerateContentConfig(response_mime_type="application/json", temperature=0.1)
                 if json_mode
                 else types.GenerateContentConfig(temperature=0.2)
             )
-            for m in FALLBACK_GEMINI_MODELS:
+            for m in GEMINI_CHAT_MODELS:
                 try:
                     resp = self._gemini_client.models.generate_content(
                         model=m,
@@ -142,45 +151,73 @@ class VernacularClient:
                 except Exception as exc:
                     last_exc = exc
                     if "FAILED_PRECONDITION" in str(exc).upper():
+                        _GEMINI_CHAT_GEO_BLOCKED = True
                         break
                     if _is_failover_err(exc):
                         continue
                     break
+            return None, "Unavailable"
 
-        should_try_groq = bool(self.groq_api_key) and (
-            self._gemini_client is None or (last_exc is not None and _is_failover_err(last_exc))
-        )
-        if should_try_groq:
-            try:
-                payload: Dict[str, Any] = {
-                    "model": GROQ_MODEL,
-                    "temperature": 0.1 if json_mode else 0.2,
-                    "messages": [{"role": "user", "content": prompt}],
-                }
-                if GROQ_MODEL.startswith("qwen/qwen3"):
-                    payload["reasoning_format"] = "hidden"
-                if json_mode:
-                    payload["response_format"] = {"type": "json_object"}
-                resp = requests.post(
-                    GROQ_CHAT_URL,
-                    json=payload,
-                    headers={
-                        "Authorization": f"Bearer {self.groq_api_key}",
-                        "Content-Type": "application/json",
-                        "User-Agent": "esathi-up-copilot/3.0",
-                    },
-                    timeout=25.0,
-                )
-                resp.raise_for_status()
-                text = resp.json()["choices"][0]["message"]["content"].strip()
-                text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
-                if text.startswith("```"):
-                    text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
-                    text = re.sub(r"\s*```$", "", text).strip()
-                if text:
-                    return text, f"Groq ({GROQ_MODEL}) (Failover)"
-            except Exception:
-                pass
+        def _try_groq_chat(is_primary: bool = False) -> Tuple[Optional[str], str]:
+            if not self.groq_api_key:
+                return None, "Unavailable"
+            is_mock_key = self.groq_api_key.startswith("fake") or self.groq_api_key.startswith("bad")
+            models_to_try = [
+                m for m in GROQ_CHAT_MODELS if is_mock_key or m not in _DEAD_GROQ_CHAT_MODELS
+            ] or list(GROQ_CHAT_MODELS)
+            headers = {
+                "Authorization": f"Bearer {self.groq_api_key}",
+                "Content-Type": "application/json",
+                "User-Agent": "esathi-up-copilot/3.0",
+            }
+            for model_name in models_to_try:
+                try:
+                    payload: Dict[str, Any] = {
+                        "model": model_name,
+                        "temperature": 0.1 if json_mode else 0.2,
+                        "messages": [{"role": "user", "content": prompt}],
+                    }
+                    if model_name.startswith("openai/gpt-oss"):
+                        payload["max_completion_tokens"] = 1000
+                        payload["reasoning_effort"] = "low"
+                    if json_mode:
+                        payload["response_format"] = {"type": "json_object"}
+                    resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=25.0)
+                    if resp.status_code in (400, 404):
+                        low = (resp.text or "").lower()
+                        if any(t in low for t in ("model_not_found", "decommissioned", "does not exist", "not supported")):
+                            if not is_mock_key:
+                                _DEAD_GROQ_CHAT_MODELS.add(model_name)
+                            continue
+                    resp.raise_for_status()
+                    text = resp.json()["choices"][0]["message"]["content"].strip()
+                    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
+                    if text.startswith("```"):
+                        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
+                        text = re.sub(r"\s*```$", "", text).strip()
+                    if text:
+                        suffix = "Primary" if is_primary else "Failover"
+                        return text, f"Groq ({model_name}) ({suffix})"
+                except Exception:
+                    continue
+            return None, "Unavailable"
+
+        prefer_groq = os.getenv("OCR_PRIMARY_PROVIDER", "").strip().lower() == "groq"
+        if prefer_groq and self.groq_api_key:
+            txt, prov = _try_groq_chat(is_primary=True)
+            if txt:
+                return txt, prov
+            txt, prov = _try_gemini_chat()
+            if txt:
+                return txt, prov
+        else:
+            txt, prov = _try_gemini_chat()
+            if txt:
+                return txt, prov
+            if self._gemini_client is None or _GEMINI_CHAT_GEO_BLOCKED or (last_exc is not None and _is_failover_err(last_exc)):
+                txt, prov = _try_groq_chat(is_primary=False)
+                if txt:
+                    return txt, prov
 
         return None, "Unavailable"
 
@@ -388,16 +425,21 @@ class VernacularClient:
 
         schemes_text = ""
         selected_block = "None selected"
+        all_schemes: List[Dict[str, Any]] = []
+        supported_names: List[str] = []
         try:
             with open(schemes_config_path, "r", encoding="utf-8") as f:
                 schemes_raw = json.load(f)
                 all_schemes = schemes_raw.get("schemes", [])
+                supported_names = [str(s.get("scheme_name")) for s in all_schemes if s.get("scheme_name")]
                 compact = [
                     {
                         "scheme_id": s.get("scheme_id"),
                         "scheme_name": s.get("scheme_name"),
                         "department": s.get("department"),
                         "official_portal_url": s.get("official_portal_url"),
+                        "status_tracking_url": s.get("status_tracking_url") or s.get("official_portal_url"),
+                        "disbursement_timeline": s.get("disbursement_timeline"),
                         "eligibility_rules": s.get("eligibility_rules"),
                         "min_age": s.get("min_age"),
                         "max_age": s.get("max_age"),
@@ -415,6 +457,8 @@ class VernacularClient:
                         "scheme_id": full_sel.get("scheme_id"),
                         "scheme_name": full_sel.get("scheme_name"),
                         "official_portal_url": full_sel.get("official_portal_url"),
+                        "status_tracking_url": full_sel.get("status_tracking_url") or full_sel.get("official_portal_url"),
+                        "disbursement_timeline": full_sel.get("disbursement_timeline"),
                         "eligibility_rules": full_sel.get("eligibility_rules"),
                         "required_documents": [sl.get("label_en") for sl in full_sel.get("document_slots", [])],
                     }, indent=2, ensure_ascii=False)
@@ -491,16 +535,22 @@ class VernacularClient:
             if history_lines:
                 history_block = "\n".join(history_lines)
 
+        supported_list_str = ", ".join(supported_names) if supported_names else "all 11 loaded UP schemes"
         system_prompt = (
             "You are 'Sathi' (साथी), the official civic services assistant for the Government of Uttar Pradesh.\n"
-            "Explain eligibility rules, rejection reasons, and Jan Seva Kendra remedies in clear, empathetic language.\n\n"
+            "Explain eligibility rules, payout disbursement timelines, status tracking portals, rejection reasons, "
+            "and Jan Seva Kendra remedies in clear, empathetic language.\n\n"
             "STRICT FAIL-CLOSED GROUNDING RULES:\n"
-            "1. Cite ONLY income caps, age bounds, validity limits (1095 days / 3 years), and document discrepancies "
-            "explicitly present in the OFFICIAL UP SCHEME RULES JSON or CURRENT DETERMINISTIC AUDIT OUTCOME below.\n"
-            "2. NEVER invent numbers, caps, or criteria. If the citizen asks about a scheme NOT listed in the injected "
-            "OFFICIAL UP SCHEME RULES JSON, explicitly state that verified rules for that scheme are not yet loaded in "
-            "this portal and direct them to edistrict.up.gov.in instead of guessing.\n"
-            f"3. Answer strictly in {lang_style} ({target_lang}). Keep your response concise (2-4 sentences).\n\n"
+            "1. Cite ONLY income caps, age bounds, validity limits (1095 days / 3 years), disbursement_timeline, "
+            "status_tracking_url, and document discrepancies explicitly present in the OFFICIAL UP SCHEME RULES JSON "
+            "or CURRENT DETERMINISTIC AUDIT OUTCOME below.\n"
+            "2. NEVER invent personal payout dates or caps. For ANY question about ANY of our loaded UP schemes "
+            f"({supported_list_str}) — including payout timing, process, eligibility, documents, or tracking — "
+            "answer directly using its loaded rules, disbursement_timeline, official_portal_url, and status_tracking_url, "
+            "and state clearly that exact disbursement dates depend on department/PFMS verification.\n"
+            "3. ONLY if the citizen specifically asks about a scheme outside those loaded schemes (e.g., PM Awas, Ration Card), "
+            "politely note that verified rules are not yet loaded for that scheme, name the supported schemes above, and link https://edistrict.up.gov.in/.\n"
+            f"4. Answer strictly in {lang_style} ({target_lang}). Keep your response concise (2-4 sentences).\n\n"
             f"OFFICIAL UP SCHEME RULES (rules/up_schemes.json):\n{schemes_text}\n\n"
             f"ACTIVE SELECTED SCHEME:\n{selected_block}\n\n"
             f"ACTIVE CITIZEN CONTEXT:\n{household_context}\n\n"
@@ -521,7 +571,7 @@ class VernacularClient:
                 "tts_provider": tts_prov,
             }
 
-        # Context-grounded offline fallback using REAL dict/object checks
+        # Deterministic rule-backed fallback (NEVER mask LLM outages with stale 3-scheme refusals)
         failed_msgs = [
             _field(c, "message_en", "")
             for c in doc_checks
@@ -530,6 +580,44 @@ class VernacularClient:
 
         q_low = citizen_query.lower()
         is_indic = target_lang in ("hi", "bho", "awa")
+        matched_scheme = None
+        if selected_scheme and selected_scheme.get("scheme_id"):
+            matched_scheme = next((s for s in all_schemes if s.get("scheme_id") == selected_scheme.get("scheme_id")), None)
+        if matched_scheme is None and all_schemes:
+            keyword_map = [
+                ("obc", "up_post_matric_obc"),
+                ("sc/st", "up_post_matric_sc_st"),
+                ("sc ", "up_post_matric_sc_st"),
+                ("st ", "up_post_matric_sc_st"),
+                ("scholarship", "up_post_matric_obc"),
+                ("छात्रवृत्ति", "up_post_matric_obc"),
+                ("kanya", "up_kanya_sumangala"),
+                ("mksy", "up_kanya_sumangala"),
+                ("sumangala", "up_kanya_sumangala"),
+                ("old age", "up_old_age_pension"),
+                ("vriddha", "up_old_age_pension"),
+                ("widow", "up_widow_pension"),
+                ("vidhwa", "up_widow_pension"),
+                ("nirashrit", "up_widow_pension"),
+                ("divyang", "up_divyang_pension"),
+                ("disability", "up_divyang_pension"),
+                ("samuhik", "up_samuhik_vivah"),
+                ("vivah", "up_samuhik_vivah"),
+                ("marriage", "up_samuhik_vivah"),
+                ("kisan", "up_pm_kisan_agristack"),
+                ("agristack", "up_pm_kisan_agristack"),
+                ("krishak", "up_krishak_durghatna"),
+                ("durghatna", "up_krishak_durghatna"),
+                ("yuva", "up_cm_yuva"),
+                ("vishwakarma", "up_vishwakarma_2"),
+                ("toolkit", "up_vishwakarma_2"),
+            ]
+            for kw, target_sid in keyword_map:
+                if kw in q_low or kw in citizen_query:
+                    matched_scheme = next((s for s in all_schemes if s.get("scheme_id") == target_sid), None)
+                    if matched_scheme:
+                        break
+
         if "expire" in q_low or "वैधता" in citizen_query or "3 year" in q_low or "1095" in q_low:
             offline_text = (
                 "उत्तर प्रदेश राजस्व विभाग के शासनादेश के अनुसार आय प्रमाण पत्र जारी होने की तिथि से ठीक 3 वर्ष (1095 दिन) तक ही मान्य होता है। कृपया edistrict.up.gov.in या जन सेवा केंद्र (CSC) से नवीनीकरण कराएं।"
@@ -549,11 +637,21 @@ class VernacularClient:
                 if is_indic
                 else f"Audit (score {readiness_score}/100) detected: {issue_summary}. Please resolve these via edistrict.up.gov.in or a Jan Seva Kendra."
             )
+        elif matched_scheme is not None:
+            sname = matched_scheme.get("scheme_name", "this UP scheme")
+            timeline = matched_scheme.get("disbursement_timeline") or "Disbursement depends on department verification and PFMS DBT release."
+            track = matched_scheme.get("status_tracking_url") or matched_scheme.get("official_portal_url") or "https://edistrict.up.gov.in/"
+            benefit = matched_scheme.get("benefit_summary") or ""
+            offline_text = (
+                f"{sname} के अंतर्गत: {benefit} प्रक्रिया व भुगतान समय-सीमा: {timeline}। सटीक स्थिति व भुगतान ट्रैक करने के लिए {track} देखें।"
+                if is_indic
+                else f"Under {sname}: {benefit} Typical disbursement process & timeline: {timeline} Exact personal payout dates depend on department/PFMS verification—track live status at {track}."
+            )
         else:
             offline_text = (
-                "सत्यापित नियम केवल सूचीबद्ध उत्तर प्रदेश योजनाओं (छात्रवृत्ति, वृद्धावस्था पेंशन, कन्या सुमंगला) के लिए उपलब्ध हैं। अन्य योजनाओं की जानकारी हेतु edistrict.up.gov.in देखें।"
+                "साथी AI सेवा अभी व्यस्त है — कृपया थोड़ी देर बाद पुनः प्रयास करें, या हमारे 11 समर्थित यूपी योजनाओं में से एक चुनें अथवा edistrict.up.gov.in देखें।"
                 if is_indic
-                else "Verified rules are loaded only for the listed UP schemes (Post-Matric Scholarships, Old Age Pension, MKSY). For other schemes or live assistance, please visit edistrict.up.gov.in."
+                else f"Sathi AI service is temporarily busy — please retry in a moment. Supported UP schemes ({len(supported_names)} loaded: {supported_list_str}) or visit https://edistrict.up.gov.in/."
             )
 
         audio_bytes, tts_prov, audio_mime = self.synthesize_speech(offline_text, target_lang)
@@ -561,7 +659,7 @@ class VernacularClient:
             "reply_text": offline_text,
             "audio_bytes": audio_bytes,
             "audio_mime_type": audio_mime,
-            "provider": f"Grounded Offline Fallback + {tts_prov}",
-            "chat_provider": "Grounded Offline Fallback",
+            "provider": f"Deterministic Rule-Backed Fallback + {tts_prov}",
+            "chat_provider": "Deterministic Rule-Backed Fallback",
             "tts_provider": tts_prov,
         }

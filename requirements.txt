@@ -14,3 +14,5 @@ pytest>=8.0.0
 reportlab>=4.0.0
 pymupdf>=1.24.0
 qrcode>=7.0.0
+rapidocr>=3.0.0
+onnxruntime>=1.19.0

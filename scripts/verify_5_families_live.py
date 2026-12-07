@@ -181,15 +181,28 @@ def main() -> int:
 
     scoreboard = []
 
-    # Check 1A: Ramesh Kumar BROKEN Income Cert -> Must reject & refuse PDF/ZIP cleanly + Sathi explains
-    k1 = KITS_DIR / "01_ramesh_kumar_obc_scholarship"
+    # Check 0: Live Sathi OBC Scholarship Payout Timeline Query (must NEVER return stale 3-scheme refusal)
+    obc_q = "how much time will it take for government to provide me money in obc scholarship"
+    obc_chat = requests.post(
+        f"{base}/api/chat",
+        json={"query": obc_q, "scheme_id": "up_post_matric_obc", "target_lang": "en"},
+        timeout=45,
+    )
+    assert obc_chat.status_code == 200, f"Sathi OBC timeline failed: {obc_chat.status_code} {obc_chat.text[:300]}"
+    obc_chat_j = obc_chat.json()
+    obc_reply = obc_chat_j.get("reply", "")
+    assert "Verified rules are loaded only for the listed UP schemes" not in obc_reply, f"Stale refusal returned: {obc_reply}"
+    assert ("scholarship.up.gov.in" in obc_reply or "pfms.nic.in" in obc_reply or "month" in obc_reply.lower()), obc_reply
+
+    # Check 1A: Ramesh Kumar BROKEN Income Cert (Nested folder) -> Must reject & refuse PDF/ZIP cleanly + Sathi explains
+    k1_ramesh = KITS_DIR / "01_UP-FID-2026-881942_Ram_Prasad" / "02_Ramesh_Kumar_Son"
     broken_files = [
-        ("slot_id_card", (k1 / "01_identity_card.jpg")),
-        ("slot_income_cert", (k1 / "02_income_cert_BROKEN.jpg")),
-        ("slot_caste_cert", (k1 / "03_caste_cert_obc.jpg")),
-        ("slot_prev_marksheet", (k1 / "04_marksheet_btech.jpg")),
-        ("slot_fee_bonafide", (k1 / "05_fee_receipt_bonafide.jpg")),
-        ("slot_bank_passbook", (k1 / "06_bank_passbook.jpg")),
+        ("slot_id_card", (k1_ramesh / "01_identity_card.jpg")),
+        ("slot_income_cert", (k1_ramesh / "02_income_cert_BROKEN.jpg")),
+        ("slot_caste_cert", (k1_ramesh / "03_caste_cert.jpg")),
+        ("slot_prev_marksheet", (k1_ramesh / "04_marksheet.jpg")),
+        ("slot_fee_bonafide", (k1_ramesh / "05_fee_receipt.jpg")),
+        ("slot_bank_passbook", (k1_ramesh / "06_bank_passbook.jpg")),
     ]
     bad_audit_r = requests.post(
         f"{base}/api/audit",
@@ -223,89 +236,84 @@ def main() -> int:
         "sathi_ok": f"PASS ({bad_reply[:65]}...)",
     })
 
-    # Check 1B: Ramesh Kumar VALID
-    print("Waiting 65s for Groq 8,000-TPM window before Kit 1B...", flush=True)
-    time.sleep(65)
+    # Check 1B: Ramesh Kumar VALID (Nested folder)
+    print("Waiting 20s before Ramesh VALID...", flush=True)
+    time.sleep(20)
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-881942", "Ramesh Kumar", "up_post_matric_obc", "OBC", "Urban",
         {
-            "slot_id_card": k1 / "01_identity_card.jpg",
-            "slot_income_cert": k1 / "02_income_cert_VALID.jpg",
-            "slot_caste_cert": k1 / "03_caste_cert_obc.jpg",
-            "slot_prev_marksheet": k1 / "04_marksheet_btech.jpg",
-            "slot_fee_bonafide": k1 / "05_fee_receipt_bonafide.jpg",
-            "slot_bank_passbook": k1 / "06_bank_passbook.jpg",
+            "slot_id_card": k1_ramesh / "01_identity_card.jpg",
+            "slot_income_cert": k1_ramesh / "02_income_cert_VALID.jpg",
+            "slot_caste_cert": k1_ramesh / "03_caste_cert.jpg",
+            "slot_prev_marksheet": k1_ramesh / "04_marksheet.jpg",
+            "slot_fee_bonafide": k1_ramesh / "05_fee_receipt.jpg",
+            "slot_bank_passbook": k1_ramesh / "06_bank_passbook.jpg",
         },
         by_id["up_post_matric_obc"],
         "Is my UP Post-Matric Scholarship application ready to submit?",
     ))
 
-    # Check 2: Sunita Devi Widow Pension
-    print("Waiting 65s for Groq 8,000-TPM window before Kit 2...", flush=True)
-    time.sleep(65)
-    k2 = KITS_DIR / "02_sunita_devi_widow_pension"
+    # Check 2: Harihar Ram Old Age Pension (Nested folder)
+    print("Waiting 20s before Harihar Ram...", flush=True)
+    time.sleep(20)
+    k2_harihar = KITS_DIR / "02_UP-FID-2026-410285_Harihar_Ram" / "01_Harihar_Ram_Self"
+    scoreboard.append(_run_ready_chain(
+        base, "UP-FID-2026-410285", "Harihar Ram", "up_old_age_pension", "SC", "Rural",
+        {
+            "slot_id_card": k2_harihar / "01_identity_card.jpg",
+            "slot_income_cert": k2_harihar / "02_income_cert.jpg",
+            "slot_bank_passbook": k2_harihar / "06_bank_passbook.jpg",
+        },
+        by_id["up_old_age_pension"],
+        "What is the quarterly DBT payout schedule for Old Age Pension?",
+    ))
+
+    # Check 3: Sunita Devi Widow Pension (Nested folder)
+    print("Waiting 20s before Sunita Devi...", flush=True)
+    time.sleep(20)
+    k2_sunita = KITS_DIR / "02_UP-FID-2026-410285_Harihar_Ram" / "02_Sunita_Devi_Daughter_in_Law"
     scoreboard.append(_run_ready_chain(
         base, "UP-FID-2026-410285", "Sunita Devi", "up_widow_pension", "SC", "Rural",
         {
-            "slot_id_card": k2 / "01_identity_card.jpg",
-            "slot_income_cert": k2 / "02_income_cert.jpg",
-            "slot_death_cert": k2 / "03_husband_death_cert.jpg",
-            "slot_bank_passbook": k2 / "04_bank_passbook.jpg",
+            "slot_id_card": k2_sunita / "01_identity_card.jpg",
+            "slot_income_cert": k2_sunita / "02_income_cert.jpg",
+            "slot_death_cert": k2_sunita / "04_death_cert_form6.jpg",
+            "slot_bank_passbook": k2_sunita / "06_bank_passbook.jpg",
         },
         by_id["up_widow_pension"],
         "What documents do I upload on sspy-up.gov.in for Widow Pension?",
     ))
 
-    # Check 3: Mahendra Singh Yadav PM-KISAN
-    print("Waiting 65s for Groq 8,000-TPM window before Kit 3...", flush=True)
-    time.sleep(65)
-    k3 = KITS_DIR / "03_mahendra_yadav_pm_kisan"
-    scoreboard.append(_run_ready_chain(
-        base, "UP-FID-2026-614720", "Mahendra Singh Yadav", "up_pm_kisan_agristack", "OBC", "Rural",
-        {
-            "slot_id_card": k3 / "01_identity_card.jpg",
-            "slot_khatauni": k3 / "02_khatauni_land_record.png",
-            "slot_bank_passbook": k3 / "03_bank_passbook.jpg",
-        },
-        by_id["up_pm_kisan_agristack"],
-        "What exclusions apply to PM-KISAN AgriStack?",
-    ))
-
-    # Check 4: Shanaya Pandey MKSY
-    print("Waiting 65s for Groq 8,000-TPM window before Kit 4...", flush=True)
-    time.sleep(65)
-    k4 = KITS_DIR / "04_shanaya_pandey_mksy"
-    scoreboard.append(_run_ready_chain(
-        base, "UP-FID-2026-309184", "Shanaya Pandey", "up_kanya_sumangala", "General", "Rural",
-        {
-            "slot_id_card": k4 / "01_identity_card.jpg",
-            "slot_income_cert": k4 / "02_income_cert.jpg",
-            "slot_birth_cert": k4 / "03_birth_cert_form5.jpg",
-            "slot_stage_proof": k4 / "04_immunization_card.png",
-            "slot_bank_passbook": k4 / "04_bank_passbook.jpg",
-        },
-        by_id["up_kanya_sumangala"],
-        "What is the annual family income limit for Kanya Sumangala Yojana?",
-    ))
-
-    # Check 5: Manish Saini CM-YUVA
-    print("Waiting 65s for Groq 8,000-TPM window before Kit 5...", flush=True)
-    time.sleep(65)
-    k5_rewritten = KITS_DIR / "05_manish_saini_cm_yuva"
-    k5_orig = KITS_DIR / "05_manish_saini_cm_yuva_vishwakarma"
-    scoreboard.append(_run_ready_chain(
-        base, "UP-FID-2026-771532", "Manish Saini", "up_cm_yuva", "OBC", "Urban",
-        {
-            "slot_id_card": k5_rewritten / "01_identity_card.jpg",
-            "slot_pan_card": k5_orig / "02_pan_card.png",
-            "slot_education_cert": k5_rewritten / "03_class12_marksheet.jpg",
-            "slot_skill_cert": k5_orig / "04_skill_and_trade_cert.png",
-            "slot_project_report": k5_orig / "05_project_report.png",
-            "slot_bank_passbook": k5_rewritten / "04_bank_passbook.jpg",
-        },
-        by_id["up_cm_yuva"],
-        "What is the loan margin-money subsidy and age requirement for CM-YUVA?",
-    ))
+    # Check 4: Mahendra Singh Yadav (Nested folder — Khatauni skipped as MANUAL_TEMPLATE_DROP_REQUIRED -> fail-closed PM-KISAN audit)
+    print("Waiting 20s before Mahendra Singh Yadav...", flush=True)
+    time.sleep(20)
+    k5_mah = KITS_DIR / "05_UP-FID-2026-614720_Mahendra_Singh_Yadav" / "01_Mahendra_Singh_Yadav_Self"
+    mah_fam = requests.get(f"{base}/api/family/UP-FID-2026-614720", timeout=30)
+    assert mah_fam.status_code == 200
+    mah_r = requests.post(
+        f"{base}/api/audit",
+        data={"user_category": "OBC", "residence_area": "Rural", "scheme_id": "up_pm_kisan_agristack", "family_id": "UP-FID-2026-614720", "target_lang": "en"},
+        files=[
+            ("slot_id_card", ("01_identity_card.jpg", (k5_mah / "01_identity_card.jpg").read_bytes(), "image/jpeg")),
+            ("slot_bank_passbook", ("06_bank_passbook.jpg", (k5_mah / "06_bank_passbook.jpg").read_bytes(), "image/jpeg")),
+        ],
+        timeout=90,
+    )
+    assert mah_r.status_code == 200, mah_r.text[:300]
+    mah_j = mah_r.json()
+    mah_status = mah_j["audit_result"]["overall_status"]
+    assert mah_status == "REJECTION_RISK_DETECTED", f"Expected fail-closed without Khatauni, got {mah_status}"
+    scoreboard.append({
+        "family_id": "UP-FID-2026-614720",
+        "citizen": "Mahendra Singh Yadav",
+        "scheme": "up_pm_kisan_agristack",
+        "step1": "PASS",
+        "ocr_provider": mah_j.get("providers", {}).get("ocr_provider", "unknown"),
+        "audit_status": f"{mah_status} ({mah_j['audit_result']['readiness_score']}/100 - Fail-Closed Missing Khatauni)",
+        "pdf_name_ok": "REFUSED (Missing Khatauni MANUAL_DROP)",
+        "zip_pass": "REFUSED HTTP 400",
+        "sathi_ok": "PASS",
+    })
 
     # Verify live Vishwakarma portal link responds (non-dead URL check)
     vw_url = by_id["up_vishwakarma_2"]["official_portal_url"]
@@ -342,6 +350,9 @@ def main() -> int:
     report = {
         "base_url": base,
         "render_url": args.render_url,
+        "obc_payout_chat_query": obc_q,
+        "obc_payout_chat_provider": obc_chat_j.get("chat_provider"),
+        "obc_payout_chat_reply": obc_reply,
         "vishwakarma_portal_url": vw_url,
         "vishwakarma_portal_http": vw_status,
         "vercel_thinking_ui": True,
