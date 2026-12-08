@@ -58,6 +58,7 @@
   }
   function clearContext(keep = {}) {
     closeGateway(); typing=false; challenge=null;
+    $("historyCode").value=""; $("historyKey").value=""; $("civicHistory").open=false;
     $("gateOtpForm").reset(); $("gateHint").textContent=""; $("gateStatus").textContent="";
     $("gateInline").replaceChildren(); $("gateMember").replaceChildren(); $("civicStatus").textContent="";
     controller.abort(); controller = new AbortController(); pending = false;
@@ -149,6 +150,12 @@
     {family_id:flow.fid,member_id:member,verified_session:true},signal);
   function paintGate() {
     $("verificationGate").hidden=flow.workspace; $("verifiedWorkspace").hidden=!flow.workspace;
+    $("historyControls").disabled=pending || !flow.member;
+    $("historySaved").hidden=!flow.recovery;
+    $("historySave").hidden=$("historyResume").hidden=!!flow.recovery;
+    $("historyKey").value=flow.recovery || "";
+    $("historyNotice").hidden=!flow.historyError;
+    $("historyNotice").textContent=flow.historyError ? t("historyError") : "";
     $("civicNextSteps").disabled=pending;
     if (flow.workspace) return;
     $("gateSend").disabled=pending || flow.verified;
@@ -226,6 +233,7 @@
     flow.member=flow.dossier.members.find(m=>m.member_id===preview.member_id);
     flow.preview=preview; flow.manual=!flow.connectedId; flow.workspace=true; flow.action="tracks";
     flow.turns=[openingTurn(preview)];
+    await loadHistory(signal);
     const saved=eligible().find(row=>row.scheme_id===visit?.scheme);
     if (saved) {
       selectOption(saved);
@@ -240,6 +248,37 @@
     const slot=state.schemesList.find(s=>s.scheme_id===row.scheme_id)?.document_slots.find(s=>s.slot_id===id);
     const label=slot ? documentLabel(slot) : row.missing_details?.find(s=>s.slot_id===id)?.label || t(id);
     return row.missing_details?.find(s=>s.slot_id===id)?.action==="renew_and_upload" ? label+" ("+t("renew")+")" : label;
+  }
+  function savedExchanges() {
+    const exchanges=[];
+    for (let i=1;i<flow.turns.length;i++) {
+      const user=flow.turns[i-1], reply=flow.turns[i];
+      if (user.role==="user" && reply.role==="assistant") {
+        const answer=[reply.opening,...reply.bullets,reply.prompt].filter(Boolean).join("\n");
+        exchanges.push({question:user.content,answer:answer.slice(0,4000)});
+      }
+    }
+    return exchanges.slice(-50);
+  }
+  async function historyAction(action,signal) {
+    const body={family_id:flow.fid,member_id:flow.member.member_id,action};
+    if (action==="save") body.exchanges=savedExchanges();
+    if (action==="resume") body.code=$("historyCode").value.trim();
+    const data=await api("/api/copilot/history",body,signal);
+    flow.recovery=data.code; flow.historyError=false; $("historyCode").value="";
+    if (data.saved && (action==="load" || action==="resume")) {
+      const turns=flow.preview ? [openingTurn(flow.preview)] : [];
+      for (const entry of data.exchanges) {
+        turns.push({role:"user",content:entry.question},
+          {role:"assistant",opening:entry.answer,bullets:[],prompt:"",prose:true});
+      }
+      flow.turns=turns;
+    }
+  }
+  async function loadHistory(signal) {
+    flow.recovery=""; flow.historyError=false; $("historyCode").value=""; $("civicHistory").open=false;
+    try { await historyAction("load",signal); }
+    catch (error) { if (signal.aborted) throw error; flow.historyError=true; }
   }
   function selectOption(row) {
     if (flow.option?.scheme_id!==row.scheme_id || flow.option.missing_slots.join()!==row.missing_slots.join()) {
@@ -484,12 +523,16 @@
     closeGateway(); typing=true; render(true);
     run(async signal=>{
       try {
-        const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{message:skipDigital ? "" : query,target_lang:state.targetLang,history,
+        const previousMember=flow.member?.member_id;
+        const turnId=crypto.randomUUID();
+        const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{turn_id:turnId,message:skipDigital ? "" : query,target_lang:state.targetLang,history,
           family_id:flow.fid,member_id:flow.member?.member_id || "",scheme_id:flow.preview ? $("civicNextScheme").value : "",
           manual_mode:flow.manual,page:flow.page,...extra},signal));
         if (flow.member && data.member_id && flow.member.member_id!==data.member_id) flow.turns=query ? [{role:"user",content:query}] : [];
         if (data.action==="family_otp") { clearContext(); render(); message(t("expired"),true); return; }
         adoptReply(data); announce(data.reply);
+        if (flow.member && previousMember!==flow.member.member_id) await loadHistory(signal);
+        if (data.history_saved===false) flow.historyError=true;
         if (data.action==="answer" || data.action==="policy") return "reply";
       } finally { if (!signal.aborted) typing=false; }
     });
@@ -562,6 +605,9 @@
       run(signal=>api("/api/auth/sandbox-signout",{},signal));
     };
     $("civicComposer").onsubmit=submitChat; $("civicMic").onclick=mic;
+    $("historySave").onclick=()=>run(signal=>historyAction("save",signal));
+    $("historyResume").onsubmit=e=>{e.preventDefault(); run(signal=>historyAction("resume",signal));};
+    $("historyDelete").onclick=()=>{if (window.confirm(t("historyConfirm"))) run(signal=>historyAction("delete",signal));};
     $("civicPolicy").onclick=openPolicySimulatorModal;
     $("civicTrace").onclick=() => { $("civicTraceBody").replaceChildren(); drawTrace($("civicTraceBody")); $("civicTraceDialog").showModal(); };
     $("closeCivicTrace").onclick=() => $("civicTraceDialog").close();

@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import date
 from io import BytesIO
 from unittest.mock import Mock
@@ -311,6 +312,58 @@ def sandbox_code(client, who, purpose, scopes, challenge=None):
     code = client.post("/api/auth/sandbox-init", json=approval)
     code.raise_for_status()
     return {"state": state["state"], **code.json(), "family_id": who["family_id"], "consented_docs": scopes}
+
+
+def test_saved_chat_resumes_in_another_session(client, tmp_path, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from src import chat_history
+
+    monkeypatch.setenv("DATABASE_URL", os.getenv("CHAT_TEST_POSTGRES_URL", ""))
+    monkeypatch.setenv("CHAT_SQLITE_PATH", str(tmp_path / "chat.sqlite3"))
+    monkeypatch.setenv("RENDER", "false")
+    monkeypatch.setenv("ESATHI_ENV", "test")
+    who = citizen("881942")
+    path = "/api/copilot/history"
+    def verify(browser):
+        body = sandbox_code(browser, who, "family_otp", ["family_roster"])
+        browser.post("/api/auth/sandbox-exchange", json=body).raise_for_status()
+    def history(browser, action, **kwargs):
+        return browser.post(path, json={**who, "action": action, **kwargs})
+
+    assert history(client, "save").status_code == 403
+    verify(client)
+    assert not history(client, "load").json()["saved"]
+    pair = {"question": "What documents do I need?", "answer": "Here is the list."}
+    saved = history(client, "save", exchanges=[pair]).json()
+    assert saved["exchanges"] == [pair]
+    code = saved["code"]
+    body = {**who, "message": "Thanks", "turn_id": "one-click"}
+    for _ in range(2):
+        assert client.post("/api/copilot/message", json=body).json()["history_saved"]
+    client.post("/api/auth/sandbox-signout").raise_for_status()
+    fresh = TestClient(server.app)
+    assert history(fresh, "resume", code=code).status_code == 403
+    verify(fresh)
+    assert not history(fresh, "load").json()["saved"]
+    assert history(fresh, "resume", code="wrong").status_code == 404
+    assert history(fresh, "resume", code=code, member_id=citizen("881942", 2)["member_id"]).status_code == 404
+    restored = history(fresh, "resume", code=code).json()["exchanges"]
+    assert [e["question"] for e in restored] == [pair["question"], "Thanks"]
+    observed = []
+    original = server.turn_reply
+    def record_context(req, *args):
+        observed.extend(turn.content for turn in req.history)
+        return original(req, *args)
+    monkeypatch.setattr(server, "turn_reply", record_context)
+    fresh.post("/api/copilot/message", json={**body, "message": "Hello", "turn_id": "two"}).raise_for_status()
+    assert pair["answer"] in observed
+    key = chat_history.chat_key(who["family_id"], who["member_id"], code)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(lambda i: chat_history.append_exchange(key, str(i), "reply", str(i)), range(60)))
+    stored = history(fresh, "load").json()["exchanges"]
+    assert len(stored) == len({e["id"] for e in stored}) == 50
+    history(fresh, "delete").raise_for_status()
+    assert history(fresh, "resume", code=code).status_code == 404
 
 
 def test_stateless_exchange_binds_code_browser_family_scopes_and_verifier(client):
