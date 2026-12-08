@@ -1,7 +1,8 @@
 """Local in-memory blur detection, scan enhancement (deskew/CLAHE), privacy masking, and <100KB portal compression."""
 
+import base64
 import io
-from typing import Tuple
+from typing import Any, Dict, List, Set, Tuple
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -33,17 +34,157 @@ def _cv2_to_bytes(img: np.ndarray, format: str = ".png", quality: int = 88) -> b
     return buffer.tobytes()
 
 
+def _max_contiguous_component(coords: Set[Tuple[int, int]]) -> int:
+    """Return size of largest 4-connected failing tile cluster on a 4x4 grid."""
+    if not coords:
+        return 0
+    seen: Set[Tuple[int, int]] = set()
+    best = 0
+    for start in coords:
+        if start in seen:
+            continue
+        stack = [start]
+        seen.add(start)
+        size = 0
+        while stack:
+            r, c = stack.pop()
+            size += 1
+            for nr, nc in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+                nb = (nr, nc)
+                if nb in coords and nb not in seen:
+                    seen.add(nb)
+                    stack.append(nb)
+        if size > best:
+            best = size
+    return best
+
+
+def analyze_regional_blur(
+    image_bytes: bytes,
+    global_threshold: float = 60.0,
+    tile_threshold: float = 35.0,
+    include_heatmap: bool = True,
+) -> Dict[str, Any]:
+    """Crop outer 12% borders and run 4x4 regional blur/smudge analysis + <=30KB visual heatmap."""
+    img = _bytes_to_cv2(image_bytes, max_dim=1200)
+    h, w = img.shape[:2]
+    my = int(h * 0.12) if h >= 80 else 0
+    mx = int(w * 0.12) if w >= 80 else 0
+    crop = img[my : h - my, mx : w - mx]
+    if crop.size == 0:
+        crop = img
+        my, mx = 0, 0
+
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    global_var = float(cv2.Laplacian(gray, cv2.CV_64F).var())
+
+    ch, cw = gray.shape[:2]
+    th = max(1, ch // 4)
+    tw = max(1, cw // 4)
+
+    tiles: List[Dict[str, Any]] = []
+    non_blank_count = 0
+    failed_coords: Set[Tuple[int, int]] = set()
+
+    for r in range(4):
+        for c in range(4):
+            y0, y1 = r * th, (r + 1) * th if r < 3 else ch
+            x0, x1 = c * tw, (c + 1) * tw if c < 3 else cw
+            tile = gray[y0:y1, x0:x1]
+            t_std = float(tile.std())
+            t_mean = float(tile.mean())
+            if t_std < 12.0 and t_mean > 225.0:
+                tiles.append({"row": r, "col": c, "variance": round(t_std, 2), "status": "blank"})
+                continue
+
+            non_blank_count += 1
+            t_var = float(cv2.Laplacian(tile, cv2.CV_64F).var())
+            if t_var < tile_threshold:
+                status = "smudged" if t_mean <= 225.0 else "blurry"
+                failed_coords.add((r, c))
+            else:
+                status = "sharp"
+            tiles.append({"row": r, "col": c, "variance": round(t_var, 2), "status": status})
+
+    failed_count = len(failed_coords)
+    contiguous_max = _max_contiguous_component(failed_coords)
+    regional_fail = non_blank_count > 0 and (
+        (failed_count / float(non_blank_count)) >= 0.35 or contiguous_max >= 3
+    )
+
+    global_fail = global_var < global_threshold
+    is_blurry = bool(global_fail or regional_fail)
+    if global_fail:
+        blur_reason = "GLOBAL_BLUR"
+    elif regional_fail:
+        blur_reason = "REGIONAL_SMUDGE"
+    else:
+        blur_reason = "SHARP"
+
+    heatmap_b64 = None
+    if is_blurry and include_heatmap:
+        scale = min(1.0, 420.0 / float(max(w, h)))
+        nw, nh = max(1, int(w * scale)), max(1, int(h * scale))
+        vis = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_AREA)
+        overlay = vis.copy()
+
+        cm_y = int(nh * 0.12) if h >= 80 else 0
+        cm_x = int(nw * 0.12) if w >= 80 else 0
+        iw = max(1, nw - 2 * cm_x)
+        ih = max(1, nh - 2 * cm_y)
+        cell_w = iw / 4.0
+        cell_h = ih / 4.0
+
+        # Draw translucent red boxes over failed interior tiles (or all tiles on global blur)
+        target_tiles = failed_coords if failed_coords else {(r, c) for r in range(4) for c in range(4)}
+        for r, c in target_tiles:
+            rx0 = int(cm_x + c * cell_w)
+            ry0 = int(cm_y + r * cell_h)
+            rx1 = int(cm_x + (c + 1) * cell_w)
+            ry1 = int(cm_y + (r + 1) * cell_h)
+            cv2.rectangle(overlay, (rx0, ry0), (rx1, ry1), (36, 36, 220), -1)
+
+        cv2.addWeighted(overlay, 0.36, vis, 0.64, 0, vis)
+        for r, c in target_tiles:
+            rx0 = int(cm_x + c * cell_w)
+            ry0 = int(cm_y + r * cell_h)
+            rx1 = int(cm_x + (c + 1) * cell_w)
+            ry1 = int(cm_y + (r + 1) * cell_h)
+            cv2.rectangle(vis, (rx0, ry0), (rx1, ry1), (0, 0, 220), 2)
+
+        cv2.rectangle(vis, (cm_x, cm_y), (nw - cm_x, nh - cm_y), (180, 120, 20), 1)
+
+        enc_bytes = b""
+        for q in (72, 58, 45):
+            ok, buf = cv2.imencode(".jpg", vis, [int(cv2.IMWRITE_JPEG_QUALITY), q])
+            if ok:
+                enc_bytes = buf.tobytes()
+                if len(enc_bytes) <= 30 * 1024:
+                    break
+        if enc_bytes:
+            heatmap_b64 = f"data:image/jpeg;base64,{base64.b64encode(enc_bytes).decode('ascii')}"
+        del vis, overlay
+
+    del img, crop, gray
+    return {
+        "global_blur_score": round(global_var, 2),
+        "is_blurry": is_blurry,
+        "blur_reason": blur_reason,
+        "failed_tiles_count": failed_count,
+        "non_blank_tiles_count": non_blank_count,
+        "contiguous_max": contiguous_max,
+        "tiles": tiles,
+        "blur_heatmap_b64": heatmap_b64,
+    }
+
+
 def detect_blur(image_bytes: bytes, threshold: float = 60.0) -> Tuple[float, bool]:
     """
-    Compute Laplacian variance on grayscale image.
-    Score < threshold indicates a blurry, illegible image.
-    Returns (blur_score, is_blurry).
+    Compute cropped 12%-inset Laplacian variance + 4x4 regional blur/smudge check.
+    Returns (global_blur_score, is_blurry).
     """
-    img = _bytes_to_cv2(image_bytes, max_dim=1200)
-    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    variance = float(cv2.Laplacian(gray, cv2.CV_64F).var())
-    is_blurry = variance < threshold
-    return round(variance, 2), is_blurry
+    info = analyze_regional_blur(image_bytes, global_threshold=threshold, include_heatmap=False)
+    return float(info["global_blur_score"]), bool(info["is_blurry"])
 
 
 def enhance_and_deskew_scan(image_bytes: bytes) -> Tuple[bytes, float]:

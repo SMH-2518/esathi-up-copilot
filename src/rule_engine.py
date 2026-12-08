@@ -30,6 +30,9 @@ class RuleCheck(BaseModel):
     message_localized: Optional[str] = None
     fix_localized: Optional[str] = None
     remediation: Optional[Dict[str, Any]] = None
+    blur_reason: Optional[str] = None
+    failed_tiles_count: Optional[int] = None
+    blur_heatmap_b64: Optional[str] = None
 
 
 class SchemeEvaluation(BaseModel):
@@ -247,24 +250,33 @@ def audit_citizen_application(
             if is_blurry:
                 slot_lbl = sm.get("label") or sl_id
                 blur_str = f"{float(raw_blur):.1f}" if raw_blur is not None else "Unknown"
+                blur_reason = sm.get("blur_reason") or "GLOBAL_BLUR"
+                failed_tiles = sm.get("failed_tiles_count")
+                heatmap_b64 = sm.get("blur_heatmap_b64")
                 rem = remediation_catalog.get("BLURRY_IMAGE")
+                actual_str = f"{slot_lbl}: blur_score={blur_str} [{blur_reason}]"
+                if failed_tiles is not None:
+                    actual_str = f"{slot_lbl}: blur_score={blur_str} [{blur_reason}, failed_tiles={failed_tiles}]"
                 doc_checks.append(
                     RuleCheck(
                         rule_id="BLURRY_IMAGE",
                         label=f"Scan Clarity ({slot_lbl})",
                         passed=False,
-                        expected=f"Sharp readable scan (blur_score >= {blur_threshold:.0f})",
-                        actual=f"{slot_lbl}: blur_score={blur_str} (< {blur_threshold:.0f})",
+                        expected=f"Sharp readable scan (blur_score >= {blur_threshold:.0f}, <35% failed tiles)",
+                        actual=actual_str,
                         severity="CRITICAL",
                         message_en=(
-                            f"Uploaded document '{slot_lbl}' failed sharpness inspection "
-                            f"(blur_score={blur_str} < {blur_threshold:.0f}). Government portals automatically reject illegible/blurred scans."
+                            f"Uploaded document '{slot_lbl}' failed regional sharpness/smudge inspection "
+                            f"({blur_reason}, blur_score={blur_str}). Government portals reject illegible or smeared scans."
                         ),
                         fix_en=(rem or {}).get(
                             "action_step",
                             "Re-capture in bright daylight on a flat dark surface — avoid flash glare or camera shake.",
                         ),
                         remediation=rem,
+                        blur_reason=blur_reason,
+                        failed_tiles_count=failed_tiles,
+                        blur_heatmap_b64=heatmap_b64,
                     )
                 )
 

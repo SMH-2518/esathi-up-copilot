@@ -1864,15 +1864,30 @@ function renderAuditScoreCard(audit) {
       const remHtml = f.remediation
         ? renderRemediationCard(f.remediation)
         : `<div class="mt-2 text-emerald-800 font-semibold bg-emerald-50 p-2 rounded border border-emerald-200"><b>${strings.lblHowToFix}</b> ${fix}</div>`;
+      const heatmapHtml = f.blur_heatmap_b64
+        ? `
+          <div class="mt-2 sm:mt-0 sm:w-52 flex-shrink-0 blur-heatmap-box bg-slate-50 p-2 rounded-lg border border-red-200 text-center">
+            <img src="${f.blur_heatmap_b64}" alt="4x4 regional blur and smudge heatmap" class="max-h-40 mx-auto rounded border border-red-400 object-contain">
+            <div class="text-[10px] text-red-800 font-semibold mt-1 leading-tight">
+              Red zones indicate unreadable blur or ink smudge detected before portal submission.
+            </div>
+          </div>
+        `
+        : "";
       return `
         <div class="bg-white p-3.5 rounded-lg border border-red-200 shadow-sm mt-3 text-xs">
-          <div class="flex items-center space-x-2 font-bold text-red-700">
-            <span>${lbl}: ${msg}</span>
+          <div class="flex flex-col sm:flex-row sm:items-start gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center space-x-2 font-bold text-red-700">
+                <span>${lbl}: ${msg}</span>
+              </div>
+              <div class="mt-1 text-slate-700">
+                <b>${strings.lblExactObservation}</b> ${f.actual} (${strings.lblThreshold} ${f.expected})
+              </div>
+              ${remHtml}
+            </div>
+            ${heatmapHtml}
           </div>
-          <div class="mt-1 text-slate-700">
-            <b>${strings.lblExactObservation}</b> ${f.actual} (${strings.lblThreshold} ${f.expected})
-          </div>
-          ${remHtml}
         </div>
       `;
     }).join("");

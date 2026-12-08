@@ -60,6 +60,7 @@ from src.pdf_generator import (
 )
 from src.portal_pack import build_portal_pack_zip
 from src.preprocessor import (
+    analyze_regional_blur,
     compress_for_portal,
     detect_blur,
     enhance_and_deskew_scan,
@@ -595,7 +596,9 @@ async def run_document_audit(request: Request):
                 else:
                     spec = {"slot_id": sl_id, "extractor_type": "supporting", "label_en": "Supporting Document", "required": False, "max_kb": 100, "portal_format": "pdf"}
 
-            blur_val, blurry_flag = detect_blur(raw_b)
+            blur_info = analyze_regional_blur(raw_b, include_heatmap=True)
+            blur_val = float(blur_info["global_blur_score"])
+            blurry_flag = bool(blur_info["is_blurry"])
             max_kb = min(int(spec.get("max_kb") or 100), 200)
 
             try:
@@ -644,6 +647,10 @@ async def run_document_audit(request: Request):
                 "portal_format": (spec.get("portal_format") or "pdf").lower(),
                 "blur_score": round(blur_val, 1),
                 "is_blurry": blurry_flag,
+                "blur_reason": blur_info.get("blur_reason"),
+                "failed_tiles_count": blur_info.get("failed_tiles_count", 0),
+                "non_blank_tiles_count": blur_info.get("non_blank_tiles_count", 0),
+                "blur_heatmap_b64": blur_info.get("blur_heatmap_b64"),
                 "deskew_angle": round(angle, 2),
                 "orig_size_kb": raw_kb_actual,
                 "original_kb": raw_kb_actual,
