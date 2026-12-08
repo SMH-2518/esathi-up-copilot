@@ -707,6 +707,7 @@ const state = {
   schemeMeta: null,
   vernacularAdvisory: null,
   pipelineTelemetry: null,
+  unitEconomics: null,
   providers: {},
   localOcr: {},
   messages: [],
@@ -722,6 +723,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupLanguageSwitcher();
   setupAccessibilityControls();
   setupVoiceGuideControls();
+  setupPolicySimulatorControls();
   setupFamilyInputListeners();
   loadSchemesDropdown();
   loadSandboxFamiliesPicker();
@@ -749,8 +751,18 @@ function resetVerificationState(contextLabel = "") {
   state.schemeMeta = null;
   state.vernacularAdvisory = null;
   state.pipelineTelemetry = null;
+  state.unitEconomics = null;
   state.providers = {};
   state.localOcr = {};
+
+  ["unitEconCostInr", "unitEcon10kInr", "unitEconTokens", "unitEconDaysSaved"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = id === "unitEconDaysSaved" ? "— days" : (id === "unitEconTokens" ? "—" : "₹—");
+  });
+  const ueJson = document.getElementById("telemetryUnitEconJson");
+  if (ueJson) ueJson.textContent = '{ "status": "Awaiting audit" }';
+  const prog = document.getElementById("auditProgressStepper");
+  if (prog) prog.classList.add("hidden");
 
   document.querySelectorAll('#dynamicSlotsGrid input[type="file"]').forEach((inp) => {
     inp.value = "";
@@ -1903,6 +1915,7 @@ async function runDocumentAudit() {
   const btn = document.getElementById("runAuditBtn");
   btn.disabled = true;
   btn.innerHTML = `<span>${strings.auditingLabel}</span>`;
+  startAuditProgressStepper();
 
   const formData = new FormData();
   for (const [slotId, fileObj] of Object.entries(state.slotFiles)) {
@@ -1945,6 +1958,7 @@ async function runDocumentAudit() {
     state.schemeMeta = json.scheme_meta || null;
     state.vernacularAdvisory = json.vernacular_advisory;
     state.pipelineTelemetry = json.pipeline_telemetry || null;
+    state.unitEconomics = json.unit_economics || null;
     state.providers = json.providers || {};
     state.localOcr = json.local_ocr || {};
     if (json.scheme_name) {
@@ -2025,8 +2039,9 @@ async function runDocumentAudit() {
       if (elPii) elPii.textContent = `${pt.pii_retained_bytes ?? 0} B · DPDP`;
     }
     renderEdgePrivacyProof(json.edge_redaction_stats);
+    renderUnitEconomics(state.unitEconomics);
     document.getElementById("telemetryProvidersJson").textContent = JSON.stringify(
-      { ...state.providers, pipeline_telemetry: state.pipelineTelemetry, edge_redaction_stats: json.edge_redaction_stats ? { ...json.edge_redaction_stats, slots: undefined } : undefined },
+      { ...state.providers, pipeline_telemetry: state.pipelineTelemetry, unit_economics: state.unitEconomics, edge_redaction_stats: json.edge_redaction_stats ? { ...json.edge_redaction_stats, slots: undefined } : undefined },
       null,
       2
     );
@@ -2049,8 +2064,10 @@ async function runDocumentAudit() {
       2
     );
 
+    finishAuditProgressStepper(true);
     document.getElementById("auditResultsSection").classList.remove("hidden");
   } catch (err) {
+    finishAuditProgressStepper(false);
     showAuditError(err.message);
   } finally {
     const latestStrings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
@@ -2208,9 +2225,18 @@ function renderAuditScoreCard(audit) {
 
     card.innerHTML = `
       <div>
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="bg-red-700 text-white font-bold text-xs px-2.5 py-1 rounded">${strings.rejectionRisksTitle}</span>
-          <span class="font-bold text-base text-red-700">${strings.readinessScorePrefix} ${audit.readiness_score} / 100</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="copyHindiFixSlipBtn" onclick="copyHindiFixSlip()" class="px-2.5 py-1 rounded bg-[#1D0A69] text-white font-bold text-[11px] hover:bg-[#2A1187] transition shadow-sm">
+              Copy Hindi Fix Slip (CSC)
+            </button>
+            <button type="button" id="printHindiFixSlipBtn" onclick="printHindiFixSlip()" class="px-2.5 py-1 rounded bg-white border border-slate-300 text-slate-800 font-bold text-[11px] hover:bg-slate-100 transition shadow-sm">
+              Print Hindi Slip
+            </button>
+            <span id="hindiSlipCopiedBadge" class="hidden text-[11px] font-bold text-emerald-700">Copied!</span>
+            <span class="font-bold text-base text-red-700">${strings.readinessScorePrefix} ${audit.readiness_score} / 100</span>
+          </div>
         </div>
         <h3 class="text-lg font-black mt-2">${strings.actionRequiredTitle}</h3>
         <p class="text-xs text-red-800 mt-1">${strings.submittingNowWarning}</p>
@@ -2688,4 +2714,256 @@ function toggleDrawer(open) {
     drawer.classList.remove("open");
     drawer.classList.add("closed");
   }
+}
+
+// 10. 4-Stage Progress Stepper, Unit Economics, CSC Hindi Slip & What-If Simulator
+let _auditStageTimer = null;
+
+function _paintProgressStage(activeIdx, allDone = false, failed = false) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById(`progStage${i}`);
+    if (!el) continue;
+    if (allDone || i < activeIdx) {
+      el.className = "px-2.5 py-2 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800";
+    } else if (i === activeIdx) {
+      el.className = failed
+        ? "px-2.5 py-2 rounded-lg border border-red-300 bg-red-50 text-red-800"
+        : "px-2.5 py-2 rounded-lg border border-indigo-400 bg-indigo-50 text-[#1D0A69] animate-pulse";
+    } else {
+      el.className = "px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-400";
+    }
+  }
+}
+
+function startAuditProgressStepper() {
+  if (_auditStageTimer) clearInterval(_auditStageTimer);
+  const stepper = document.getElementById("auditProgressStepper");
+  if (stepper) stepper.classList.remove("hidden");
+  let stage = 1;
+  _paintProgressStage(stage, false, false);
+  _auditStageTimer = setInterval(() => {
+    if (stage < 4) {
+      stage += 1;
+      _paintProgressStage(stage, false, false);
+    }
+  }, 850);
+}
+
+function finishAuditProgressStepper(success) {
+  if (_auditStageTimer) {
+    clearInterval(_auditStageTimer);
+    _auditStageTimer = null;
+  }
+  _paintProgressStage(4, Boolean(success), !success);
+}
+
+function renderUnitEconomics(ue) {
+  const costEl = document.getElementById("unitEconCostInr");
+  const c10kEl = document.getElementById("unitEcon10kInr");
+  const tokEl = document.getElementById("unitEconTokens");
+  const daysEl = document.getElementById("unitEconDaysSaved");
+  const jsonEl = document.getElementById("telemetryUnitEconJson");
+  if (!ue) return;
+  const estTag = ue.tokens_estimated ? " (est)" : "";
+  if (costEl) costEl.textContent = `₹${Number(ue.estimated_api_cost_inr || 0).toFixed(4)}`;
+  if (c10kEl) c10kEl.textContent = `₹${Number(ue.cost_per_10k_citizens_inr || 0).toLocaleString("en-IN")}`;
+  if (tokEl) tokEl.textContent = `${ue.total_tokens || 0}${estTag}`;
+  if (daysEl) daysEl.textContent = `${ue.avg_tehsil_resubmission_days_saved || 21} days`;
+  if (jsonEl) jsonEl.textContent = JSON.stringify(ue, null, 2);
+}
+
+function buildHindiFixSlipText() {
+  const audit = state.auditResult || {};
+  const summary = audit.extracted_summary || {};
+  const applicant = summary.id_name || state.selectedMember || "नागरिक";
+  const scheme = state.selectedSchemeName || "यूपी सरकारी योजना";
+  const fails = (audit.document_checks || []).filter((c) => !c.passed);
+
+  const lines = [
+    "==========================================",
+    "ई-साथी यूपी (e-Sathi UP) — CSC ऑपरेटर सुधार पर्ची",
+    "==========================================",
+    `आवेदक का नाम: ${applicant}`,
+    `लक्षित योजना: ${scheme}`,
+    `रेडीनेस स्कोर: ${audit.readiness_score ?? 0} / 100 (${audit.overall_status || "RISK"})`,
+    "",
+    "अस्वीकृति के कारण एवं सुधार के उपाय:",
+  ];
+
+  if (fails.length === 0) {
+    lines.push("• योजना पात्रता नियम जांच पूर्ण नहीं हुई — कृपया पात्रता शर्तें देखें।");
+  } else {
+    fails.forEach((f, idx) => {
+      const rem = f.remediation || {};
+      const msg = f.message_localized || f.message_en || f.label;
+      const fix = f.fix_localized || rem.action_step || f.fix_en || "";
+      lines.push(`${idx + 1}. [${f.label || f.rule_id}] ${msg}`);
+      if (fix) lines.push(`   सुधार: ${fix}`);
+      if (rem.where) lines.push(`   कहाँ जाएं: ${rem.where} ${rem.portal_url ? `(${rem.portal_url})` : ""}`);
+      if (rem.fee_inr || rem.what_to_carry) {
+        lines.push(`   शुल्क: ${rem.fee_inr || "₹0"} | साथ ले जाएं: ${rem.what_to_carry || "मूल पहचान पत्र"}`);
+      }
+    });
+  }
+  lines.push("");
+  lines.push("सुधार के बाद साफ़ दस्तावेज़ दोबारा अपलोड कर स्टेप 3 अनलॉक करें।");
+  return lines.join("\n");
+}
+
+async function copyHindiFixSlip() {
+  const text = buildHindiFixSlipText();
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  const badge = document.getElementById("hindiSlipCopiedBadge");
+  if (badge) {
+    badge.classList.remove("hidden");
+    setTimeout(() => badge.classList.add("hidden"), 2500);
+  }
+}
+
+function printHindiFixSlip() {
+  const slipText = buildHindiFixSlipText().replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const win = window.open("", "_blank", "width=620,height=720");
+  if (!win) {
+    copyHindiFixSlip();
+    return;
+  }
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>e-Sathi CSC Hindi Fix Slip</title><style>body{font-family:sans-serif;padding:24px;white-space:pre-wrap;line-height:1.5;font-size:14px;}</style></head><body>${slipText}</body></html>`);
+  win.document.close();
+  win.focus();
+  win.print();
+}
+
+let _simDebounceTimer = null;
+
+function setupPolicySimulatorControls() {
+  const inputs = [
+    "simAgeSlider", "simIncomeSlider", "simCertAgeSlider", "simDisabilitySlider",
+    "simCategorySelect", "simAreaSelect", "simGenderSelect", "simMaritalSelect",
+    "simStudentCheck", "simKhatauniCheck", "simAccidentDays", "simToolkitMonths", "simTradeInput"
+  ];
+  inputs.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("input", () => {
+      syncSimSliderLabels();
+      if (_simDebounceTimer) clearTimeout(_simDebounceTimer);
+      _simDebounceTimer = setTimeout(() => runPolicySimulator(), 80);
+    });
+    el.addEventListener("change", () => {
+      syncSimSliderLabels();
+      runPolicySimulator();
+    });
+  });
+}
+
+function syncSimSliderLabels() {
+  const a = document.getElementById("simAgeSlider")?.value;
+  const i = document.getElementById("simIncomeSlider")?.value;
+  const c = document.getElementById("simCertAgeSlider")?.value;
+  const d = document.getElementById("simDisabilitySlider")?.value;
+  if (a != null) document.getElementById("simAgeVal").textContent = a;
+  if (i != null) document.getElementById("simIncomeVal").textContent = Number(i).toLocaleString("en-IN");
+  if (c != null) document.getElementById("simCertAgeVal").textContent = Number(c).toFixed(1);
+  if (d != null) document.getElementById("simDisabilityVal").textContent = `${d}%`;
+}
+
+function openPolicySimulatorModal() {
+  const modal = document.getElementById("policySimulatorModal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  syncSimSliderLabels();
+  runPolicySimulator();
+}
+
+function closePolicySimulatorModal() {
+  const modal = document.getElementById("policySimulatorModal");
+  if (modal) modal.classList.add("hidden");
+}
+
+function applySimPreset(key) {
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v; };
+  if (key === "rural_oap_pass" || key === "rural_oap_fail") {
+    setVal("simAgeSlider", 65);
+    setVal("simIncomeSlider", key === "rural_oap_pass" ? 46080 : 46081);
+    setVal("simAreaSelect", "Rural");
+    setVal("simCertAgeSlider", 1.0);
+    setVal("simDisabilitySlider", 0);
+    setChk("simStudentCheck", false);
+    setChk("simKhatauniCheck", false);
+    setVal("simAccidentDays", "");
+  } else if (key === "krishak_75" || key === "krishak_76") {
+    setVal("simAgeSlider", 45);
+    setVal("simIncomeSlider", 60000);
+    setChk("simKhatauniCheck", true);
+    setVal("simAccidentDays", key === "krishak_75" ? 75 : 76);
+  } else if (key === "vssy_23mo") {
+    setVal("simAgeSlider", 34);
+    setVal("simTradeInput", "Tailor");
+    setVal("simToolkitMonths", 23);
+  }
+  syncSimSliderLabels();
+  runPolicySimulator();
+}
+
+async function runPolicySimulator() {
+  const payload = {
+    age: Number(document.getElementById("simAgeSlider")?.value || 20),
+    annual_income_inr: Number(document.getElementById("simIncomeSlider")?.value || 42000),
+    income_cert_age_years: Number(document.getElementById("simCertAgeSlider")?.value || 1.0),
+    disability_pct: Number(document.getElementById("simDisabilitySlider")?.value || 0),
+    caste_category: document.getElementById("simCategorySelect")?.value || "OBC",
+    residence_area: document.getElementById("simAreaSelect")?.value || "Rural",
+    gender: document.getElementById("simGenderSelect")?.value || "Male",
+    marital_status: document.getElementById("simMaritalSelect")?.value || "Single",
+    is_student: Boolean(document.getElementById("simStudentCheck")?.checked),
+    has_land_record: Boolean(document.getElementById("simKhatauniCheck")?.checked),
+    accident_days_ago: document.getElementById("simAccidentDays")?.value ? Number(document.getElementById("simAccidentDays").value) : null,
+    months_since_last_toolkit: document.getElementById("simToolkitMonths")?.value ? Number(document.getElementById("simToolkitMonths").value) : null,
+    trade: document.getElementById("simTradeInput")?.value || "",
+  };
+
+  try {
+    const res = await fetch("/api/simulate-eligibility", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    document.getElementById("simEligibleCount").textContent = data.eligible_count ?? 0;
+    document.getElementById("simBenefitTotal").textContent = data.total_annual_benefit_formatted || "₹0";
+    document.getElementById("simEvalMs").textContent = data.eval_ms ?? "0.5";
+    const certBadge = document.getElementById("simCertStatusBadge");
+    if (certBadge) {
+      if (data.income_cert_valid) {
+        certBadge.textContent = "Income Cert Active (<= 3 yrs)";
+        certBadge.className = "px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]";
+      } else {
+        certBadge.textContent = "Income Cert Expired (> 3 yrs)";
+        certBadge.className = "px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[11px]";
+      }
+    }
+    const grid = document.getElementById("simSchemesGrid");
+    if (grid) {
+      grid.innerHTML = (data.schemes || []).map((s) => `
+        <div class="p-2.5 rounded-lg border ${s.eligible ? "bg-emerald-50 border-emerald-300 text-emerald-950" : "bg-slate-50 border-slate-200 text-slate-700"}">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="font-bold text-[11px] truncate">${s.scheme_name}</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase flex-shrink-0 ${s.eligible ? "bg-emerald-700 text-white" : "bg-slate-300 text-slate-800"}">${s.eligible ? "ELIGIBLE" : "BLOCKED"}</span>
+          </div>
+          <div class="text-[10px] leading-snug">${s.reason || ""}</div>
+        </div>
+      `).join("");
+    }
+  } catch (_) {}
 }
