@@ -260,7 +260,7 @@ def redact_pii_before_ocr(
         prev_omp = os.environ.get("OMP_THREAD_LIMIT")
         os.environ["OMP_THREAD_LIMIT"] = "1"
         try:
-            ds_scale = min(1.0, 960.0 / float(max(h, w)))
+            ds_scale = min(1.0, 680.0 / float(max(h, w)))
             if ds_scale < 1.0:
                 small = cv2.resize(
                     work_img,
@@ -274,7 +274,7 @@ def redact_pii_before_ocr(
             data = pytesseract.image_to_data(
                 gray_s,
                 lang="eng",
-                config="--oem 1 --psm 6",
+                config="--oem 1 --psm 6 -c tessedit_do_invert=0",
                 output_type=pytesseract.Output.DICT,
             )
             words: List[Dict[str, Any]] = []
