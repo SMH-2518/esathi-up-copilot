@@ -272,6 +272,25 @@ def test_local_ocr_reads_multiline_bilingual_certificate_and_labelled_ifsc():
     assert _parse_local_ocr_regex("Unlabelled text BARBOVARANA", "bank_or_photo").bank_ifsc is None
 
 
+def test_local_ocr_reads_attestation_and_inline_bilingual_table_cells():
+    from src.extractor import _parse_local_ocr_regex
+
+    income = _parse_local_ocr_regex(
+        "प्रमाणित किया जाता है कि Meera Lal (अभिभावक: Arun Lal)\n"
+        "Issue Date / जारी दिनांक | 03/02/2026 |\nAnnual Family Income: INR 35000",
+        "income_cert",
+    )
+    assert (income.applicant_name, income.issue_date_iso) == ("Meera Lal", "2026-02-03")
+    split_row = _parse_local_ocr_regex("IssueDate / Jaari Dinaank\n2026-02-03", "income_cert")
+    assert split_row.issue_date_iso == "2026-02-03"
+    bank = _parse_local_ocr_regex(
+        "Account Holder Name / खाताधारक| Meera Lal +:\nIFSC: SBIN0001234", "bank_or_photo",
+    )
+    assert (bank.account_holder_name, bank.bank_ifsc) == ("Meera Lal", "SBIN0001234")
+    incomplete = _parse_local_ocr_regex("Guardian: Arun Lal\nDOB: 03/02/2026", "income_cert")
+    assert not incomplete.applicant_name and incomplete.issue_date_iso is None
+
+
 def sandbox_code(client, who, purpose, scopes, challenge=None):
     payload = {"family_id": who["family_id"], "purpose": purpose}
     if purpose == "digilocker":
@@ -369,6 +388,51 @@ def test_two_screen_verification_shell(client):
     chat = page.split('class="civic-chat"', 1)[1].split("</main>", 1)[0]
     assert 'type="radio"' not in chat and "Demo citizen profiles" not in chat
     assert all(f'id="{old}"' not in page for old in ("scrollToTopBtn", "navHomeBtn", "openWelcomeBtn", "civicStages"))
+
+
+@pytest.mark.parametrize("house,question,expected", [
+    ("410285", "What schemes can my son get?", "don’t see a son"),
+    ("447621", "apply for my son", "don’t see a son"),  # A grandson is a different relationship.
+    ("771532", "could you help my son apply", "Which family member"),
+    ("881942", "What schemes can my son get?", "Ramesh Kumar"),
+])
+def test_conversational_family_lookup(client, monkeypatch, house, question, expected):
+    who = citizen(house)
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", lambda *a, **kw: pytest.fail("Personal facts must stay local"))
+    body = dict(family_id=who["family_id"], member_id=who["member_id"], message=question)
+    locked = client.post("/api/copilot/message", json=body).json()
+    assert locked["action"] == "family_otp" and "family" not in locked
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    data = client.post("/api/copilot/message", json=body).json()
+    assert expected in data["reply"]
+    if house == "881942":
+        assert data["action"] == "tracks" and any("Scholarship" in row for row in data["bullets"])
+    else:
+        assert data["action"] == "answer" and data["member_id"] == who["member_id"]
+        if house == "771532":
+            assert len(data["bullets"]) == 2
+        else:
+            assert "right Family ID" in data["reply"] and "preview" not in data
+            via_chat = client.post("/api/chat", json={"query": question, "target_lang": "en",
+                "copilot_context": {"family_id": who["family_id"], "active_member": who["member_id"]}})
+            assert expected in via_chat.json()["reply"]
+
+
+def test_open_ended_chat_and_catalog_without_punctuation(client, monkeypatch):
+    who = citizen("881942", 2)
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    calls = []
+    def model(prompt):
+        calls.append(prompt)
+        return "If the photo is hard to read, try taking it in daylight.", "text"
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    def ask(q):
+        return client.post("/api/copilot/message", json=dict(family_id=who["family_id"], member_id=who["member_id"], message=q)).json()
+    assert "daylight" in ask("I only have a photograph and the printing looks faint")["reply"]
+    assert who["family_id"] not in calls[0] and "Ramesh Kumar" not in calls[0]
+    docs = ask("what documents do I need for the OBC scholarship")
+    assert docs["action"] == "answer" and "Income" in docs["reply"] and len(calls) == 1
+    assert "Income" in ask("Which documents does my son need for his scholarship?")["reply"]
 
 
 @pytest.mark.parametrize("lang", ["en","hi","ur","bho","awa"])

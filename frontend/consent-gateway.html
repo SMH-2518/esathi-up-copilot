@@ -12,21 +12,44 @@
     p{margin:.3rem 0 .6rem}label{display:block;margin:.4rem 0}input[type=password],input[type=text]{width:100%;padding:8px;font:inherit}
     button{font:inherit;cursor:pointer;background:#0b3d91;color:white;padding:8px 12px;border:1px solid #0b3d91;border-radius:4px}
     #deny{background:white;color:#0b3d91}#notice{color:#84200f}small{color:#40516b}button:disabled{opacity:.55}
+    [hidden]{display:none!important}
     :focus-visible{outline:3px solid #975000;outline-offset:2px}
+    :root{color-scheme:light}body{font-family:"Nirmala UI","Segoe UI",system-ui,sans-serif;background:#f3f5f8;color:#192c42}
+    header{position:relative;overflow:hidden;background:#123b60;border:0;padding:21px max(18px,calc((100% - 30rem)/2)) 18px}
+    header::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#e99043 0 33.33%,#fff 33.33% 66.66%,#29845f 66.66%)}
+    .mast{display:flex;gap:13px;align-items:center}.crest{width:54px;height:54px;flex:none}
+    .brand{font-size:.8rem;color:#dbe8ef;font-weight:600}.mast h1{font-family:Georgia,"Nirmala UI",serif;font-size:1.45rem;line-height:1.15;margin:.22rem 0}
+    .demo{display:inline-flex;gap:6px;align-items:center;margin-top:9px;color:#fff1d5;font-size:.77rem;font-weight:600}
+    .wheel{display:inline-block;width:17px;height:17px;border:1.5px solid currentColor;border-radius:50%;background:repeating-conic-gradient(currentColor 0 1.5deg,transparent 1.5deg 15deg)}
+    main{max-width:32rem;padding:16px 16px 20px}.intro{margin:0 0 12px;line-height:1.5;color:#37475a}
+    #subject{background:#e6edf4;border-inline-start:3px solid #517394;padding:9px 12px;font-size:.9rem;overflow-wrap:anywhere;border-radius:3px}
+    section{border:1px solid #d6dfe7;border-radius:9px;padding:14px 16px;box-shadow:0 2px 4px #15334b08}
+    h2{color:#1b3a57;font-size:1.02rem}.step{display:inline-grid;place-items:center;border-radius:50%;min-width:1.6rem;height:1.6rem;margin-inline-end:.4rem;background:#e7eff5;color:#234a69;font-size:.85rem}
+    input[type=password],input[type=text]{border:1px solid #8b9cac;border-radius:5px;background:white;color:#142b3a}
+    #otp{letter-spacing:.3em;font:600 1.1rem/1.3 ui-monospace,monospace;direction:ltr}
+    #hint{color:#45586a}#scopes{display:grid;gap:5px}#scopes label{display:flex;align-items:center;gap:.65rem;cursor:pointer;border:1px solid #dbe2e8;border-radius:5px;padding:8px 10px;margin:0;font-size:.92rem}
+    #scopes input{accent-color:#165375;width:17px;height:17px;flex:none}#scopes label:has(:checked){background:#eaf4f7;border-color:#20708b}
+    .actions{display:flex;flex-wrap:wrap;gap:8px}.actions button{min-height:42px;border-radius:6px;font-weight:600}
+    #approve{flex:1;background:#113e64;border-color:#113e64}#deny{color:#23445f;border-color:#a4b5c2}
+    #notice:empty,#subject:empty{display:none}#notice{padding:10px 12px;border-inline-start:3px solid currentColor;background:white}
+    @media(max-width:340px){.actions button{width:100%}.mast h1{font-size:1.2rem}}
   </style>
 </head>
 <body>
-  <header><h1>UP Family ID &amp; DigiLocker Consent Gateway (OAuth 2.0 + PKCE • Sandbox Adapter)</h1></header>
-  <main><p id="subject"></p>
+  <header><div class="mast">
+    <img class="crest" src="/static/up-civic-mark.svg" alt="" width="54" height="54">
+    <div><div class="brand" id="gatewayBrand">e-Sathi · Uttar Pradesh</div><h1 id="gatewayTitle">DigiLocker consent</h1></div>
+    </div><div class="demo"><span class="wheel" aria-hidden="true"></span><span id="sandboxLabel">Sandbox demonstration</span> · OAuth 2.0 + PKCE</div></header>
+  <main><p class="intro" id="intro"></p><p id="subject"></p>
     <form id="gateway">
-      <section><h2 id="otpHeading">1. Verify sandbox mobile OTP</h2>
-        <label id="familyLabel" hidden>Sandbox Family ID<input id="familyInput" type="text" placeholder="UP-FID-2026-410285" maxlength="80"></label>
+      <section><h2><span class="step" aria-hidden="true">1</span><span id="otpHeading">Verify your demo code</span></h2>
+        <label id="familyLabel" hidden><span id="familyCaption">Sandbox Family ID</span><input id="familyInput" type="text" placeholder="UP-FID-2026-410285" maxlength="80"></label>
         <label for="otp" id="otpLabel">Mobile OTP</label><input type="password" id="otp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" required>
         <p><small id="hint">Sandbox test code: 482910. No SMS is sent.</small></p>
       </section>
-      <section><h2 id="scopeHeading">2. Choose the records to share</h2><div id="scopes"></div></section>
-      <button type="submit" id="approve">Authorize &amp; Return to eSathi</button> <button type="button" id="deny">Deny</button>
+      <section><h2><span class="step" aria-hidden="true">2</span><span id="scopeHeading">Choose the records to share</span></h2><div id="scopes"></div></section>
+      <div class="actions"><button type="submit" id="approve">Share selected records</button><button type="button" id="deny">Cancel</button></div>
     </form>
     <p id="notice" role="status" aria-live="polite"></p>
-  </main><script src="/static/consent-gateway.js"></script>
+  </main><script src="/static/civic-i18n.js?v=3"></script><script src="/static/consent-gateway.js?v=4"></script>
 </body></html>

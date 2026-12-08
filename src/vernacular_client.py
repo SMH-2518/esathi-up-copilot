@@ -262,7 +262,7 @@ class VernacularClient:
             self._translation_cache[cache_key] = translated
             return translated, provider
 
-        return text, "Native"
+        return text, "English fallback"
 
     def translate_checks_batch(
         self, checks: List[Dict[str, Any]], target_lang: str
@@ -349,7 +349,7 @@ class VernacularClient:
                 c["fix_localized"] = c.get("fix_en")
                 c["label_localized"] = c.get("label")
 
-        return out_checks, provider if parsed_map else "Native"
+        return out_checks, provider if parsed_map else "English fallback"
 
     def synthesize_speech(self, text: str, target_lang: str) -> Tuple[Optional[bytes], str, Optional[str]]:
         """Synthesize speech audio directly via Microsoft Edge Neural TTS."""
@@ -419,32 +419,92 @@ class VernacularClient:
             "is_rtl": is_rtl_language(target_lang),
         }
 
-    def civic_policy_facts(self, query, lang, history):
-        """Answer a policy question without sending household records to a text model."""
+    def civic_policy_facts(self, query, lang, history, *, scheme=None):
+        """Answer free-form questions with public catalog data; never decide personal eligibility here."""
         from src.rule_engine import load_schemes_config
         languages = ("en", "hi", "bho", "awa", "ur")
         glossary = {
             "rural": ("Rural annual income limit", "ग्रामीण वार्षिक आय सीमा", "गाँव के सालाना आय सीमा", "गाँव की सालाना आय सीमा", "دیہی سالانہ آمدنی کی حد"),
             "urban": ("Urban annual income limit", "शहरी वार्षिक आय सीमा", "शहर के सालाना आय सीमा", "शहर की सालाना आय सीमा", "شہری سالانہ آمدنی کی حد"),
+            "income": ("The annual income limit for {name} is ₹{limit:,}.","{name} के लिए वार्षिक आय सीमा ₹{limit:,} है।","{name} खातिर सालाना आय सीमा ₹{limit:,} बा।","{name} खातिर सालाना आय सीमा ₹{limit:,} है।","{name} کے لیے سالانہ آمدنی کی حد ₹{limit:,} ہے۔"),
             "valid": ("Income certificate validity", "आय प्रमाणपत्र की वैधता", "आय प्रमाणपत्र के मियाद", "आय प्रमाणपत्र की मियाद", "آمدنی کی سند کی میعاد"),
             "days": ("days from issue", "दिन, जारी होने से", "दिन, जारी भइला से", "दिन, जारी होय से", "دن، اجرا سے"),
+            "documents": ("For {name}, the required documents are {items}.", "{name} के लिए ये कागज़ चाहिए — {items}।", "{name} खातिर ई कागज चाहीं — {items}।", "{name} खातिर ई कागज चाही — {items}।", "{name} کے لیے یہ کاغذات درکار ہیں — {items}۔"),
+            "which": ("Which scheme do you mean? I can look up its documents, benefit or application details.", "आप किस योजना के बारे में पूछ रहे हैं? मैं उसके कागज़, लाभ या आवेदन की जानकारी दे सकता हूँ।", "कवन योजना के बात बा? ओकर कागज, लाभ भा आवेदन के बारे में बता सकीं।", "कउन योजना की बात है? हम ओकरे कागज, लाभ या आवेदन की जानकारी दे सकित हन।", "آپ کس اسکیم کے بارے میں پوچھ رہے ہیں؟ میں اس کے کاغذات، فائدے یا درخواست کی معلومات دے سکتا ہوں۔"),
+            "portal": ("You can check {name} on the scheme portal: {url}", "{name} की जानकारी योजना पोर्टल पर देख सकते हैं: {url}", "{name} के जानकारी योजना पोर्टल पर देखीं: {url}", "{name} की जानकारी योजना पोर्टल मा देखौ: {url}", "آپ {name} کی تفصیل اسکیم کے پورٹل پر دیکھ سکتے ہیں: {url}"),
         }
         words = lambda key: glossary[key][languages.index(lang)]
-        pension = next(s for s in load_schemes_config() if s["scheme_id"] == "up_old_age_pension")
-        if re.search(r"validity|how many days|valid for|वैध|मियाद|مدت|میعاد", query, re.I):
-            return [f"{words('valid')} · {pension['income_cert_max_age_days']} {words('days')}"]
+        catalog = load_schemes_config()
+        terms = set(re.findall(r"[\w\u0900-\u097f]+", query.casefold())) - {"up","the","a","scheme","yojana","my","for","of","what","is","can","do","योजना","की","के"}
+        def relevance(s, tokens):
+            labels = " ".join((s["scheme_id"].replace("_"," "), s["scheme_name"], s["scheme_name_hi"])).casefold()
+            return len(tokens.intersection(re.findall(r"[\w\u0900-\u097f]+", labels)))
+        scored = [(relevance(s, terms), s) for s in catalog]
+        if not scheme and not any(score for score, _ in scored):
+            for turn in reversed(history[-6:]):
+                prior = set(re.findall(r"[\w\u0900-\u097f]+", turn.content.casefold())) - {"up","yojana","scheme","the","for","of","योजना"}
+                scores = [(relevance(s, prior), s) for s in catalog]
+                if max(score for score,_ in scores) >= 2:
+                    scored = scores
+                    break
+        best = max(score for score, _ in scored)
+        candidates = [s for score, s in scored if score == best and score]
+        if len(candidates) == 1:
+            scheme = candidates[0]
+        elif candidates and scheme not in candidates:
+            scheme = None
         if re.search(r"old.age|vriddh|वृद्ध|बुढ़ापा|بزرگ", query, re.I):
-            rules = pension["eligibility_rules"]
-            return [f"{words(area)} · ₹{rules['max_annual_income_'+area+'_inr']:,}" for area in ("rural","urban")]
-        # Only prior policy questions are useful to this model; omit household replies and IDs.
-        previous = [t.content for t in history if t.role == "user" and "?" in t.content and "UP-" not in t.content.upper()]
-        prompt = (f"Answer this UP welfare navigation question in {_lang_style_instruction(lang)}. "
-                  "Use at most two short plain sentences. Explain how to check official evidence. "
-                  "Do not invent thresholds, personal eligibility, filing or payments. "
-                  + json.dumps({"previous_questions":previous,"question":query[:600]},ensure_ascii=False))
+            scheme = next(s for s in catalog if s["scheme_id"] == "up_old_age_pension")
+        asks_docs = re.search(r"documents?|papers?|uploads?|काग[ज़ज]|दस्तावेज|کاغذ|دستاویز",query,re.I)
+        asks_portal = re.search(r"where.*apply|official (?:site|portal)|portal link|कहाँ.*आवेदन|کہاں", query,re.I)
+        if scheme:
+            name = scheme["scheme_name"] if lang == "en" else scheme["scheme_name_hi"]
+            if lang == "ur":
+                from src.copilot_turns import URDU
+                name = URDU.get(scheme["scheme_id"], scheme["scheme_name"])
+            rules = scheme["eligibility_rules"]
+            if scheme.get("income_cert_max_age_days") and re.search(r"validity|valid for|वैध|मियाद|میعاد", query,re.I):
+                return [f"{words('valid')} · {scheme['income_cert_max_age_days']} {words('days')}"]
+            if re.search(r"income|limit|cap|rural|urban|आय|सीमा|آمدنی|حد", query,re.I) and "max_annual_income_rural_inr" in rules and not asks_docs:
+                return [f"{words(area)} · ₹{rules['max_annual_income_'+area+'_inr']:,}" for area in ("rural","urban")]
+            if re.search(r"income|आय|آمدنی", query,re.I) and not asks_docs and rules.get("max_annual_income_inr") is not None:
+                return [words("income").format(name=name, limit=rules["max_annual_income_inr"])]
+            if asks_docs:
+                slots = [s for s in scheme["document_slots"] if s["required"]]
+                items = [s["label_en"] if lang == "en" else (URDU.get(s["label_en"], s["label_en"]) if lang == "ur" else s["label_hi"]) for s in slots]
+                return [words("documents").format(name=name,items=", ".join(items))]
+            if asks_portal:
+                return [words("portal").format(name=name,url=scheme["official_portal_url"])]
+        facts = [{k:s.get(k) for k in ("scheme_name","description","benefit_summary","disbursement_timeline","eligibility_rules","official_portal_url")}
+                 for s in ([scheme] if scheme else candidates[:2])]
+        prompt = (f"You are e-Sathi, a friendly UP welfare guide. Reply in {_lang_style_instruction(lang)}. "
+                  "Answer the actual question first in one or two natural sentences. Acknowledge what the person is asking. "
+                  "Ask one specific follow-up only if needed. Do not recite a menu, request numbers, or start every reply with a greeting. "
+                  "Use only the supplied catalog facts for policy claims. Never infer family members, personal eligibility, approvals or payments. "
+                  "If evidence is missing, say what you need. For unrelated questions briefly explain your scope. "
+                  + json.dumps({"catalog_facts":facts,"question":query[:600]},ensure_ascii=False))
         answer, _ = self._call_llm_text(prompt)
         if answer:
-            return [line.strip(" •-*")[:200] for line in answer.splitlines() if line.strip()][:2]
+            return [answer.strip()[:900]]
+        if scheme and lang == "en":
+            if re.search(r"when|how long|timeline|payment|disburse",query,re.I):
+                return [scheme["disbursement_timeline"]]
+            if re.search(r"benefit|how much|amount|what is|explain|tell me about",query,re.I):
+                return [scheme.get("benefit_summary") or scheme["description"]]
+        if asks_docs or asks_portal or candidates:
+            return [words("which")] + [s["scheme_name" if lang=="en" else "scheme_name_hi"] for s in candidates[:3]]
+        if re.search(r"blurr|faint|unclear|hard to read|धुंधल|धुँधल|دھندل", query,re.I):
+            return [("If the writing looks faint, place the document flat in daylight and take a new photo with all four corners visible. You can run the audit again with that photo.",
+                     "लिखावट धुंधली है तो कागज़ को रोशनी में समतल रखकर चारों कोनों सहित नई फ़ोटो लें। उसी फ़ोटो से दोबारा जाँच कर सकते हैं।",
+                     "लिखाई धुँधली बा त कागज रोशनी में सीधा रखीं आ चारो कोना समेत फेर फोटो लीं। ओसे दोबारा जाँच हो सकेला।",
+                     "लिखावट धुँधली होय त कागज उजाले मा सीधा रखिके चारों कोना समेत नई फोटो लेव। ओसे फेर जाँच होइ सकत है।",
+                     "اگر تحریر دھندلی ہے تو کاغذ روشنی میں ہموار رکھ کر چاروں کونوں سمیت نئی تصویر لیں۔ اس تصویر سے دوبارہ جانچ ہو سکتی ہے۔")[languages.index(lang)]]
+        if re.search(r"submitted|did you file|payment status|आवेदन जमा|درخواست جمع", query,re.I):
+            return [("This demo can prepare a filing pack. To check whether an application was submitted or paid, use the official scheme portal with your receipt.",
+                     "यह डेमो आवेदन का पैक तैयार करता है। जमा होने या भुगतान की स्थिति अपनी रसीद से आधिकारिक योजना पोर्टल पर देखें।",
+                     "ई डेमो आवेदन के पैक बनावेला। जमा भइल कि भुगतान, आपन रसीद से सरकारी पोर्टल पर देखीं।",
+                     "ई डेमो आवेदन क पैक बनावत है। जमा या भुगतान की जानकारी अपनी रसीद से सरकारी पोर्टल पर देखौ।",
+                     "یہ ڈیمو درخواست کا پیک تیار کرتا ہے۔ جمع ہونے یا ادائیگی کی صورت حال اپنی رسید کے ساتھ سرکاری پورٹل پر دیکھیں۔")[languages.index(lang)]]
         return []
 
     def guided_chat(self, query, context, history, target_lang, action):

@@ -171,7 +171,7 @@ def _extract_via_rapidocr(image_bytes: bytes) -> Dict[str, Any]:
         }
 
 
-def extract_raw_text_local(image_bytes: bytes) -> Dict[str, Any]:
+def extract_raw_text_local(image_bytes: bytes, *, sparse_layout: bool = False) -> Dict[str, Any]:
     """Extract raw OCR text 100% in-memory from image bytes (Tesseract eng+hin, fallback RapidOCR).
 
     Never writes uploaded bytes to disk. Gracefully reports available=False only when
@@ -199,9 +199,15 @@ def extract_raw_text_local(image_bytes: bytes) -> Dict[str, Any]:
         }
 
     raw_text = ""
+    # Give small lettering on a resized form enough pixels for Tesseract's line reader.
+    scale = min(2.0, 1920 / max(pil_img.size)) if sparse_layout else min(1.5, 1440 / max(pil_img.size))
+    if scale > 1:
+        pil_img = pil_img.resize((round(pil_img.width * scale), round(pil_img.height * scale)), Image.Resampling.LANCZOS)
+    # IDs have independent text blocks beside a portrait. Forms are rows of text.
+    config = "--oem 3 --psm 11" if sparse_layout else "--oem 3 --psm 6"
     try:
         raw_text = pytesseract.image_to_string(
-            pil_img, lang="eng+hin", config="--oem 3 --psm 6"
+            pil_img, lang="eng+hin", config=config
         )
     except Exception as exc:
         err_msg = str(exc).lower()
@@ -215,7 +221,7 @@ def extract_raw_text_local(image_bytes: bytes) -> Dict[str, Any]:
         # Fallback to English-only traineddata if hin traineddata is unavailable locally
         try:
             raw_text = pytesseract.image_to_string(
-                pil_img, lang="eng", config="--oem 3 --psm 6"
+                pil_img, lang="eng", config=config
             )
         except Exception:
             return {

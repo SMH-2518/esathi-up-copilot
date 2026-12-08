@@ -16,6 +16,36 @@ from src.sandbox_auth import grant_for
 LANGS = ("en", "hi", "bho", "awa", "ur")
 URDU = json.loads((Path(__file__).resolve().parents[1]/"data/copilot_urdu_labels.json").read_text("utf8"))
 
+# Relationships in the registry are relative to the household head. Match whole
+# terms, longest first, so a granddaughter or a son-in-law is never counted as a child.
+KIN = {
+    "son": ("son", "sons", "beta", "bete", "betwa", "बेटा", "बेटे", "बेटवा", "पुत्र", "लड़का", "بیٹا", "بیٹے"),
+    "daughter": ("daughter", "daughters", "beti", "bitiya", "बेटी", "बिटिया", "पुत्री", "लड़की", "بیٹی", "بیٹیاں"),
+    "mother": ("mother", "mom", "mum", "maa", "mummy", "माँ", "मां", "माता", "अम्मा", "والدہ", "ماں"),
+    "father": ("father", "dad", "papa", "pita", "पिता", "पापा", "बाबूजी", "والد", "ابا"),
+    "wife": ("wife", "patni", "पत्नी", "बीवी", "بیوی", "اہلیہ"),
+    "husband": ("husband", "pati", "पति", "شوہر"),
+    "grandson": ("grandson", "grandsons", "pota", "पोता", "पोते", "پوتا"),
+    "granddaughter": ("granddaughter", "granddaughters", "poti", "पोती", "پوتی"),
+    "daughter-in-law": ("daughter-in-law", "daughter in law", "bahu", "बहू", "بہو"),
+    "son-in-law": ("son-in-law", "son in law", "दामाद", "داماد"),
+    "mother-in-law": ("mother-in-law", "mother in law", "सास", "ساس"),
+    "father-in-law": ("father-in-law", "father in law", "ससुर", "سسر"),
+    "brother": ("brother", "bhai", "भाई", "بھائی"),
+    "sister": ("sister", "behen", "बहन", "بہن"),
+}
+KIN_ALIAS = {word: relation for relation, words in KIN.items() for word in words}
+KIN_PATTERN = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(k) for k in sorted(KIN_ALIAS, key=len, reverse=True)) + r")(?!\w)", re.I)
+KIN_NAMES = {
+    "son": ("a son","बेटा","बेटा","बेटा","بیٹا"), "daughter": ("a daughter","बेटी","बेटी","बिटिया","بیٹی"),
+    "mother": ("a mother","माँ","माई","माँ","والدہ"), "father": ("a father","पिता","बाबूजी","पिता","والد"),
+    "wife": ("a wife","पत्नी","पत्नी","पत्नी","اہلیہ"), "husband": ("a husband","पति","पति","पति","شوہر"),
+    "grandson": ("a grandson","पोता","पोता","पोता","پوتا"), "granddaughter": ("a granddaughter","पोती","पोती","पोती","پوتی"),
+    "daughter-in-law": ("a daughter-in-law","बहू","बहू","बहू","بہو"), "son-in-law": ("a son-in-law","दामाद","दामाद","दामाद","داماد"),
+    "mother-in-law": ("a mother-in-law","सास","सास","सास","ساس"), "father-in-law": ("a father-in-law","ससुर","ससुर","ससुर","سسر"),
+    "brother": ("a brother","भाई","भाई","भाई","بھائی"), "sister": ("a sister","बहन","बहिन","बहिन","بہن"),
+}
+
 
 def localized_reason(reason, lang):
     detail = reason.split(": ", 1)[-1]
@@ -44,6 +74,16 @@ def localized_reason(reason, lang):
         detail = detail.replace(source, ur if lang=="ur" else hi)
     return detail.strip()
 COPY = {
+    "absent": ("I don’t see {relation} listed under this Family ID.", "इस परिवार आईडी में {relation} दर्ज नहीं है।", "ए परिवार आईडी में {relation} दर्ज नइखे।", "ई परिवार आईडी मा {relation} दर्ज नाहीं है।", "اس فیملی آئی ڈی میں {relation} درج نہیں ہے۔"),
+    "check_fid": ("Could you check that you’re using the right Family ID? If you meant someone else, tell me their name.", "क्या आप सही परिवार आईडी देख रहे हैं? अगर आपका मतलब किसी और से है, तो उनका नाम बताइए।", "एक बेर परिवार आईडी जाँच लीं। दोसर सदस्य के बारे में पूछत बानी त उनकर नाव बताईं।", "एक बार परिवार आईडी जाँचि लेइ। दूसरे सदस्य की बात होय तो उनका नाँव बतावौ।", "کیا یہ درست فیملی آئی ڈی ہے؟ اگر آپ کسی اور فرد کے بارے میں پوچھ رہے ہیں تو ان کا نام بتائیں۔"),
+    "which_member": ("Which family member did you mean?", "आप किस सदस्य की बात कर रहे हैं?", "रउआ कवन सदस्य के बात करत बानी?", "आप कउन सदस्य की बात करत हय?", "آپ کی مراد گھر کے کس فرد سے ہے؟"),
+    "by_name": ("Tell me their name and I’ll check their options.", "नाम बताइए, मैं उनकी योजनाएँ देख लूँगा।", "नाव बताईं, हम उनकर योजना देखब।", "नाँव बतावौ, हम उनकी योजना देखब।", "ان کا نام بتائیں، میں ان کے لیے اسکیمیں دیکھوں گا۔"),
+    "natural_tracks": ("I found {name} on your household record. Here’s what the scheme check shows.", "आपकी परिवार सूची में {name} दर्ज हैं। उनके लिए योजनाओं की जाँच में यह मिला।", "रउरा परिवार सूची में {name} बाड़ें। उनकर योजना देखनी त ई मिलल।", "आपकी परिवार सूची मा {name} दर्ज हैं। उनकी योजना देखे पर ई मिला।", "آپ کے گھرانے میں {name} درج ہیں۔ ان کے لیے اسکیموں کی جانچ میں یہ سامنے آیا۔"),
+    "ask_more": ("What would you like to know about these options?", "आप इन योजनाओं के बारे में क्या जानना चाहेंगे?", "ए योजना के बारे में अउरी का जानल चाहब?", "इन योजनन के बारे मा अउर का जानब चाहत हैं?", "آپ ان اسکیموں کے بارے میں کیا جاننا چاہیں گے؟"),
+    "clarify_question": ("I’d like to give you a more specific answer. Which scheme or part of the application do you mean?", "मैं आपका सवाल ठीक से समझना चाहता हूँ। आप किस योजना या आवेदन के किस हिस्से के बारे में पूछ रहे हैं?", "हम रउरा सवाल ठीक से समझे चाहत बानी। कवन योजना भा आवेदन के कवन हिस्सा के बात बा?", "हम आपका सवाल ठीक से समझै चाहित हन। कउन योजना या आवेदन के कउन हिस्से की बात है?", "میں آپ کا سوال بہتر سمجھنا چاہتا ہوں۔ آپ کس اسکیم یا درخواست کے کس حصے کے بارے میں پوچھ رہے ہیں؟"),
+    "hello": ("Hello! Who in your family would you like to ask about?", "नमस्ते! आप अपने परिवार में किसके बारे में पूछना चाहते हैं?", "प्रणाम! रउआ परिवार में केकरा बारे में पूछे चाहत बानी?", "परनाम! अपने परिवार मा केहरे बारे मा पूछब चाहत हैं?", "آداب! آپ اپنے گھر کے کس فرد کے بارے میں پوچھنا چاہتے ہیں؟"),
+    "thanks": ("You’re welcome. I’m here if another question comes up.", "आपका स्वागत है। कोई और सवाल हो तो पूछिए।", "रउरा स्वागत बा। अउरी कुछ पूछे के होखे त बताईं।", "आपका स्वागत है। अउर कछु पूछना होय त बतावौ।", "خوش آمدید۔ کوئی اور سوال ہو تو پوچھیں۔"),
+    "digital_help": ("DigiLocker lets you choose which digital records e-Sathi can read for one member. You can also skip it and upload papers later.", "डिजिलॉकर में आप एक सदस्य के लिए साझा किए जाने वाले डिजिटल रिकॉर्ड चुनते हैं। चाहें तो इसे छोड़कर बाद में कागज़ अपलोड करें।", "डिजिलॉकर में एक सदस्य के कवन कागज साझा होई, ई रउआ चुनीं। बाद में कागज चढ़ावल भी जा सकेला।", "डिजिलॉकर मा एक सदस्य के कउन कागज साझा होइहैं, ई आप चुनत हैं। चाहैं त बाद मा कागज चढ़ावौ।", "ڈیجی لاکر میں آپ طے کرتے ہیں کہ ایک فرد کے کون سے ڈیجیٹل ریکارڈ دکھائے جائیں۔ آپ بعد میں کاغذات بھی اپ لوڈ کر سکتے ہیں۔"),
     "welcome": ("Namaste. Let’s find your household’s schemes.", "नमस्ते। आपके परिवार की योजनाएँ देखते हैं।", "प्रणाम। रउरा परिवार के योजना देखल जाव।", "परनाम। आपके परिवार की योजना देखी।", "آداب۔ آئیے آپ کے گھرانے کی اسکیمیں دیکھیں۔"),
     "enter": ("Type your Family ID, or try the sandbox ID above.", "अपनी परिवार आईडी या ऊपर दी गई नमूना आईडी लिखें।", "आपन परिवार आईडी भा ऊपर वाला नमूना लिखीं।", "आपन परिवार आईडी या ऊपर वाली आईडी लिखौ।", "اپنی فیملی آئی ڈی یا اوپر دی گئی نمونہ آئی ڈی لکھیں۔"),
     "unknown": ("I could not find that sandbox Family ID.", "यह परिवार आईडी सैंडबॉक्स में नहीं मिली।", "ई परिवार आईडी सैंडबॉक्स में ना मिलल।", "ई परिवार आईडी सैंडबॉक्स मा नाहीं मिली।", "یہ فیملی آئی ڈی سینڈ باکس میں نہیں ملی۔"),
@@ -83,6 +123,7 @@ class Turn(BaseModel):
     target_lang: Literal["en", "hi", "bho", "awa", "ur"] = Field("en", validation_alias=AliasChoices("target_lang", "language", "lang"))
     family_id: str = Field("", max_length=80)
     member_id: str = Field("", max_length=80)
+    scheme_id: str = Field("", max_length=80)
     event: Literal["turn", "authorized", "restore"] = "turn"
     purpose: Literal["family_otp", "digilocker"] | None = None
     consent_token: str | None = Field(None, max_length=2400)
@@ -94,7 +135,7 @@ class Turn(BaseModel):
 def compact(opening, bullets, prompt, **data):
     bullets = bullets[:4]
     return {**data, "opening": opening, "bullets": bullets, "prompt": prompt,
-            "reply": "\n".join([opening, *("• " + b for b in bullets), prompt])}
+            "reply": "\n".join(part for part in [opening, *("• " + b for b in bullets), prompt] if part)}
 
 
 def turn_reply(req, request, vernacular):
@@ -112,19 +153,23 @@ def turn_reply(req, request, vernacular):
         return compact(opening, bullets, prompt, **(data | extra))
 
     family = get_family_record(fid) if fid else None
-    policy_question = bool(re.search(r"[?؟]|income cap|validity|आय सीमा|آمدنی کی حد", query, re.I))
-    if policy_question and not typed and req.event == "turn":
-        answer = vernacular.civic_policy_facts(query, lang, req.history)
-        if answer:
-            return result(tr("policy"), answer, tr("other") if req.member_id else tr("enter"),
-                          action="policy", member_id=req.member_id)
+    relations = list(dict.fromkeys(KIN_ALIAS[m.group().casefold()] for m in KIN_PATTERN.finditer(query)))
+    def say(text, bullets=(), prompt=""):
+        return result(text, list(bullets), prompt, action="answer", member_id=req.member_id)
+    roster_verified = bool(family and grant_for(request, "family_otp", fid))
+    if not roster_verified and not typed and not relations and req.event == "turn" and re.search(
+        r"income cap|certificate validity|old.age pension|आय सीमा|आय प्रमाणपत्र|آمدنی کی حد", query, re.I
+    ):
+        public_answer = vernacular.civic_policy_facts(query, lang, [])
+        if public_answer:
+            return say(public_answer[0], public_answer[1:])
     if not family:
         return result(tr("unknown" if fid else "welcome"), [example], tr("enter"), family_id="")
 
     if req.event == "authorized" and (not req.purpose or not req.consent_token or not grant_for(request, req.purpose, fid,
             req.member_id if req.purpose == "digilocker" else None, req.consent_token)):
         raise HTTPException(400, "The authorization does not match this conversation.")
-    if typed or not grant_for(request, "family_otp", fid):
+    if typed or not roster_verified:
         return result(tr("otp"), [fid, tr("boundary"), tr("not_proof")], tr("gateway"), action="family_otp")
 
     audited = proactive_family_audit(fid)
@@ -134,16 +179,51 @@ def turn_reply(req, request, vernacular):
                       "total_benefit_unlocked_formatted": audited["total_benefit_unlocked_formatted"]}
     member = next((m for m in members if m["member_id"] == req.member_id), None)
     previous = member
-    if req.event == "turn":
-        name = query.casefold()
-        aliases = {"son": ("son", "बेटे", "बेटा", "بیٹے"), "daughter": ("daughter", "बेटी", "بیٹی"),
-                   "mother": ("mother", "माँ", "माता", "والدہ")}
-        matches = [m for m in members if m["name"].casefold() in name or
-                   name == m["name"].split()[0].casefold() or any(w in name for w in aliases.get(m["relationship"].lower(), ()))]
-        if len(matches) == 1:
+    conversational_match = False
+    if req.event == "turn" and query:
+        words = query.casefold().strip(" .?!؟।")
+        if words in {"hi","hello","hey","namaste","नमस्ते","प्रणाम","परनाम","سلام","آداب"}:
+            return say(tr("hello"))
+        if words in {"thanks","thank you","thank you so much","धन्यवाद","शुक्रिया","شکریہ"}:
+            return say(tr("thanks"))
+        # Positive matches must be present on this verified roster, even when a
+        # different applicant was selected on the preceding turn.
+        def mentioned(name):
+            return re.search(r"(?<!\w)" + re.escape(name.casefold()) + r"(?!\w)", words) is not None
+        named = [m for m in members if mentioned(m["name"])]
+        if not named:
+            named = [m for m in members if mentioned(m["name"].split()[0])]
+        matches = named
+        if relations:
+            relatives = [m for m in members if m["relationship"].casefold() in relations]
+            missing = [r for r in relations if not any(m["relationship"].casefold() == r for m in relatives)]
+            if missing:
+                return say(tr("absent", relation=KIN_NAMES[missing[0]][LANGS.index(lang)]), prompt=tr("check_fid"))
+            matches = [m for m in relatives if m in named] if named else relatives
+            if not matches:
+                return say(tr("which_member"), [m["name"] for m in relatives], tr("by_name"))
+        if len(matches) > 1:
+            return say(tr("which_member"), [m["name"] for m in matches], tr("by_name"))
+        if matches:
             member = matches[0]
-        elif not member and query.isdecimal() and 0 < int(query) <= len(members):
+            conversational_match = words not in {member["name"].casefold(), member["name"].split()[0].casefold()}
+        elif not member and query.isdecimal() and len(query) < 4 and 0 < int(query) <= len(members):
             member = members[int(query)-1]
+        else:
+            registry = load_schemes_config()
+            exact_scheme = any(words in (s["scheme_id"], s["scheme_name"].casefold(), s["scheme_name_hi"]) for s in registry)
+            list_options = bool(re.search(r"\b(which|what|show|list|eligible|qualify)\b.*\b(schemes?|options|qualify|eligible)\b|योजनाएँ|कौन सी योजना|کون سی اسکیم", words))
+            connect = words in {"digilocker","connect digilocker","डिजिलॉकर","डीजीलॉकर","ڈیجی لاکر"}
+            if not (words.isdecimal() or words == "+" or exact_scheme or list_options or connect):
+                if re.search(r"digilocker|डिजिलॉकर|ڈیجی لاکر", words):
+                    return say(tr("digital_help"))
+                # Free prose is an ordinary conversation turn. Only the local
+                # router resolves people. The text service sees public scheme facts.
+                scheme = next((s for s in registry if s["scheme_id"] == req.scheme_id), None)
+                if not scheme and member and len(member["eligible_schemes"]) == 1:
+                    scheme = next((s for s in registry if s["scheme_id"] == member["eligible_schemes"][0]["scheme_id"]), None)
+                answer = vernacular.civic_policy_facts(query, lang, req.history, scheme=scheme)
+                return say(answer[0], answer[1:]) if answer else say(tr("clarify_question"))
     if not member:
         page = ((req.page + int(query == "+")) % ((len(roster)+3)//4)) if roster else 0
         rel = {"self":("स्वयं","خود"),"son":("पुत्र","بیٹا"),"daughter":("पुत्री","بیٹی"),"mother":("माता","والدہ"),
@@ -159,7 +239,7 @@ def turn_reply(req, request, vernacular):
     mid = member["member_id"]
     data["member_id"] = mid
     scopes = grant_for(request, "digilocker", fid, mid)
-    if (not scopes and not req.manual_mode) or re.search(r"digilocker|डिजिलॉकर|ڈیجی لاکر",query,re.I):
+    if (not scopes and not req.manual_mode and not conversational_match) or query.casefold().strip() in {"digilocker","connect digilocker","डिजिलॉकर","ڈیجی لاکر"}:
         return result(tr("consent", name=member["name"]), [tr("docs")], tr("gateway"), action="digilocker")
 
     today = date.today()
@@ -174,6 +254,16 @@ def turn_reply(req, request, vernacular):
     def scheme_name(row):
         sid = row["scheme_id"]
         return URDU[sid] if lang == "ur" else registry[sid]["scheme_name" if lang == "en" else "scheme_name_hi"]
+    if conversational_match and re.search(
+        r"documents?|papers?|how much|income (?:cap|limit)|where.*apply|validity|काग[ज़ज]|दस्तावेज|कितन|آمدنی|کاغذ", query, re.I
+    ):
+        context_scheme = registry[choices[0]["scheme_id"]] if len(choices) == 1 else None
+        public_query = query
+        for person in members:
+            public_query = re.sub(r"(?<!\w)" + re.escape(person["name"]) + r"(?!\w)", "", public_query, flags=re.I)
+        answer = vernacular.civic_policy_facts(public_query, lang, [], scheme=context_scheme)
+        if answer:
+            return result(answer[0], answer[1:], "", action="tracks", prose=True)
     idx = int(query)-1 if query.isdecimal() and len(query)<4 else -1
     selected = choices[idx] if 0 <= idx < len(choices) else next((r for r in choices if
             query.casefold() in (r["scheme_id"], r["scheme_name"].casefold(), scheme_name(r).casefold())), None)
@@ -184,14 +274,20 @@ def turn_reply(req, request, vernacular):
         facts = [slot_name(slot) for slot in registry[selected["scheme_id"]]["document_slots"] if slot["slot_id"] in slots] or [scheme_name(selected)]
         return result(tr("upload" if slots else "ready"), facts, tr("attach" if slots else "generate"),
                       action="upload" if slots else "pack", scheme_id=selected["scheme_id"])
-    facts = [f"{i}. {'B' if r['missing_slots'] else 'A'} · {tr('b' if r['missing_slots'] else 'a')} · {scheme_name(r)}" for i,r in enumerate(choices,1)]
+    if conversational_match:
+        facts = [f"{scheme_name(r)} — {tr('b' if r['missing_slots'] else 'a')}" for r in choices]
+    else:
+        facts = [f"{i}. {'B' if r['missing_slots'] else 'A'} · {tr('b' if r['missing_slots'] else 'a')} · {scheme_name(r)}" for i,r in enumerate(choices,1)]
     for row in preview["blocked_statutory"]:
         reason = row["reason"]
         facts.append(f"{tr('blocked')} · {scheme_name(row)} · {localized_reason(reason, lang)}")
     if not facts:
         facts.append(tr("none"))
-    if len(facts)<4:
+    if len(facts)<4 and not conversational_match:
         facts.append(tr("benefit") + " · " + audited["total_benefit_unlocked_formatted"])
     page = (req.page + int(query == "+")) % max(1,(len(facts)+3)//4)
     prompt = tr("scheme" if choices else "other") + (" " + tr("more_schemes") if len(facts)>4 else "")
-    return result(tr("tracks", name=member["name"]), facts[4*page:4*page+4], prompt, action="tracks", page=page)
+    if conversational_match:
+        prompt = tr("ask_more")
+    return result(tr("natural_tracks" if conversational_match else "tracks", name=member["name"]),
+                  facts[4*page:4*page+4], prompt, action="tracks", page=page)

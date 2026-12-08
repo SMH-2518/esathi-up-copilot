@@ -95,7 +95,7 @@ Optionally copy `.env.example` to `.env` and add your `GEMINI_API_KEY` (or `GROQ
 ```bash
 pytest -v
 ```
-All 15 unit & integration tests (`tests/test_rule_engine.py` and `tests/test_preprocessor.py`) run in under 5 seconds with zero external network dependencies.
+The suite covers eligibility rules, consent, preprocessing, OCR fallbacks, PDF generation, ZIP exports and API routes.
 
 ### 3. Launch the FastAPI Portal
 ```bash
@@ -103,9 +103,11 @@ python server.py
 ```
 Or run Uvicorn directly:
 ```bash
-uvicorn server:app --reload --port 8000
+python -m uvicorn server:app --host 127.0.0.1 --port 8011 --reload
 ```
-Open **[http://localhost:8000](http://localhost:8000)** in your browser.
+Use [the local verification gate](http://127.0.0.1:8011/) with the reload command above. If Send OTP returns HTTP 404 while the gate loads, an older backend may still own the port. Restart that project process and refresh the page.
+
+With the server running, execute `python scripts/verify_live_4_families.py` in another terminal. It checks sandbox consent, physical uploads, family and scheme catalogs, signed receipts and downloads. If the full-size jury kits are absent, it creates temporary test scans for the land-record and regional blur checks. The Linux peak memory check is skipped on a local Windows server.
 
 ---
 

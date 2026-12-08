@@ -64,6 +64,7 @@ body[data-workspace] .up-masthead { border:0; box-shadow:none; padding:1rem 1.25
 .bot-card:last-child { border-bottom:0; margin-bottom:0; }.bot-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
 .bot-heading h3 { margin:0; font-size:1.18rem; font-weight:700; color:var(--c-navy); line-height:1.35; }
 .bot-card p,.bot-card li { margin:.4rem 0; line-height:1.5; }.bot-card p { color:var(--c-muted); }
+.bot-card .conversation-answer { color:var(--c-ink); font-size:1rem; line-height:1.6; margin:.15rem 0; overflow-wrap:anywhere; }
 .civic-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; margin:.8rem 0; border:0; padding:0; min-width:0; }
 .option-card { display:flex; align-items:center; gap:.6rem; min-width:0; border:1px solid var(--c-line); border-radius:6px; padding:.63rem .8rem; cursor:pointer; background:var(--c-card); }
 .option-card:hover,.option-card:has(input:checked) { background:var(--c-tint); border-color:var(--c-navy); }

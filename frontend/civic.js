@@ -35,15 +35,15 @@
       window.speechSynthesis.speak(speech);
     } else speakGuidedPrompt(text, text);
   }
-  function card(title, description) {
+  function card(title, description, prose = false) {
     const section = el("section", null, "bot-card");
     const head = el("div", null, "bot-heading");
-    const h = el("h3", title);
+    const h = el(prose ? "p" : "h3", title, prose ? "conversation-answer" : "");
     h.tabIndex = -1;
     const read = button("", () => announce(section.innerText, true), "icon-button read-card");
     read.append($("voiceGuideToggleBtn").querySelector("svg").cloneNode(true));
     read.title = t("read");
-    read.setAttribute("aria-label", t("read") + " · " + title);
+    read.setAttribute("aria-label", prose ? t("read") : t("read") + " · " + title);
     head.append(h, read);
     section.append(head);
     if (description) section.append(el("p", description));
@@ -76,12 +76,20 @@
     const init = { signal, credentials:"same-origin", cache:"no-store" };
     if (body instanceof FormData) { init.method = "POST"; init.body = body; }
     else if (body) { init.method = "POST"; init.headers = {"Content-Type":"application/json"}; init.body = JSON.stringify(body); }
-    const res = await fetch(path, init);
-    const data = await res.json();
+    let res;
+    try { res = await fetch(path, init); }
+    catch (err) {
+      if (!signal.aborted && path.startsWith("/api/auth/")) throw new Error(consentErrorMessage(0,"",state.targetLang));
+      throw err;
+    }
     if (!res.ok) {
-      const error = new Error(typeof data.detail === "string" ? data.detail : data.detail?.message || res.statusText);
+      const body = await res.json().catch(() => ({}));
+      const detail = typeof body.detail === "string" ? body.detail : body.detail?.message;
+      const error = new Error(path.startsWith("/api/auth/") ? consentErrorMessage(res.status, detail, state.targetLang)
+        : detail || res.statusText);
       error.status=res.status; throw error;
     }
+    const data = await res.json();
     signal.throwIfAborted();
     return data;
   }
@@ -106,7 +114,8 @@
     if (!["family_otp","digilocker"].includes(purpose)) return;
     closeGateway();
     const member=fromGate ? flow.selectedId : flow.member?.member_id || "";
-    gateway={...openConsentGateway({family_id:flow.fid, member_id:member, purpose, lang:state.targetLang},inline),
+    const displayName = flow.dossier?.members?.find(m=>m.member_id===member)?.name || flow.member?.name || "";
+    gateway={...openConsentGateway({family_id:flow.fid, member_id:member, member_name:displayName, purpose, lang:state.targetLang},inline),
       member,purpose,fromGate};
     if (!gateway.popup) {
       gateway.frame=el("iframe",null,"copilot-consent-frame");
@@ -148,6 +157,7 @@
     $("gateVerified").hidden=!flow.verified;
     $("gateFamilyId").readOnly=flow.verified;
     $("gateMemberField").hidden=!flow.verified;
+    $("gateMember").disabled=pending;
     const connected=!!flow.connectedId && flow.connectedId===flow.selectedId;
     $("gateConnected").hidden=!connected;
     $("gateConnect").hidden=connected;
@@ -201,6 +211,14 @@
     } catch (err) {
       if (err.status===403) { clearContext(); render(); message(t("expired"),true); return; }
       throw err;
+    }
+    if (visit && !visit.workspace) {
+      flow.dossier=household.data; flow.verified=true;
+      directoryOptions(flow.dossier,visit.selected);
+      flow.connectedId=preview.digilocker_layer.consented_docs.length ? flow.selectedId : "";
+      flow.manual=!flow.connectedId && Boolean(visit.manual);
+      $("gateFamilyId").value=flow.fid; $("gateIdentity").value="[Aadhaar Redacted]";
+      return;
     }
     flow.dossier=household.data; flow.family=household.data; flow.verified=true;
     flow.connectedId=preview.digilocker_layer.consented_docs.length ? flow.selectedId : "";
@@ -363,10 +381,12 @@
     const thread=$("civicThread"), nodes=[];
     for (const turn of flow.turns) {
       if (turn.role==="user") { nodes.push(el("p",turn.content,"user-turn")); continue; }
-      const node=card(turn.opening);
+      const node=card(turn.opening, null, turn.prose);
       const list=el("ul",null,"copilot-facts");
       for (const fact of turn.bullets) list.append(el("li",fact));
-      node.append(list,el("p",turn.prompt)); nodes.push(node);
+      if (turn.bullets.length) node.append(list);
+      if (turn.prompt) node.append(el("p",turn.prompt));
+      nodes.push(node);
     }
     if (["family_otp","digilocker"].includes(flow.action) && !typing) {
       const actions=el("div",null,"civic-actions");
@@ -384,13 +404,13 @@
     if (typing) { const bubble=el("p",checking(),"copilot-typing"); bubble.setAttribute("role","status"); nodes.push(bubble); }
     const pos=thread.scrollTop; thread.replaceChildren(...nodes); thread.scrollTop=pos; paintProgress();
     if (focus) {
-      const last=nodes.at(-1); const heading=last?.querySelector("h3");
+      const last=nodes.at(-1); const heading=last?.querySelector("h3, .conversation-answer");
       if (heading) heading.focus({preventScroll:true});
       if (last) thread.scrollTop+=last.getBoundingClientRect().top-thread.getBoundingClientRect().top-12;
     }
   }
   function adoptReply(data) {
-    if (data.action!=="policy") {
+    if (data.action!=="policy" && data.action!=="answer") {
       if ((flow.member && flow.member.member_id!==data.member_id) || flow.fid!==data.family_id ||
           ["digilocker","family_otp"].includes(data.action)) {
         flow.files={}; flow.option=null; flow.result=null; flow.links=null; flow.uploading=false;
@@ -404,7 +424,8 @@
         flow.option=eligible().find(r=>r.scheme_id===data.scheme_id); flow.uploading=data.action==="upload";
       }
     }
-    flow.turns.push({role:"assistant",opening:data.opening,bullets:data.bullets,prompt:data.prompt});
+    flow.turns.push({role:"assistant",opening:data.opening,bullets:data.bullets,prompt:data.prompt,
+      prose:data.action==="answer" || data.prose});
   }
   function sendTurn(query, extra={}) {
     if (pending) return;
@@ -421,7 +442,8 @@
     run(async signal=>{
       try {
         const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{message:query,target_lang:state.targetLang,history,
-          family_id:flow.fid,member_id:flow.member?.member_id || "",manual_mode:flow.manual,page:flow.page,...extra},signal));
+          family_id:flow.fid,member_id:flow.member?.member_id || "",scheme_id:flow.option?.scheme_id || "",
+          manual_mode:flow.manual,page:flow.page,...extra},signal));
         if (flow.member && data.member_id && flow.member.member_id!==data.member_id) flow.turns=query ? [{role:"user",content:query}] : [];
         if (data.action==="family_otp") { clearContext(); render(); message(t("expired"),true); return; }
         adoptReply(data); announce(data.reply);
@@ -487,9 +509,9 @@
       $("gateIdentity").value="[Aadhaar Redacted]";
       render(); $("gateSend").focus();
     };
-    $("gateMember").onchange=e=>{ closeGateway(); flow.selectedId=e.target.value; flow.manual=false; paintGate(); };
+    $("gateMember").onchange=e=>{ closeGateway(); flow.selectedId=e.target.value; flow.manual=false; paintGate(); remember(); };
     $("gateConnect").onclick=()=>launchGateway(false,true);
-    $("gateSkip").onclick=()=>{ closeGateway(); flow.manual=true; paintGate(); message(t("manual")); };
+    $("gateSkip").onclick=()=>{ closeGateway(); flow.manual=true; paintGate(); remember(); message(t("manual")); };
     $("gateContinue").onclick=()=>{closeGateway(); run(signal=>enterWorkspace(signal));};
     $("gateSignOut").onclick=()=>{
       clearContext(); render(); $("gateFamilyId").focus();
@@ -506,7 +528,7 @@
     document.addEventListener("civic-language",localize);
     $("voiceGuideToggleBtn").addEventListener("click",() => {if (mode==="citizen" && state.voiceGuideEnabled) announce($("civicThread").querySelector(".bot-card:last-of-type")?.innerText || t("welcome"));});
     localize(); setMode(visit?.mode==="operator" ? "operator":"citizen",false);
-    if (mode==="citizen" && visit?.workspace && visit.fid && visit.selected) {
+    if (mode==="citizen" && visit?.fid && visit.selected) {
       flow.fid=visit.fid; flow.selectedId=visit.selected;
       run(signal=>enterWorkspace(signal,visit));
     }

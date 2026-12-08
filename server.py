@@ -72,8 +72,8 @@ from src.preprocessor import (
 )
 from src.rule_engine import audit_citizen_application, load_schemes_config
 from src.verify_token import MissingSigningSecret, verify_secret_configured, verify_signature
-from src.sandbox_auth import router as sandbox_auth_router
-from src.copilot_turns import Turn, turn_reply
+from src.sandbox_auth import grant_for, router as sandbox_auth_router
+from src.copilot_turns import KIN_PATTERN, LANGS, Turn, turn_reply
 from src.vernacular_client import CopilotContext, VernacularClient, suggested_action
 
 load_dotenv()
@@ -208,8 +208,8 @@ class TranslateAuditRequest(BaseModel):
 @app.post("/api/translate_audit")
 async def translate_audit_checks(req: TranslateAuditRequest):
     """Batch-translate audited RuleChecks into a target language in one LLM call."""
-    translated_checks, mt_provider = vernacular.translate_checks_batch(
-        req.checks, target_lang=req.target_lang
+    translated_checks, mt_provider = await asyncio.to_thread(
+        vernacular.translate_checks_batch, req.checks, target_lang=req.target_lang
     )
     return {
         "checks": translated_checks,
@@ -493,16 +493,17 @@ async def get_demo_doc(doc_name: str):
 
 @app.post("/api/ocr/scan")
 async def scan_document_local_ocr(file: UploadFile = File(...)):
-    """Run in-memory pre-flight (blur, deskew, <=100KB) + local Tesseract OCR (eng+hin)."""
+    """Preprocess a scan in memory and read it with the local OCR engine."""
     raw_bytes = await file.read() if hasattr(file, "read") else b""
     if not raw_bytes or len(raw_bytes) < 50:
         raise HTTPException(status_code=400, detail="Missing or invalid image upload.")
 
     try:
-        blur_score, is_blurry = detect_blur(raw_bytes)
-        deskewed_bytes, deskew_angle = enhance_and_deskew_scan(raw_bytes)
-        _, orig_kb, comp_kb, under_100kb = compress_for_portal(deskewed_bytes, max_kb=100)
-        ocr_res = extract_raw_text_local(deskewed_bytes)
+        async with _AUDIT_SEMAPHORE:
+            blur_score, is_blurry = await asyncio.to_thread(detect_blur, raw_bytes)
+            deskewed_bytes, deskew_angle = await asyncio.to_thread(enhance_and_deskew_scan, raw_bytes)
+            _, orig_kb, comp_kb, under_100kb = await asyncio.to_thread(compress_for_portal, deskewed_bytes, max_kb=100)
+            ocr_res = await asyncio.to_thread(extract_raw_text_local, deskewed_bytes)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"Could not process uploaded image: {exc}")
 
@@ -684,7 +685,10 @@ async def run_document_audit(request: Request):
                 else:
                     spec = {"slot_id": sl_id, "extractor_type": "supporting", "label_en": "Supporting Document", "required": False, "max_kb": 100, "portal_format": "pdf"}
 
-            blur_info = analyze_regional_blur(raw_b, include_heatmap=True)
+            try:
+                blur_info = await asyncio.to_thread(analyze_regional_blur, raw_b, include_heatmap=True)
+            except ValueError as exc:
+                raise HTTPException(400, f"Could not read the image for {sl_id}. Upload a clear JPG, PNG or WebP.") from exc
             blur_val = float(blur_info["global_blur_score"])
             blurry_flag = bool(blur_info["is_blurry"])
             max_kb = min(int(spec.get("max_kb") or 100), 200)
@@ -696,13 +700,13 @@ async def run_document_audit(request: Request):
                 orig_dims = "Unknown"
 
             if spec.get("extractor_type") == "identity":
-                processed_b = mask_id_card_privacy(raw_b)
+                processed_b = await asyncio.to_thread(mask_id_card_privacy, raw_b)
                 angle = 0.0
             elif spec.get("is_photo"):
                 processed_b = raw_b
                 angle = 0.0
             else:
-                processed_b, angle = enhance_and_deskew_scan(raw_b)
+                processed_b, angle = await asyncio.to_thread(enhance_and_deskew_scan, raw_b)
 
             try:
                 with Image.open(io.BytesIO(processed_b)) as proc_im:
@@ -721,7 +725,7 @@ async def run_document_audit(request: Request):
                 proc_dims = orig_dims
                 thumb_data_url = None
 
-            comp_b, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
+            comp_b, orig_kb, comp_kb, under_limit = await asyncio.to_thread(compress_for_portal, processed_b, max_kb=max_kb)
             preflight_ms += (time.perf_counter() - t_pre0) * 1000.0
             raw_kb_actual = round(len(raw_b) / 1024.0, 2)
             slot_files[sl_id] = comp_b
@@ -729,9 +733,9 @@ async def run_document_audit(request: Request):
 
             # Run Pre-OCR Edge PII Redaction on unmasked identity cards BEFORE band-masking so QR finder patterns stay intact
             redact_src = raw_b if spec.get("extractor_type") == "identity" else processed_b
-            redacted_jpeg_b, red_meta = redact_pii_before_ocr(redact_src, slot_key=sl_id)
+            redacted_jpeg_b, red_meta = await asyncio.to_thread(redact_pii_before_ocr, redact_src, slot_key=sl_id)
             if spec.get("extractor_type") == "identity":
-                redacted_jpeg_b = mask_id_card_privacy(redacted_jpeg_b)
+                redacted_jpeg_b = await asyncio.to_thread(mask_id_card_privacy, redacted_jpeg_b)
                 try:
                     with Image.open(io.BytesIO(redacted_jpeg_b)) as rim:
                         rim_rgb = rim.convert("RGB")
@@ -893,13 +897,13 @@ async def run_document_audit(request: Request):
 
     # Step 4: Batch Check Translation + Vernacular Advisory & Edge-TTS Speech
     audit_dict = audit_res.model_dump()
-    translated_checks, batch_mt_provider = vernacular.translate_checks_batch(
-        audit_dict.get("document_checks", []), target_lang=lang_str
+    translated_checks, batch_mt_provider = await asyncio.to_thread(
+        vernacular.translate_checks_batch, audit_dict.get("document_checks", []), target_lang=lang_str
     )
     audit_dict["document_checks"] = translated_checks
 
     sample_alert = (
-        "Zero-Rejection Audit Complete: All citizen credentials verified. Ready for 1-click submission."
+        "Pre-audit complete. Your application pack is ready for assisted filing."
         if audit_res.overall_status == "APPLICATION_READY"
         else audit_res.summary_message_en
     )
@@ -908,7 +912,7 @@ async def run_document_audit(request: Request):
         if critical_fails:
             sample_alert = " ".join([c.message_en for c in critical_fails])
 
-    adv = vernacular.process_vernacular_advisory(sample_alert, target_lang=lang_str)
+    adv = await asyncio.to_thread(vernacular.process_vernacular_advisory, sample_alert, target_lang=lang_str)
     audio_data_url = None
     if adv.get("audio_bytes"):
         mime = adv.get("audio_mime") or adv.get("mime_type") or "audio/mpeg"
@@ -1101,7 +1105,7 @@ async def resume_document_audit(req: ResumeAuditRequest):
 
 
 @app.post("/api/chat")
-async def chat_with_sathi(req: ChatRequest):
+async def chat_with_sathi(req: ChatRequest, request: Request):
     """Grounded multi-turn Sathi assistant with real audit_result & conversation_history."""
     active_audit = req.audit_result
     active_scheme = req.selected_scheme or ({"scheme_id": req.scheme_id} if req.scheme_id else None)
@@ -1113,7 +1117,14 @@ async def chat_with_sathi(req: ChatRequest):
 
     history = (req.conversation_history or [])[-6:]
     action = suggested_action(req.query)
-    if req.copilot_context is not None:
+    fid = req.copilot_context.family_id if req.copilot_context else (req.household_data or {}).get("family_id")
+    if (isinstance(fid, str) and 0 < len(fid) <= 80 and req.target_lang in LANGS and KIN_PATTERN.search(req.query)
+            and (grant_for(request, "family_otp", fid) or req.copilot_context is None)):
+        turn = Turn(message=req.query[:1000], target_lang=req.target_lang, family_id=fid, manual_mode=True,
+                    member_id=(req.copilot_context.active_member or "") if req.copilot_context else "")
+        data = await asyncio.to_thread(turn_reply, turn, request, vernacular)
+        ans = {"reply": data["reply"], "provider": "Family ID sandbox"}
+    elif req.copilot_context is not None:
         ans = await asyncio.to_thread(
             vernacular.guided_chat, req.query, req.copilot_context, history, req.target_lang, action,
         )
@@ -1157,11 +1168,21 @@ async def transcribe_audio(
     """Transcribe spoken citizen vernacular audio (Awadhi, Bhojpuri, Hindi, Urdu) via Gemini."""
     audio_bytes = await audio.read()
     mime_type = audio.content_type or "audio/wav"
+
+    def transcription_error(status: int, message: str):
+        return JSONResponse({"success": False, "error": message, "transcription": ""}, status_code=status)
+
+    if not audio_bytes:
+        return transcription_error(400, "The audio clip is empty. Record a new clip or type your question.")
+    if extractor.client is None:
+        return transcription_error(503, "Audio transcription is unavailable. You can type your question.")
     try:
-        text = extractor.transcribe_vernacular_audio(audio_bytes, mime_type=mime_type)
+        text = await asyncio.to_thread(extractor.transcribe_vernacular_audio, audio_bytes, mime_type=mime_type)
+        if not text.strip():
+            return transcription_error(422, "No speech was recognized. Record a new clip or type your question.")
         return {"success": True, "transcription": text, "target_lang": target_lang}
-    except Exception as exc:
-        return {"success": False, "error": str(exc), "transcription": ""}
+    except Exception:
+        return transcription_error(502, "The speech provider could not transcribe the clip. Try again or type your question.")
 
 
 @app.post("/api/file")
@@ -1185,7 +1206,7 @@ async def file_application_on_edistrict(req: FileApplicationRequest):
     confirmation_en = (
         "Pre-Audit Package Finalized (Sandbox Assisted Filing Ready — Not Directly Submitted to Live Govt Portal)"
     )
-    adv = vernacular.process_vernacular_advisory(confirmation_en, target_lang=req.target_lang)
+    adv = await asyncio.to_thread(vernacular.process_vernacular_advisory, confirmation_en, target_lang=req.target_lang)
     audio_data_url = None
     if adv.get("audio_bytes"):
         mime = adv.get("audio_mime") or adv.get("mime_type") or "audio/mpeg"
