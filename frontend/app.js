@@ -765,6 +765,12 @@ function resetVerificationState(contextLabel = "") {
   const scoreCard = document.getElementById("scoreBannerCard");
   if (scoreCard) scoreCard.innerHTML = "";
 
+  const matrixCard = document.getElementById("consistencyMatrixCard");
+  if (matrixCard) {
+    matrixCard.innerHTML = "";
+    matrixCard.classList.add("hidden");
+  }
+
   const audioBox = document.getElementById("vernacularAudioBox");
   if (audioBox) audioBox.classList.add("hidden");
   const audioPlayer = document.getElementById("html5AudioPlayer");
@@ -1860,6 +1866,7 @@ async function runDocumentAudit() {
       renderPreflightProofGrid(m.slot_metrics || {});
     }
 
+    renderConsistencyMatrix(state.auditResult?.consistency_matrix || []);
     renderAuditScoreCard(state.auditResult);
 
     // Floating Sathi rejection alert dot
@@ -1930,6 +1937,60 @@ async function runDocumentAudit() {
     btn.disabled = false;
     btn.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg><span id="btnRunAuditText" data-i18n="btnRunAuditText">${latestStrings.btnRunAuditText}</span>`;
   }
+}
+
+function renderConsistencyMatrix(rows) {
+  const card = document.getElementById("consistencyMatrixCard");
+  if (!card) return;
+  if (!Array.isArray(rows) || rows.length === 0) {
+    card.innerHTML = "";
+    card.classList.add("hidden");
+    return;
+  }
+
+  const badgeClass = (st) => {
+    if (st === "PASS") return "bg-emerald-100 text-emerald-800 border-emerald-300";
+    if (st === "FAIL") return "bg-red-100 text-red-800 border-red-300";
+    if (st === "WARN") return "bg-amber-100 text-amber-900 border-amber-300";
+    return "bg-slate-100 text-slate-600 border-slate-300";
+  };
+
+  const rowsHtml = rows.map((r) => `
+    <tr class="border-t border-slate-200 hover:bg-slate-50/70">
+      <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${r.criterion || "-"}</td>
+      <td class="py-2 px-3 font-mono text-[11px] text-slate-700">${r.source_a || "-"}</td>
+      <td class="py-2 px-3 font-mono text-[11px] text-slate-700">${r.source_b || "-"}</td>
+      <td class="py-2 px-3">
+        <span class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${badgeClass(r.status)}">${r.status || "NA"}</span>
+      </td>
+      <td class="py-2 px-3 text-[11px] text-slate-600">${r.detail || ""}</td>
+    </tr>
+  `).join("");
+
+  card.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div>
+        <h3 class="text-sm font-black text-[#1D0A69]">Cross-Document Statutory Consistency Matrix</h3>
+        <p class="text-[11px] text-slate-500">100% deterministic verification across Aadhaar/ID, Income, 4×4 sharpness, portal KB cap, and DBT PFMS readiness.</p>
+      </div>
+      <span class="px-2 py-0.5 rounded bg-indigo-50 text-[#1D0A69] border border-indigo-200 text-[10px] font-bold uppercase">5-Point Parity Check</span>
+    </div>
+    <div class="overflow-x-auto rounded-lg border border-slate-200">
+      <table class="w-full text-left border-collapse text-xs">
+        <thead class="bg-slate-50 text-[10px] uppercase text-slate-500 font-bold">
+          <tr>
+            <th class="py-2 px-3">Criterion</th>
+            <th class="py-2 px-3">Source A</th>
+            <th class="py-2 px-3">Source B</th>
+            <th class="py-2 px-3">Verdict</th>
+            <th class="py-2 px-3">Verification Detail</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+  card.classList.remove("hidden");
 }
 
 function renderAuditScoreCard(audit) {
