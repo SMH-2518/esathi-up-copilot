@@ -406,7 +406,12 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
     Leaves unparsed fields as None (or empty string for required name) so
     rule_engine.py still fails closed rather than inventing data.
     """
-    text = raw_text or ""
+    text = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", raw_text or "")
+    # OCR commonly emits the English/bilingual table label and value on successive lines.
+    text = re.sub(
+        r"(?im)^(Applicant\s*Name|Student\s*Name|Account\s*Holder\s*Name|Issue\s*Date)"
+        r"[ \t]*(?:/[^\r\n]*)?[ \t]*\r?\n", r"\1: ", text,
+    )
     low = text.lower()
 
     if doc_kind in ("id_card", "identity"):
@@ -416,7 +421,7 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
             re.IGNORECASE,
         )
         dob_match = re.search(
-            r"(?:DOB|Date\s*of\s*Birth|Birth)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})",
+            r"(?:D\.?[O0]\.?B\.?|Date\s*of\s*Birth|Birth)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})",
             text,
             re.IGNORECASE,
         )
@@ -427,7 +432,7 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
             re.IGNORECASE,
         )
         pan_match = re.search(r"\b([A-Z]{5}[0-9]{4}[A-Z])\b", text)
-        state = "Uttar Pradesh" if ("uttar pradesh" in low or re.search(r"\bu\.?p\.?\b", low)) else None
+        state = "Uttar Pradesh" if re.search(r"\buttar\s*pradesh\b|\bu\.?p\.?\b", low) else None
         return IdentityDocData(
             full_name=name_match.group(1).strip().splitlines()[0] if name_match else "",
             date_of_birth_iso=_normalize_date_to_iso(dob_match.group(1)) if dob_match else None,
@@ -583,12 +588,19 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
     if doc_kind == "bank_or_photo":
         name_match = re.search(r"(?:खाताधारक|Account\s*Holder|Holder|Name)\s*[:\-]\s*([^\n\r,;]{2,60})", text, re.IGNORECASE)
         ifsc_match = re.search(r"\b([A-Z]{4}0[A-Z0-9]{6})\b", text)
+        # IFSC position five is always a zero. Only correct an O beside an explicit IFSC label.
+        ifsc = ifsc_match.group(1) if ifsc_match else None
+        if not ifsc:
+            labelled = re.search(r"(?:IFSC|FSC)\s*(?:Code)?(?:/[^\n]*)?[\s:.-]*([A-Z]{4})O([A-Z0-9]{6})\b", text)
+            if labelled:
+                ifsc = labelled[1] + "0" + labelled[2]
         bank_match = re.search(r"(?:Bank\s*(?:Name)?|बैंक)\s*[:\-]\s*([^\n\r]{3,60})", text, re.IGNORECASE)
-        acct_match = re.search(r"(?:Account\s*(?:No\.?|Number|Ref)?|खाता\s*संख्या)\s*[:\-]?\s*[A-Za-z0-9X*-]*?([A-Za-z0-9]{4})\b", text, re.IGNORECASE)
+        acct_match = re.search(r"(?:Last\s*4|ACCT-SPECIMEN|Account\s*(?:No\.?|Number)|खाता\s*संख्या)"
+                               r"\s*[:\-]?\s*[A-Za-z0-9X*-]*?(\d{4})\b", text, re.IGNORECASE)
         return BankOrPhotoData(
             account_holder_name=name_match.group(1).strip().splitlines()[0] if name_match else None,
             bank_name=bank_match.group(1).strip().splitlines()[0] if bank_match else None,
-            bank_ifsc=ifsc_match.group(1) if ifsc_match else None,
+            bank_ifsc=ifsc,
             account_last4=acct_match.group(1) if acct_match else None,
             is_dbt_seeded=("dbt" in low or "npci" in low),
             extraction_confidence=0.5,
@@ -978,7 +990,7 @@ class DocumentExtractor:
         local_ocr = _ensure_local_ocr()
         if local_ocr.get("char_count", 0) >= 25:
             parsed = _parse_local_ocr_regex(local_hint, doc_kind)
-            parsed._ocr_provider = "tesseract:local"
+            parsed._ocr_provider = "rapidocr:local" if "rapidocr" in local_ocr.get("engine", "").lower() else "tesseract:local"
             parsed._local_ocr = local_ocr
             parsed._token_usage = {"prompt_tokens": 0, "completion_tokens": 0, "estimated": False}
             return parsed  # type: ignore[return-value]

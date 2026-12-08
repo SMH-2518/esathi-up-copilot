@@ -53,7 +53,7 @@ from src.family_id import (
     proactive_family_audit,
     simulate_citizen_eligibility,
 )
-from src.guided_copilot import make_copilot_router
+from src.guided_copilot import guided_upload_evidence, make_copilot_router
 from src.languages import LANGUAGES_REGISTRY, is_rtl_language
 from src.local_ocr import extract_raw_text_local
 from src.pdf_generator import (
@@ -160,7 +160,7 @@ def _get_valid_audit_session(audit_id: Optional[str]) -> Dict[str, Any]:
     return session
 
 
-app.include_router(make_copilot_router(_save_audit_session))
+app.include_router(make_copilot_router(_save_audit_session, _get_valid_audit_session))
 
 
 # Pydantic Request Models
@@ -542,11 +542,19 @@ async def run_document_audit(request: Request):
             clean_key = "handwritten_slip"
         uploaded_raw[clean_key] = (raw_b, mime)
 
-    if "id_card" not in uploaded_raw or len(uploaded_raw["id_card"][0]) < 100:
+    member_id = _form_str("guided_member_id")
+    digital_records = {}
+    if member_id:
+        required = [s["slot_id"] for s in scheme_slots if s["required"]]
+        family, digital_records = guided_upload_evidence(request, fam_str, member_id, scheme_str, required, uploaded_raw)
+        cat_str, area_str = family["caste_category"], family["residence_area"]
+        as_of_date_str = ""
+
+    if "id_card" not in digital_records and ("id_card" not in uploaded_raw or len(uploaded_raw["id_card"][0]) < 100):
         raise HTTPException(status_code=400, detail="Missing or invalid Identity Card upload.")
 
     requires_income_upload = (matched_cfg is None) or ("income_cert" in slot_spec_by_id)
-    if requires_income_upload and ("income_cert" not in uploaded_raw or len(uploaded_raw["income_cert"][0]) < 100):
+    if requires_income_upload and "income_cert" not in digital_records and ("income_cert" not in uploaded_raw or len(uploaded_raw["income_cert"][0]) < 100):
         raise HTTPException(status_code=400, detail="Missing or invalid Income Certificate upload.")
 
     if not extractor.is_available():
@@ -615,9 +623,9 @@ async def run_document_audit(request: Request):
                         ex_type = job["spec"].get("extractor_type")
                         sl_id = job["sl_id"]
                         if ex_type == "identity" and sl_id == "id_card":
-                            return job, IdentityDocData()
+                            return job, IdentityDocData(full_name="", extraction_confidence=0)
                         if ex_type == "income_cert" and sl_id == "income_cert":
-                            return job, IncomeCertData()
+                            return job, IncomeCertData(applicant_name="", extraction_confidence=0)
                         return job, {"error": f"Blurry image failed OCR: {ocr_err}"}
                     raise
 
@@ -808,7 +816,17 @@ async def run_document_audit(request: Request):
         del ocr_jobs, job_outputs
         gc.collect()
 
+    for slot, record in digital_records.items():
+        fields = record["fields"]
+        model = {"id_card": IdentityDocData, "income_cert": IncomeCertData}.get(slot)
+        extracted_models[slot] = model(**fields) if model else fields
+        extracted_dicts[slot] = fields
+
     id_data: IdentityDocData = extracted_models["id_card"]
+    rule_slots = dict(extracted_models)
+    if member_id:
+        selected = next(m for m in family["members"] if m["member_id"] == member_id)
+        rule_slots["family_id_roster"] = {"holder_name": selected["name"]}
     inc_data: IncomeCertData = extracted_models.get("income_cert") or IncomeCertData(
         applicant_name=id_data.full_name or "",
         issuing_state=id_data.state,
@@ -833,8 +851,8 @@ async def run_document_audit(request: Request):
         residence_area=area_str,
         as_of_date=audit_date,
         target_scheme_id=scheme_str or None,
-        extracted_slots=extracted_models,
-        uploaded_slot_ids=list(slot_files.keys()) if scheme_str else None,
+        extracted_slots=rule_slots,
+        uploaded_slot_ids=[*slot_files, *digital_records] if scheme_str else None,
         slot_metrics=slot_metrics,
     )
     rules_ms = (time.perf_counter() - t_rules0) * 1000.0
@@ -921,6 +939,9 @@ async def run_document_audit(request: Request):
     # Store audited session + in-RAM processed files (zero disk writes)
     audit_id = _save_audit_session({
         "audit_result": audit_res,
+        "translated_checks": translated_checks,
+        "copy_paste_fields": copy_paste_fields,
+        "language": lang_str,
         "applicant_data": applicant_data_payload,
         "family_id": fam_str,
         "scheme_id": resolved_scheme_id,
@@ -930,6 +951,7 @@ async def run_document_audit(request: Request):
         "scheme_meta": scheme_meta,
         "extracted_slots": extracted_models,
         "slot_files": slot_files,
+        "digital_records": digital_records,
         "tracking_id": None,
     })
 
@@ -975,6 +997,7 @@ async def run_document_audit(request: Request):
     usd_cost = (token_prompt_total * 0.075 / 1_000_000.0) + (token_comp_total * 0.30 / 1_000_000.0)
     inr_cost = round(usd_cost * 86.0, 4)
     unit_economics = {
+        "modeled_estimate": True,
         "prompt_tokens": token_prompt_total,
         "completion_tokens": token_comp_total,
         "total_tokens": token_prompt_total + token_comp_total,
@@ -984,6 +1007,12 @@ async def run_document_audit(request: Request):
         "avg_tehsil_resubmission_days_saved": 21 if audit_res.overall_status == "REJECTION_RISK_DETECTED" else 14,
         "provider_rate_card": "Gemini Flash-Lite ($0.075/1M in, $0.30/1M out @ INR 86/USD)",
     }
+
+    if member_id:
+        # Retain small proof previews with the same TTL as the user's guided review.
+        session = _get_valid_audit_session(audit_id)
+        session.update(pipeline_telemetry=pipeline_telemetry, edge_redaction_stats=edge_redaction_stats,
+                       unit_economics=unit_economics)
 
     return {
         "success": True,
@@ -1021,6 +1050,29 @@ async def run_document_audit(request: Request):
         "scheme_name": resolved_scheme_name,
         "timestamp_iso": datetime.now().isoformat(),
     }
+
+
+class ResumeAuditRequest(BaseModel):
+    audit_id: str
+
+
+@app.post("/api/audit/resume")
+async def resume_document_audit(req: ResumeAuditRequest):
+    """Restore the review from the existing expiring audit session after a reload."""
+    session = _get_valid_audit_session(req.audit_id)
+    audit = session["audit_result"].model_dump()
+    audit["document_checks"] = session.get("translated_checks", audit["document_checks"])
+    return JSONResponse({
+        "audit_result": audit,
+        "pipeline_telemetry": session.get("pipeline_telemetry"),
+        "edge_redaction_stats": session.get("edge_redaction_stats"),
+        "unit_economics": session.get("unit_economics"),
+        "language": session.get("language", "en"),
+        "scheme_meta": session.get("scheme_meta"),
+        "scheme_name": session.get("scheme_name"),
+        "copy_paste_fields": session.get("copy_paste_fields", []),
+        "tracking_id": session.get("tracking_id"),
+    }, headers={"Cache-Control": "no-store"})
 
 
 @app.post("/api/chat")

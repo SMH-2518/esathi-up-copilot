@@ -205,3 +205,68 @@ def test_gemini_fallback_uses_only_text_client(monkeypatch):
     monkeypatch.setattr(vc.requests, "post", Mock(side_effect=OSError("offline")))
     assert client._call_llm_text("help") == ("Fallback reply", f"Gemini ({client.chat_gemini_model})")
     client._gemini_client.models.generate_content.assert_not_called()
+
+
+def test_civic_shell_keeps_operator_view_and_exposes_guided_controls(client):
+    page = client.get("/").text
+    assert 'data-workspace="citizen"' in page
+    assert 'hidden tabindex="-1" id="citizenContentContainer"' in page
+    for element in ("civicWorkspace", "civicSkip", "citizenMode", "operatorMode", "railToggle",
+                    "civicThread", "civicComposer", "civicMic", "civicTraceDialog", "stepSection3"):
+        assert page.count(f'id="{element}"') == 1
+    js = client.get("/static/civic.js").text
+    for path in ("/api/family/", "/api/copilot/digilocker-preview", "/api/copilot/fast-track-pack",
+                 "/api/audit", "/api/chat", "/api/copilot/pack-links/"):
+        assert path in js
+    assert "resetVerificationState()" in js and "controller.abort()" in js
+    assert client.get("/static/civic.css").status_code == 200
+    assert client.get("/static/civic-i18n.js").status_code == 200
+
+
+def test_track_b_mixes_only_granted_records_with_physical_uploads(client, monkeypatch):
+    from pathlib import Path
+    from src.extractor import BankOrPhotoData
+    who = citizen()
+    body = dict(family_id=who["family_id"], guided_member_id=who["member_id"], scheme_id=PENSION, target_lang="en")
+    image = (Path(__file__).resolve().parents[1] / "frontend/specimens/ramesh_valid/06_bank_passbook.jpg").read_bytes()
+    files = {"slot_bank_passbook": ("bank.jpg", image, "image/jpeg")}
+    assert client.post("/api/audit", data=body, files=files).status_code == 403
+    initial = preview(client, who, ["id_card", "income_cert"])
+    assert initial["track_b_needs_upload"][0]["missing_slots"] == ["bank_passbook"]
+    params = {"family_id": who["family_id"], "member_id": who["member_id"]}
+    assert client.get("/api/copilot/consent-preview", params=params).json() == initial
+    assert TestClient(server.app).get("/api/copilot/consent-preview", params=params).status_code == 403
+    monkeypatch.setattr(server.extractor, "is_available", lambda: True)
+    monkeypatch.setattr(server.extractor, "extract_slot", lambda *args: BankOrPhotoData(
+        account_holder_name="Harihar Ram", bank_ifsc="BARB0VARANA", account_last4="0285"))
+    monkeypatch.setattr(server.vernacular, "process_vernacular_advisory", lambda *a, **kw: {})
+    monkeypatch.setattr(server.vernacular, "translate_checks_batch", lambda checks, **kw: (checks, "test"))
+    res = client.post("/api/audit", data=body, files=files)
+    assert res.status_code == 200, res.text
+    audit = res.json()
+    assert audit["audit_result"]["overall_status"] == "APPLICATION_READY"
+    assert set(audit["preprocessor_metrics"]["slot_metrics"]) == {"bank_passbook"}
+    links = client.get("/api/copilot/pack-links/" + audit["audit_id"]).json()
+    assert links["qr"].startswith("data:image/png;base64,")
+    assert "Pre-Submission Audit Verified" in client.get(links["verify"]).text
+    with ZipFile(BytesIO(client.get(links["portal_pack"]).content)) as archive:
+        assert len([name for name in archive.namelist() if name.endswith(".pdf")]) == 4
+
+
+def test_guided_policy_chat_grounds_the_rural_and_urban_caps(client, monkeypatch):
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", lambda *args: (None, "Unavailable"))
+    monkeypatch.setattr(server.vernacular, "synthesize_speech", lambda *args: (None, "Unavailable", None))
+    reply = client.post("/api/chat", json={"query": "What is the income cap for old age pension?",
+                         "target_lang": "en", "copilot_context": {}}).json()
+    assert reply["suggested_action"] == "none"
+    assert "46080" in reply["reply"] and "56460" in reply["reply"]
+
+
+def test_local_ocr_reads_multiline_bilingual_certificate_and_labelled_ifsc():
+    from src.extractor import _parse_local_ocr_regex
+    income = _parse_local_ocr_regex(
+        "ApplicantName/आवेदक\nMiraLal\nIssueDate/दिनांक\n03/02/2026\nAnnualFamilyIncome: INR 35000\nUttarPradesh", "income_cert")
+    assert (income.applicant_name, income.issue_date_iso, income.annual_income_inr) == ("Mira Lal", "2026-02-03", 35000)
+    bank = _parse_local_ocr_regex("AccountHolderName/नाम\nMira Lal\nFSCCode/कोड\nBARBOVARANA", "bank_or_photo")
+    assert (bank.account_holder_name, bank.bank_ifsc, bank.account_last4) == ("Mira Lal", "BARB0VARANA", None)
+    assert _parse_local_ocr_regex("Unlabelled text BARBOVARANA", "bank_or_photo").bank_ifsc is None

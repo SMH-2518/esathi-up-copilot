@@ -1,5 +1,6 @@
 """Consent-scoped, in-memory adapter for the UP DPI sandbox fixtures."""
 from collections import OrderedDict
+import base64
 from datetime import date
 import json
 from pathlib import Path
@@ -14,6 +15,7 @@ from src.extractor import IdentityDocData, IncomeCertData
 from src.family_id import get_family_record, proactive_family_audit
 from src.rule_engine import audit_citizen_application, income_certificate_current, load_schemes_config
 from src.verify_token import build_verify_url
+from src.pdf_generator import _generate_qr_code_bytes
 
 
 FIXTURES = json.loads((Path(__file__).resolve().parents[1] / "data/copilot_sandbox_records.json").read_text("utf-8"))
@@ -23,6 +25,7 @@ DOC_ALIASES = {"identity_ekyc": "id_card", "edistrict_income_cert": "income_cert
                "edistrict_caste_cert": "caste_cert"}
 GRANT_TTL = 600
 COOKIE = "copilot_consent"
+_grants = OrderedDict()
 Identifier = Annotated[str, Field(min_length=1, max_length=80)]
 
 
@@ -125,10 +128,46 @@ def _evaluate(scheme, family, records, today):
     return "blocked_statutory", row, audit
 
 
-def make_copilot_router(save_session):
+def _granted_scopes(request, family_id, member_id):
+    grant = _grants.get(request.cookies.get(COOKIE, ""))
+    if not grant or grant[0] <= monotonic() or grant[1:3] != (family_id, member_id):
+        raise HTTPException(403, "Authorize the selected member's documents again.")
+    return grant[3]
+
+
+def guided_upload_evidence(request, family_id, member_id, scheme_id, required, physical):
+    scopes = _granted_scopes(request, family_id, member_id)
+    today = date.today()
+    family, _, member = _household(ConsentRequest(family_id=family_id, member_id=member_id), today)
+    if not any(s["scheme_id"] == scheme_id for s in member["eligible_schemes"]):
+        raise HTTPException(409, "This scheme is outside the selected member's eligible tracks.")
+    records = {s: r for s, r in _records(member_id, scopes, today).items()
+               if s in required and s not in physical and r["current"]}
+    missing = set(required) - records.keys() - physical.keys()
+    if missing or not physical or not physical.keys() <= set(required):
+        raise HTTPException(400, {"missing_slots": sorted(missing), "message": "Check the selected upload slots."})
+    return family, records
+
+
+def make_copilot_router(save_session, get_session):
     router = APIRouter(prefix="/api/copilot")
     # These async routes do not yield while reading/updating the small per-worker grant store.
-    grants = OrderedDict()
+    grants = _grants
+
+    @router.get("/pack-links/{audit_id}")
+    async def pack_links(audit_id: str, request: Request, response: Response):
+        session = get_session(audit_id)
+        audit = session["audit_result"]
+        if audit.overall_status != "APPLICATION_READY":
+            raise HTTPException(409, "Resolve the audit findings first.")
+        base = str(request.base_url).rstrip("/")
+        tracking = session.get("tracking_id") or f"UP-{date.today().year}-EDIST-{secrets.token_hex(6).upper()}"
+        url = build_verify_url(tracking, session["scheme_name"], audit.readiness_score, audit.overall_status, base)
+        session.update(tracking_id=tracking, verify_base_url=base)
+        response.headers["Cache-Control"] = "no-store"
+        return {"application": f"/api/pdf/application?audit_id={audit_id}",
+                "receipt": f"/api/pdf/receipt?audit_id={audit_id}", "portal_pack": f"/api/export/portal-pack/{audit_id}",
+                "verify": url, "qr": "data:image/png;base64," + base64.b64encode(_generate_qr_code_bytes(url)).decode("ascii")}
 
     def check_consent(req, request):
         token = request.cookies.get(COOKIE, "")
@@ -137,12 +176,7 @@ def make_copilot_router(save_session):
             raise HTTPException(400, "Explicit consent_granted: true is required.")
         return token
 
-    @router.post("/digilocker-preview")
-    async def preview(req: PreviewRequest, request: Request, response: Response):
-        previous = check_consent(req, request)
-        scopes = tuple(dict.fromkeys(DOC_ALIASES.get(s, s) for s in req.consented_docs))
-        if any(s not in ISSUERS for s in scopes):
-            raise HTTPException(400, "Supported consent scopes: " + ", ".join(ISSUERS))
+    def preview_data(req, scopes):
         today = date.today()
         family, audit, member = _household(req, today)
         records = _records(req.member_id, scopes, today)
@@ -153,27 +187,40 @@ def make_copilot_router(save_session):
             track, row, _ = _evaluate(schemes[item["scheme_id"]], family, records, today)
             tracks[track].append(row)
 
-        now = monotonic()
-        grants.pop(previous, None)
-        while grants and (next(iter(grants.values()))[0] <= now or len(grants) >= 128):
-            grants.popitem(last=False)
-        token = secrets.token_urlsafe(32)
-        grants[token] = (now + GRANT_TTL, req.family_id, req.member_id, scopes)
-        response.set_cookie(COOKIE, token, max_age=GRANT_TTL, path="/api/copilot", httponly=True,
-                            samesite="strict", secure=request.url.scheme == "https")
-        response.headers["Cache-Control"] = "no-store"
         return {"mode": "sandbox", "member_id": req.member_id, "as_of_date": today,
                 "family_id_layer": _family_layer(family, audit),
                 "digilocker_layer": {"source": "DigiLocker / API Setu (Sandbox Mode)",
                                      "consented_docs": scopes, "records": records,
                                      "unavailable_docs": [s for s in scopes if s not in records]}, **tracks}
 
+    @router.get("/consent-preview")
+    async def resume_preview(family_id: str, member_id: str, request: Request, response: Response):
+        scopes = _granted_scopes(request, family_id, member_id)
+        response.headers["Cache-Control"] = "no-store"
+        return preview_data(ConsentRequest(family_id=family_id, member_id=member_id), scopes)
+
+    @router.post("/digilocker-preview")
+    async def preview(req: PreviewRequest, request: Request, response: Response):
+        previous = check_consent(req, request)
+        scopes = tuple(dict.fromkeys(DOC_ALIASES.get(s, s) for s in req.consented_docs))
+        if any(s not in ISSUERS for s in scopes):
+            raise HTTPException(400, "Supported consent scopes: " + ", ".join(ISSUERS))
+        data = preview_data(req, scopes)
+        now = monotonic()
+        grants.pop(previous, None)
+        while grants and (next(iter(grants.values()))[0] <= now or len(grants) >= 128):
+            grants.popitem(last=False)
+        token = secrets.token_urlsafe(32)
+        grants[token] = (now + GRANT_TTL, req.family_id, req.member_id, scopes)
+        response.set_cookie(COOKIE, token, max_age=GRANT_TTL, path="/api", httponly=True,
+                            samesite="strict", secure=request.url.scheme == "https")
+        response.headers["Cache-Control"] = "no-store"
+        return data
+
     @router.post("/fast-track-pack")
     async def fast_track(req: PackRequest, request: Request, response: Response):
-        token = check_consent(req, request)
-        grant = grants.get(token)
-        if not grant or grant[0] <= monotonic() or grant[1:3] != (req.family_id, req.member_id):
-            raise HTTPException(403, "Preview the selected member's consented documents first.")
+        check_consent(req, request)
+        scopes = _granted_scopes(request, req.family_id, req.member_id)
         started = perf_counter()
         today = date.today()
         family, _, member = _household(req, today)
@@ -181,7 +228,7 @@ def make_copilot_router(save_session):
             reason = next((r["reason"] for r in member["blocked_statutory"] if r["scheme_id"] == req.scheme_id), None)
             raise HTTPException(409, reason or "Scheme is not eligible for this member.")
         scheme = next(s for s in load_schemes_config() if s["scheme_id"] == req.scheme_id)
-        records = _records(req.member_id, grant[3], today)
+        records = _records(req.member_id, scopes, today)
         rules_start = perf_counter()
         track, row, audit = _evaluate(scheme, family, records, today)
         rules_ms = (perf_counter() - rules_start) * 1000
@@ -201,7 +248,7 @@ def make_copilot_router(save_session):
             "audit_result": audit, "extracted_slots": fields, "digital_records": used,
         })
         response.headers["Cache-Control"] = "no-store"
-        return {"mode": "sandbox", "audit_id": audit_id, "overall_status": audit.overall_status,
+        result = {"mode": "sandbox", "audit_id": audit_id, "overall_status": audit.overall_status,
                 "readiness_score": audit.readiness_score, "consistency_matrix": audit.consistency_matrix,
                 "pipeline_telemetry": {"total_ms": round((perf_counter() - started) * 1000, 2),
                                        "rules_ms": round(rules_ms, 2), "issuer_record_count": len(used),
@@ -211,5 +258,7 @@ def make_copilot_router(save_session):
                 "links": {"application": f"/api/pdf/application?audit_id={audit_id}",
                           "portal_pack": f"/api/export/portal-pack/{audit_id}",
                           "receipt": f"/api/pdf/receipt?audit_id={audit_id}", "verify": verify_url}}
+        get_session(audit_id).update(pipeline_telemetry=result["pipeline_telemetry"], unit_economics=result["unit_economics"])
+        return result
 
     return router
