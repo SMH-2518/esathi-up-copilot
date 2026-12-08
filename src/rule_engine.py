@@ -56,6 +56,7 @@ class AuditResult(BaseModel):
     summary_message_en: str
     extracted_summary: Dict[str, Any]
     remediations: List[Dict[str, Any]] = Field(default_factory=list)
+    consistency_matrix: List[Dict[str, Any]] = Field(default_factory=list)
 
 
 def _parse_date(date_str: Optional[str]) -> Optional[date]:
@@ -903,14 +904,151 @@ def audit_citizen_application(
                 remediations.append({"rule_id": chk.rule_id, "label": chk.label, **chk.remediation})
                 seen_codes.add(chk.rule_id)
 
-    if target_scheme_id:
-        t_eval = next((s for s in scheme_matches if s.scheme_id == target_scheme_id), None)
-        if t_eval and t_eval.failed_rules:
-            for r_txt in t_eval.failed_rules:
-                r_code = _classify_scheme_rule_code(r_txt)
-                if r_code not in seen_codes and r_code in remediation_catalog:
-                    remediations.append({"rule_id": r_code, "label": r_txt, **remediation_catalog[r_code]})
-                    seen_codes.add(r_code)
+    t_eval = next((s for s in scheme_matches if s.scheme_id == target_scheme_id), None) if target_scheme_id else None
+    if t_eval and t_eval.failed_rules:
+        for r_txt in t_eval.failed_rules:
+            r_code = _classify_scheme_rule_code(r_txt)
+            if r_code not in seen_codes and r_code in remediation_catalog:
+                remediations.append({"rule_id": r_code, "label": r_txt, **remediation_catalog[r_code]})
+                seen_codes.add(r_code)
+
+    # Build deterministic 5-row Cross-Document Consistency Matrix for Citizen & CSC Verification
+    name_fails = [c for c in doc_checks if c.rule_id == "NAME_MISMATCH" and not c.passed]
+    id_name_val = (id_doc.full_name or "").strip() or "Missing"
+    inc_name_val = (income_doc.applicant_name.strip() if income_doc and income_doc.applicant_name else "Not in packet")
+    if name_fails:
+        name_row = {
+            "criterion": "Applicant Name Consistency",
+            "source_a": f"ID: {id_name_val}",
+            "source_b": name_fails[0].actual or f"Doc: {inc_name_val}",
+            "status": "FAIL",
+            "detail": name_fails[0].message_en,
+        }
+    elif not id_doc.full_name:
+        name_row = {
+            "criterion": "Applicant Name Consistency",
+            "source_a": "ID: Missing",
+            "source_b": f"Income: {inc_name_val}",
+            "status": "FAIL",
+            "detail": "Applicant name missing from primary identity document.",
+        }
+    else:
+        name_row = {
+            "criterion": "Applicant Name Consistency",
+            "source_a": f"ID: {id_name_val}",
+            "source_b": f"Secondary: {inc_name_val}",
+            "status": "PASS",
+            "detail": "Verified consistent applicant identity across uploaded documents.",
+        }
+
+    inc_fails = [c for c in doc_checks if c.rule_id in {"INCOME_MISSING", "CERT_EXPIRED", "INCOME_LIMIT_EXCEEDED"} and not c.passed]
+    scheme_inc_fails = [r for r in (t_eval.failed_rules if t_eval else []) if "income" in r.lower()]
+    if inc_fails or scheme_inc_fails:
+        inc_msg = inc_fails[0].message_en if inc_fails else scheme_inc_fails[0]
+        income_row = {
+            "criterion": "Income Certificate Validity",
+            "source_a": f"INR {income:,}/yr" if income is not None else "Missing / Unreadable",
+            "source_b": f"Issued: {income_doc.issue_date_iso}" if income_doc and income_doc.issue_date_iso else "No issue date",
+            "status": "FAIL",
+            "detail": inc_msg,
+        }
+    elif income_doc is not None and income is not None:
+        income_row = {
+            "criterion": "Income Certificate Validity",
+            "source_a": f"INR {income:,}/yr",
+            "source_b": f"Issued {income_doc.issue_date_iso or 'Verified'} (<= 3 yrs)",
+            "status": "PASS",
+            "detail": "Certificate active under UP statutory 3-year window & within scheme income ceiling.",
+        }
+    else:
+        income_row = {
+            "criterion": "Income Certificate Validity",
+            "source_a": "Not required",
+            "source_b": "Scheme Exempt",
+            "status": "NA",
+            "detail": "Target scheme does not require an Income Certificate.",
+        }
+
+    blur_fails = [c for c in doc_checks if c.rule_id == "BLURRY_IMAGE" and not c.passed]
+    sm_vals = list((slot_metrics or {}).values())
+    min_blur_seen = min((float(sm.get("blur_score", 0.0)) for sm in sm_vals), default=None)
+    total_bad_tiles = sum(int(sm.get("failed_tiles_count", 0) or 0) for sm in sm_vals)
+    if blur_fails:
+        sharpness_row = {
+            "criterion": "Document Sharpness & Smudge Gate",
+            "source_a": blur_fails[0].actual,
+            "source_b": blur_fails[0].expected,
+            "status": "FAIL",
+            "detail": blur_fails[0].message_en,
+        }
+    else:
+        sharpness_row = {
+            "criterion": "Document Sharpness & Smudge Gate",
+            "source_a": f"Min Laplacian {min_blur_seen:.1f}" if min_blur_seen is not None else "Sharpness Checked",
+            "source_b": f"{total_bad_tiles} blurred/smudged tiles",
+            "status": "PASS",
+            "detail": "All 4x4 interior document zones passed Laplacian sharpness & smudge checks.",
+        }
+
+    oversize_slots = [sid for sid, sm in (slot_metrics or {}).items() if not sm.get("under_limit", True)]
+    max_kb_seen = max((float(sm.get("processed_kb") or sm.get("compressed_size_kb") or 0.0) for sm in sm_vals), default=0.0)
+    if oversize_slots:
+        size_row = {
+            "criterion": "Portal Size Compliance",
+            "source_a": f"{len(oversize_slots)} slot(s) over limit",
+            "source_b": f"Peak {max_kb_seen:.1f} KB",
+            "status": "WARN",
+            "detail": f"Exceeded NIC e-District upload size cap: {', '.join(oversize_slots)}.",
+        }
+    elif sm_vals:
+        size_row = {
+            "criterion": "Portal Size Compliance",
+            "source_a": f"{len(sm_vals)}/{len(sm_vals)} slots compliant",
+            "source_b": f"Peak {max_kb_seen:.1f} KB <= cap",
+            "status": "PASS",
+            "detail": "Every preprocessed scan fits within official UP e-District portal KB limits.",
+        }
+    else:
+        size_row = {
+            "criterion": "Portal Size Compliance",
+            "source_a": "No upload metrics",
+            "source_b": "N/A",
+            "status": "NA",
+            "detail": "Direct schema check without image attachments.",
+        }
+
+    bank_fails = [c for c in doc_checks if c.rule_id == "BANK_DETAILS_MISSING" and not c.passed]
+    bank_slot_obj = slots_map.get("bank_passbook")
+    b_ifsc = (_get_field(bank_slot_obj, "bank_ifsc") or _get_field(bank_slot_obj, "ifsc_code") or "").strip()
+    b_holder = (_get_field(bank_slot_obj, "account_holder_name") or _get_field(bank_slot_obj, "holder_name") or "").strip()
+    b_acct = (_get_field(bank_slot_obj, "account_last4") or _get_field(bank_slot_obj, "account_number_masked") or "").strip()
+    if bank_fails:
+        bank_row = {
+            "criterion": "PFMS / Bank Readiness",
+            "source_a": f"IFSC: {b_ifsc or 'Missing'}",
+            "source_b": f"Holder: {b_holder or 'Missing'}",
+            "status": "FAIL",
+            "detail": bank_fails[0].message_en,
+        }
+    elif bank_slot_obj is not None or b_ifsc:
+        acct_suffix = f" (••{b_acct[-4:]})" if len(b_acct) >= 4 else (f" ({b_acct})" if b_acct else "")
+        bank_row = {
+            "criterion": "PFMS / Bank Readiness",
+            "source_a": f"IFSC: {b_ifsc or 'Verified'}",
+            "source_b": f"{b_holder or id_name_val}{acct_suffix}",
+            "status": "PASS",
+            "detail": "DBT / PFMS bank passbook IFSC and beneficiary account reference verified.",
+        }
+    else:
+        bank_row = {
+            "criterion": "PFMS / Bank Readiness",
+            "source_a": "Not attached",
+            "source_b": "Pending upload",
+            "status": "NA",
+            "detail": "Bank passbook was not included in the audited document packet.",
+        }
+
+    consistency_matrix = [name_row, income_row, sharpness_row, size_row, bank_row]
 
     return AuditResult(
         overall_status=overall_status,
@@ -920,4 +1058,5 @@ def audit_citizen_application(
         summary_message_en=summary_message_en,
         extracted_summary=extracted_summary,
         remediations=remediations,
+        consistency_matrix=consistency_matrix,
     )

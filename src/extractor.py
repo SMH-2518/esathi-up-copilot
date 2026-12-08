@@ -813,7 +813,15 @@ class DocumentExtractor:
             data = resp.json()
             raw_content = data["choices"][0]["message"]["content"]
             cleaned_json = _clean_json_text(raw_content)
-            return schema.model_validate_json(cleaned_json), model_name
+            parsed = schema.model_validate_json(cleaned_json)
+            usage = data.get("usage") or {}
+            if usage:
+                parsed._token_usage = {
+                    "prompt_tokens": int(usage.get("prompt_tokens") or 0),
+                    "completion_tokens": int(usage.get("completion_tokens") or 0),
+                    "estimated": False,
+                }
+            return parsed, model_name
 
         raise RuntimeError(last_err or "Groq Vision cascade exhausted")
 
@@ -911,6 +919,16 @@ class DocumentExtractor:
                 parsed = schema.model_validate_json(_clean_json_text(response.text))
                 parsed._ocr_provider = f"gemini:{used_model}"
                 parsed._local_ocr = local_ocr or {"deferred": True}
+                um = getattr(response, "usage_metadata", None)
+                if um is not None:
+                    p_tok = getattr(um, "prompt_token_count", None)
+                    c_tok = getattr(um, "candidates_token_count", None)
+                    if p_tok is not None or c_tok is not None:
+                        parsed._token_usage = {
+                            "prompt_tokens": int(p_tok or 0),
+                            "completion_tokens": int(c_tok or 0),
+                            "estimated": False,
+                        }
                 return parsed
             except Exception as exc:
                 if _is_failed_precondition(exc):
@@ -962,6 +980,7 @@ class DocumentExtractor:
             parsed = _parse_local_ocr_regex(local_hint, doc_kind)
             parsed._ocr_provider = "tesseract:local"
             parsed._local_ocr = local_ocr
+            parsed._token_usage = {"prompt_tokens": 0, "completion_tokens": 0, "estimated": False}
             return parsed  # type: ignore[return-value]
 
         provider_errors["tesseract"] = (

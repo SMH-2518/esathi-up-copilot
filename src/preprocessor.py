@@ -102,12 +102,17 @@ def analyze_regional_blur(
             tile = gray[y0:y1, x0:x1]
             t_std = float(tile.std())
             t_mean = float(tile.mean())
-            if t_std < 12.0 and t_mean > 225.0:
+            t_var = float(cv2.Laplacian(tile, cv2.CV_64F).var())
+            is_blank_paper = (
+                (t_mean > 238.0 and t_std < 18.0)
+                or (t_mean > 205.0 and t_std < 12.0 and t_var >= 8.0)
+                or (t_mean > 155.0 and t_std < 8.0 and t_var >= 8.0)
+            )
+            if is_blank_paper:
                 tiles.append({"row": r, "col": c, "variance": round(t_std, 2), "status": "blank"})
                 continue
 
             non_blank_count += 1
-            t_var = float(cv2.Laplacian(tile, cv2.CV_64F).var())
             if t_var < tile_threshold:
                 status = "smudged" if t_mean <= 225.0 else "blurry"
                 failed_coords.add((r, c))

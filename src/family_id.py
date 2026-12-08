@@ -607,3 +607,258 @@ def proactive_family_audit(
         "total_benefit_unlocked_formatted": _format_inr_indian(total_benefit_unlocked_inr),
         "audit_timestamp_iso": datetime.now().isoformat(),
     }
+
+
+def simulate_citizen_eligibility(
+    params: Dict[str, Any],
+    schemes_config_path: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Pure-Python zero-LLM What-If Simulator evaluating all 11 UP welfare schemes
+    against hypothetical citizen parameters in < 5 ms.
+    """
+    t0 = datetime.now()
+    cfg_path = Path(schemes_config_path) if schemes_config_path else (BASE_DIR / "rules" / "up_schemes.json")
+    schemes_list = json.loads(cfg_path.read_text(encoding="utf-8")).get("schemes", [])
+
+    age = int(params.get("age") if params.get("age") is not None else 20)
+    annual_income = int(params.get("annual_income_inr") if params.get("annual_income_inr") is not None else 42000)
+    category = str(params.get("caste_category") or "OBC").strip()
+    residence_area = str(params.get("residence_area") or "Rural").strip()
+    gender = str(params.get("gender") or "Male").strip()
+    disability_pct = int(params.get("disability_pct") or 0)
+    is_student = bool(params.get("is_student", False))
+    edu_level = str(params.get("education_level") or ("B.A. 2nd Year" if is_student else "Class 10"))
+    has_khatauni = bool(params.get("has_land_record", False))
+    marital_status = str(params.get("marital_status") or "Single").strip()
+    is_widow = marital_status.lower() == "widow"
+    is_unmarried = marital_status.lower() == "single"
+    income_cert_age_years = float(params.get("income_cert_age_years") if params.get("income_cert_age_years") is not None else 1.0)
+    cert_valid = income_cert_age_years <= 3.0
+    toolkit_months_ago = params.get("months_since_last_toolkit")
+    if toolkit_months_ago is not None and toolkit_months_ago != "":
+        toolkit_months_ago = int(toolkit_months_ago)
+    else:
+        toolkit_months_ago = None
+    seeking_enterprise_loan = bool(params.get("seeking_enterprise_loan", False))
+    trade_raw = str(params.get("trade") or "").strip()
+    children_count = int(params.get("children_count") if params.get("children_count") is not None else 2)
+    accident_days_ago = params.get("accident_days_ago")
+    if accident_days_ago is not None and accident_days_ago != "":
+        accident_days_ago = int(accident_days_ago)
+    else:
+        accident_days_ago = None
+    is_girl_milestone = bool(params.get("is_girl_milestone", gender.lower() == "female" and age <= 25))
+    marriage_planned = bool(params.get("marriage_planned", marital_status.lower() in {"single", "widow"} and gender.lower() == "female" and age >= 18))
+    has_other_pension = bool(params.get("has_other_pension", False))
+    is_taxpayer = bool(params.get("is_taxpayer", False))
+    govt_pension_monthly = int(params.get("govt_pension_monthly") or 0)
+    has_skill_cert = bool(params.get("has_skill_cert", False))
+    has_active_loan_subsidy = bool(params.get("has_active_loan_subsidy", False))
+
+    results: List[Dict[str, Any]] = []
+    eligible_count = 0
+    total_benefit_inr = 0
+
+    for s in schemes_list:
+        scheme_id = s.get("scheme_id", "")
+        elig = s.get("eligibility_rules", {})
+        allowed_cats = s.get("allowed_categories") or elig.get("allowed_categories") or []
+        min_age = int(s.get("min_age") if s.get("min_age") is not None else (elig.get("min_age") or 0))
+        max_age = int(s.get("max_age") or elig.get("max_age") or 120)
+
+        eligible = False
+        reason = ""
+
+        if scheme_id == "up_post_matric_obc":
+            cap = int(elig.get("max_annual_income_inr") or 200000)
+            if not cert_valid:
+                reason = f"Blocked: Income Cert age {income_cert_age_years:.1f} yrs exceeds UP 3.0-yr limit."
+            elif category not in allowed_cats:
+                reason = f"Requires OBC category (selected: {category})."
+            elif not is_student or not _is_post_class10(edu_level):
+                reason = "Requires enrolled post-Class 10 student status."
+            elif annual_income > cap:
+                reason = f"Income INR {annual_income:,} exceeds OBC cap INR {cap:,}."
+            else:
+                eligible = True
+                reason = f"Eligible: OBC student, income INR {annual_income:,} <= INR {cap:,}, cert active ({income_cert_age_years:.1f} yrs)."
+
+        elif scheme_id == "up_post_matric_sc_st":
+            cap = int(elig.get("max_annual_income_inr") or 250000)
+            if not cert_valid:
+                reason = f"Blocked: Income Cert age {income_cert_age_years:.1f} yrs exceeds UP 3.0-yr limit."
+            elif category not in allowed_cats:
+                reason = f"Requires SC or ST category (selected: {category})."
+            elif not is_student or not _is_post_class10(edu_level):
+                reason = "Requires enrolled post-Class 10 student status."
+            elif annual_income > cap:
+                reason = f"Income INR {annual_income:,} exceeds SC/ST cap INR {cap:,}."
+            else:
+                eligible = True
+                reason = f"Eligible: {category} student, income INR {annual_income:,} <= INR {cap:,}."
+
+        elif scheme_id == "up_kanya_sumangala":
+            cap = int(elig.get("max_annual_income_inr") or 300000)
+            max_children = int(elig.get("max_children_per_family") or 2)
+            if gender.lower() != "female":
+                reason = "Applicable to female beneficiaries only."
+            elif not (min_age <= age <= max_age) or not is_girl_milestone:
+                reason = f"Requires female milestone beneficiary aged {min_age}-{max_age} yrs."
+            elif children_count > max_children:
+                reason = f"Family children count ({children_count}) exceeds 2-child norm."
+            elif annual_income > cap:
+                reason = f"Income INR {annual_income:,} exceeds MKSY cap INR {cap:,}."
+            else:
+                eligible = True
+                reason = f"Eligible: Female milestone (age {age}), <= 2 children, income INR {annual_income:,} <= INR {cap:,}."
+
+        elif scheme_id == "up_old_age_pension":
+            cap = int(
+                elig.get("max_annual_income_rural_inr", 46080)
+                if residence_area == "Rural"
+                else elig.get("max_annual_income_urban_inr", 56460)
+            )
+            min_oap = int(elig.get("min_age") or 60)
+            if not cert_valid:
+                reason = f"Blocked: Income Cert age {income_cert_age_years:.1f} yrs exceeds UP 3.0-yr limit."
+            elif age < min_oap:
+                reason = f"Age {age} below {min_oap}-year senior citizen minimum."
+            elif has_other_pension or govt_pension_monthly > 0:
+                reason = "Blocked: receiving another govt pension."
+            elif annual_income > cap:
+                reason = f"Income INR {annual_income:,} > {residence_area} ceiling INR {cap:,}."
+            else:
+                eligible = True
+                reason = f"Eligible: Senior citizen (age {age} >= {min_oap}), {residence_area} income INR {annual_income:,} <= INR {cap:,}."
+
+        elif scheme_id == "up_widow_pension":
+            cap = int(elig.get("max_annual_income_inr") or 200000)
+            if not cert_valid:
+                reason = f"Blocked: Income Cert age {income_cert_age_years:.1f} yrs exceeds UP 3.0-yr limit."
+            elif gender.lower() != "female" or not is_widow:
+                reason = "Requires widowed female beneficiary status."
+            elif age < int(elig.get("min_age") or 18):
+                reason = f"Age {age} below 18-year minimum."
+            elif has_other_pension or govt_pension_monthly > 0:
+                reason = "Blocked: receiving another govt pension."
+            elif annual_income > cap:
+                reason = f"Income INR {annual_income:,} exceeds Widow Pension cap INR {cap:,}."
+            else:
+                eligible = True
+                reason = f"Eligible: Destitute widow (age {age}), income INR {annual_income:,} <= INR {cap:,}."
+
+        elif scheme_id == "up_divyang_pension":
+            min_pct = int(elig.get("min_disability_percent") or 40)
+            cap = int(
+                elig.get("max_annual_income_rural_inr", 46080)
+                if residence_area == "Rural"
+                else elig.get("max_annual_income_urban_inr", 56460)
+            )
+            if not cert_valid:
+                reason = f"Blocked: Income Cert age {income_cert_age_years:.1f} yrs exceeds UP 3.0-yr limit."
+            elif disability_pct < min_pct:
+                reason = f"Disability {disability_pct}% below {min_pct}% RPwD threshold."
+            elif age < int(elig.get("min_age") or 18):
+                reason = f"Age {age} below 18-year minimum."
+            elif has_other_pension or govt_pension_monthly > 0:
+                reason = "Blocked: receiving another govt pension."
+            elif annual_income > cap:
+                reason = f"Income INR {annual_income:,} > {residence_area} ceiling INR {cap:,}."
+            else:
+                eligible = True
+                reason = f"Eligible: UDID {disability_pct}% >= {min_pct}%, {residence_area} income INR {annual_income:,} <= INR {cap:,}."
+
+        elif scheme_id == "up_samuhik_vivah":
+            cap = int(elig.get("max_annual_income_inr") or 300000)
+            bride_min = int(elig.get("bride_min_age") or 18)
+            if gender.lower() != "female" or not (is_unmarried or is_widow) or not marriage_planned:
+                reason = "Applies to unmarried/widow female applicants planning marriage."
+            elif age < bride_min:
+                reason = f"Bride age {age} below {bride_min}-year minimum."
+            elif annual_income > cap:
+                reason = f"Income INR {annual_income:,} exceeds INR {cap:,} cap."
+            else:
+                eligible = True
+                reason = f"Eligible: Unmarried/widow bride (age {age} >= {bride_min}), income INR {annual_income:,} <= INR {cap:,}."
+
+        elif scheme_id == "up_pm_kisan_agristack":
+            if not has_khatauni:
+                reason = "Requires Khatauni land record in applicant name."
+            elif age < 18:
+                reason = f"Age {age} below 18 minimum."
+            elif is_taxpayer or govt_pension_monthly >= 10000:
+                reason = "Excluded: income taxpayer or govt pensioner >= INR 10,000/mo."
+            else:
+                eligible = True
+                reason = "Eligible: Landholding UP farmer (Khatauni verified) with zero exclusions."
+
+        elif scheme_id == "up_krishak_durghatna":
+            hard_cap = int(elig.get("claim_hard_cap_days") or 75)
+            if not has_khatauni:
+                reason = "Requires UP Khatauni / recorded Bataidar cultivator proof."
+            elif accident_days_ago is None:
+                reason = "Applies upon qualifying accident/disability claim within 75 days."
+            elif not (18 <= age <= 70):
+                reason = f"Age {age} outside 18-70 farmer window."
+            elif accident_days_ago > hard_cap or accident_days_ago < 0:
+                reason = f"Blocked: {accident_days_ago} days exceeds {hard_cap}-day hard filing cap."
+            else:
+                eligible = True
+                reason = f"Eligible: Claim at {accident_days_ago} days (<= {hard_cap}-day window), age {age}."
+
+        elif scheme_id == "up_cm_yuva":
+            if not seeking_enterprise_loan:
+                reason = "Enable 'Seeking CM-YUVA Enterprise Loan' to evaluate self-employment bracket."
+            elif not (21 <= age <= 40):
+                reason = f"Age {age} outside 21-40 youth entrepreneur window."
+            elif not _meets_class8(edu_level):
+                reason = "Requires minimum Class 8 education."
+            elif not has_skill_cert:
+                reason = "Requires recognized skill certificate."
+            elif has_active_loan_subsidy:
+                reason = "Blocked: active govt loan subsidy conflict."
+            else:
+                eligible = True
+                reason = f"Eligible: Youth entrepreneur (age {age}, Class 8+, skill cert verified)."
+
+        elif scheme_id == "up_vishwakarma_2":
+            canonical_trade = _matches_vishwakarma_trade(trade_raw, s)
+            if not trade_raw:
+                reason = "Specify a notified traditional/technical trade (e.g., Tailor, Carpenter) to evaluate."
+            elif age < 18:
+                reason = f"Age {age} below 18-year minimum."
+            elif toolkit_months_ago is not None and toolkit_months_ago < 24:
+                reason = f"Blocked: Previous toolkit received {toolkit_months_ago} mo ago (< 24 mo cooldown)."
+            elif not canonical_trade:
+                reason = f"Trade '{trade_raw}' not in 25 notified VSSY 2.0 trades."
+            else:
+                eligible = True
+                reason = f"Eligible: Notified craft '{canonical_trade}', toolkit cooldown satisfied."
+
+        benefit = int(s.get("annual_benefit_inr") or 0)
+        if eligible:
+            eligible_count += 1
+            total_benefit_inr += benefit
+
+        results.append({
+            "scheme_id": scheme_id,
+            "scheme_name": s.get("scheme_name"),
+            "department": s.get("department"),
+            "benefit_type": s.get("benefit_type"),
+            "annual_benefit_inr": benefit,
+            "eligible": eligible,
+            "reason": reason,
+        })
+
+    eval_ms = round((datetime.now() - t0).total_seconds() * 1000.0, 2)
+    return {
+        "total_schemes": len(results),
+        "eligible_count": eligible_count,
+        "blocked_count": len(results) - eligible_count,
+        "total_annual_benefit_inr": total_benefit_inr,
+        "total_annual_benefit_formatted": _format_inr_indian(total_benefit_inr),
+        "income_cert_valid": cert_valid,
+        "eval_ms": eval_ms,
+        "schemes": results,
+    }
