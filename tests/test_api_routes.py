@@ -148,18 +148,6 @@ def test_pdf_receipt_refuses_non_ready_and_renders_dynamic_name():
     assert packages[0]["tracking_id"] != packages[1]["tracking_id"]
 
 
-def test_full_session_cache_evicts_only_on_save(monkeypatch):
-    from collections import OrderedDict
-
-    monkeypatch.setattr(server, "AUDIT_SESSIONS", OrderedDict())
-    monkeypatch.setattr(server, "AUDIT_SESSION_MAX_ITEMS", 2)
-    first, second = server._save_audit_session({}), server._save_audit_session({})
-    server._get_valid_audit_session(first)
-    server._get_valid_audit_session(second)
-    third = server._save_audit_session({})
-    assert list(server.AUDIT_SESSIONS) == [second, third]
-
-
 @pytest.mark.parametrize("mode", [{"RENDER": "true"}, {"ESATHI_ENV": "production"}])
 def test_production_qr_requires_dedicated_key(monkeypatch, mode):
     from src.verify_token import compute_verify_signature, verify_signature

@@ -91,6 +91,12 @@ After verification, select a household member. Choose **Save this chat** to keep
 
 Local development creates `.chat-data/history.sqlite3` on first save. To use Aiven PostgreSQL on Render, set the backend environment variable `DATABASE_URL` to the private service URI from the Aiven service overview, including its TLS parameters. The database user needs permission to create the `esathi_chats` table and read and write rows. On first save the application creates the table. Production requires PostgreSQL for saved chats. [Aiven connection instructions](https://aiven.io/docs/products/postgresql/howto/connect-psql)
 
+### Audit result retention
+
+An audit ID is a private access link. It opens that audit and its permitted downloads for 10 minutes from completion, including after other citizens run audits. Reopening or filing keeps the original expiry. PostgreSQL uses the existing `DATABASE_URL`. The backend creates `esathi_audit_results` and `esathi_audit_files` using the database account's table and index creation privileges. Without a database URL, audits use instance-local SQLite at `.chat-data/audits.sqlite3` (override with `AUDIT_SQLITE_PATH`). Use PostgreSQL to share results across Render instances and redeploys.
+
+The store encrypts audit metadata and the compressed attachments needed for ready-to-file ZIPs. Original uploads are processed in memory. The database holds a digest of the private audit ID. Reads enforce expiry immediately. The running service deletes expired rows and attachments on its minute cleanup cycle and when saving a new result. Database backup retention is managed separately.
+
 ### 1. Install Dependencies & Configure Environment
 ```bash
 pip install -r requirements.txt

@@ -208,7 +208,7 @@
   function openingTurn(preview) {
     const name=flow.dossier.members.find(m=>m.member_id===preview.member_id).name;
     const tracks=(rows)=>rows.map(displayScheme).join(", ") || t("noMatches");
-    return {role:"assistant",opening:t("welcomeFamily").replace("{name}",flow.dossier.household_head),
+    return {role:"assistant",welcomePreview:preview,opening:t("welcomeFamily").replace("{name}",flow.dossier.household_head),
       bullets:[flow.dossier.district+" · "+flow.dossier.members.length+" "+t("householdMembers"),
         name+" · "+t("readyTrack")+" — "+tracks(preview.track_a_fast_track),
         name+" · "+t("uploadTrack")+" — "+tracks(preview.track_b_needs_upload)],
@@ -273,10 +273,10 @@
       $("historyCode").focus();
     }
   }
-  async function historyAction(action,signal,chatId=flow.chatId || "") {
+  async function historyAction(action,signal,chatId=flow.chatId || "",code="") {
     const body={family_id:flow.fid,member_id:flow.member.member_id,action,chat_id:chatId,target_lang:state.targetLang};
     if (action==="save") body.exchanges=savedExchanges();
-    if (action==="resume") body.code=$("historyCode").value.trim();
+    if (action==="resume") body.code=code;
     const data=await api("/api/copilot/history",body,signal);
     const switching=["new","open","resume"].includes(action) && flow.chatId!==data.chat_id;
     if (switching) {
@@ -287,6 +287,7 @@
     flow.chats=data.chats || []; flow.chatId=data.chat_id; flow.recovery=data.code;
     flow.historyError=false; $("historyCode").value="";
     if (action==="delete" || (data.saved && ["load","resume","open","new"].includes(action))) {
+      flow.topicScheme="";
       const turns=flow.preview ? [openingTurn(flow.preview)] : [];
       for (const entry of data.exchanges) {
         turns.push({role:"user",content:entry.question},
@@ -295,13 +296,13 @@
       flow.turns=turns;
     }
   }
-  function switchChat(action,chatId) {
+  function switchChat(action,chatId,code) {
     if (!flow.member || pending) return;
     const saveDraft=!flow.recovery && savedExchanges().length>0;
     if (saveDraft && !window.confirm(t("saveBeforeSwitch"))) return;
     run(async signal=>{
       if (saveDraft) await historyAction("save",signal);
-      await historyAction(action,signal,chatId);
+      await historyAction(action,signal,chatId,code);
     })?.then(done=>{if (done) continueSavedChat();});
   }
   function paintChatList() {
@@ -352,7 +353,15 @@
       const needsUpload=flow.preview.track_b_needs_upload.some(s=>s.scheme_id===row.scheme_id);
       action.textContent=t(hasResult ? "viewAudit" : needsUpload ? "upload" : "generate");
     };
-    select.onchange=updateAction; updateAction();
+    select.onchange=()=>{
+      if (flow.option && flow.option.scheme_id!==select.value) {
+        flow.files={}; flow.result=null; flow.links=null; flow.option=null; flow.uploading=false; flow.action="tracks";
+        const row=rows.find(row=>row.scheme_id===select.value);
+        if (row) selectOption(row);
+        remember(); render();
+      } else updateAction();
+    };
+    updateAction();
     action.onclick=()=>run(async signal=>{
       const row=rows.find(row=>row.scheme_id===select.value);
       selectOption(row);
@@ -366,6 +375,7 @@
     flow.links = await api("/api/copilot/pack-links/"+encodeURIComponent(flow.result.audit_id),null,signal);
   }
   async function auditFiles(files, signal, specimen = false) {
+    if (!flow.option || flow.option.scheme_id!==$("civicNextScheme").value) throw new Error(t("chooseScheme"));
     const packet = new FormData();
     for (const [id, file] of Object.entries(files)) {
       const image = specimen ? file : await compressImageBeforeUpload(file,1600,450);
@@ -388,6 +398,7 @@
   }
   function uploader() {
     const node=card(t("upload"),displayScheme(flow.option)+" · JPG, PNG, WebP");
+    node.append(el("small",t("auditRetention")));
     const form=el("form");
     for (const id of flow.option.missing_slots) {
       const label=el("label",missingLabel(flow.option,id),"upload-slot"), input=el("input");
@@ -444,6 +455,7 @@
   function resultCard() {
     const r=flow.result, audit=r.audit_result || r, ready=audit.overall_status==="APPLICATION_READY";
     const node=card(t(ready ? "ready":"reject"), flow.member.name+" · "+displayScheme(flow.option)+" · "+audit.readiness_score+"/100");
+    node.append(el("small",t("auditRetention")));
     const proof=el("div",null,"civic-proof"), table=el("table");
     table.append(el("caption",t("matrix")));
     for (const row of audit.consistency_matrix || []) {
@@ -534,6 +546,7 @@
     if (data.action!=="policy" && data.action!=="answer") {
       if ((flow.member && flow.member.member_id!==data.member_id) || flow.fid!==data.family_id ||
           ["digilocker","family_otp"].includes(data.action)) {
+        flow.topicScheme="";
         flow.files={}; flow.option=null; flow.result=null; flow.links=null; flow.uploading=false;
         flow.preview=null; resetVerificationState();
       }
@@ -542,6 +555,7 @@
       if (flow.member) flow.selectedId=flow.member.member_id;
       flow.preview=data.preview || null; flow.page=data.page || 0; flow.action=data.action;
       if (data.scheme_id) {
+        flow.topicScheme=data.scheme_id;
         const row=eligible().find(r=>r.scheme_id===data.scheme_id);
         if (row) { selectOption(row); $("civicNextScheme").value=row.scheme_id; }
       } else if (flow.option) {
@@ -550,6 +564,7 @@
         else { flow.option=null; flow.files={}; flow.uploading=false; flow.result=null; flow.links=null; }
       }
     }
+    if (typeof data.topic_scheme_id==="string") flow.topicScheme=data.topic_scheme_id;
     flow.turns.push({role:"assistant",opening:data.opening,bullets:data.bullets,prompt:data.prompt,
       prose:data.action==="answer" || data.prose,provider:data.chat_provider});
   }
@@ -572,6 +587,7 @@
         const turnId=crypto.randomUUID();
         const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{turn_id:turnId,history_code:flow.recovery || "",message:skipDigital ? "" : query,target_lang:state.targetLang,history,
           family_id:flow.fid,member_id:flow.member?.member_id || "",scheme_id:flow.preview ? $("civicNextScheme").value : "",
+          topic_scheme_id:flow.topicScheme || "",
           manual_mode:flow.manual,page:flow.page,...extra},signal));
         if (flow.member && data.member_id && flow.member.member_id!==data.member_id) flow.turns=query ? [{role:"user",content:query}] : [];
         if (data.action==="family_otp") { clearContext(); render(); message(t("expired"),true); return; }
@@ -607,8 +623,10 @@
     try { rec.start(); $("civicMic").setAttribute("aria-pressed","true"); } catch (err) { recognition=null; message(err.message,true); }
   }
   function setMode(next, reset = true) {
-    if (reset) {
-      clearContext();
+    if (reset && next==="operator") {
+      closeGateway(); stopGuidedSpeech();
+      if (recognition) recognition.abort();
+      resetVerificationState();
       state.familyId=""; state.familyData=null; state.selectedMember=null; state.isDirectMode=false;
       state.selectedSchemeId=""; state.selectedSchemeName=""; $("familyIdInput").value="";
       $("householdDisplayArea").classList.add("hidden"); $("familyVerifiedBanner").classList.add("hidden");
@@ -629,6 +647,7 @@
       node.dataset.english ??= node.textContent;
       node.textContent=GATE_COPY[node.dataset.gate]?.[CIVIC_LANGUAGES.indexOf(state.targetLang)-1] || node.dataset.english;
     }
+    flow.turns=flow.turns.map(turn=>turn.welcomePreview ? openingTurn(turn.welcomePreview) : turn);
     $("civicQuery").placeholder=t("ask")+"…"; $("civicMic").setAttribute("aria-label",t("speak")); render();
   }
   document.addEventListener("DOMContentLoaded",() => {
@@ -681,7 +700,7 @@
     });
     $("historyResume").onsubmit=e=>{
       e.preventDefault();
-      run(signal=>historyAction("resume",signal))?.then(resumed=>{if (resumed) continueSavedChat();});
+      switchChat("resume",undefined,$("historyCode").value.trim());
     };
     $("historyDelete").onclick=()=>{if (window.confirm(t("historyConfirm"))) run(signal=>historyAction("delete",signal));};
     $("civicPolicy").onclick=openPolicySimulatorModal;
@@ -694,7 +713,7 @@
     document.addEventListener("civic-language",localize);
     $("voiceGuideToggleBtn").addEventListener("click",() => {if (mode==="citizen" && state.voiceGuideEnabled) announce($("civicThread").querySelector(".bot-card:last-of-type")?.innerText || t("welcome"));});
     localize(); setMode(visit?.mode==="operator" ? "operator":"citizen",false);
-    if (mode==="citizen" && visit?.fid && visit.selected) {
+    if (visit?.fid && visit.selected) {
       flow.fid=visit.fid; flow.selectedId=visit.workspace && visit.member ? visit.member : visit.selected;
       run(signal=>enterWorkspace(signal,visit));
     }

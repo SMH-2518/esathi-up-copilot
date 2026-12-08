@@ -236,6 +236,18 @@ def get_family_record(family_id: str) -> Optional[Dict[str, Any]]:
     return _merged_registry().get(family_id.strip())
 
 
+def operator_family_id(identifier: str) -> str:
+    """Resolve a sandbox ration card for the operator's household lookup."""
+    identifier = identifier.strip()
+    if identifier.isdecimal():
+        # One legacy demo reused a current household's card number.
+        for registry in (_load_sandbox_households(), LEGACY_DEMO_FAMILIES):
+            for fid, record in registry.items():
+                if str(record.get("ration_card_no", "")) == identifier:
+                    return fid
+    return identifier
+
+
 def list_demo_families() -> List[Dict[str, Any]]:
     """List summary of the 20 Sandbox UP households grouped cleanly."""
     sandbox = _load_sandbox_households()

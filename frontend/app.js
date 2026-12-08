@@ -6,6 +6,8 @@
 
 const UI_STRINGS = {
   en: {
+    auditRetry: "The audit could not finish. Your documents are ready to retry.",
+    noSchemeFound: "No matching scheme found. Try its name or a different keyword.",
     certExpired: "Income Cert Expired (> 3 yrs)",
     certValid: "Income Cert Active (<= 3 yrs)",
     otherSite: "AgriStack / MSME Link",
@@ -53,9 +55,9 @@ const UI_STRINGS = {
     preflight: "Pre-Flight",
     vision: "Vision OCR",
     rulesLabel: "Symbolic Rules",
-    retained: "PII Retained",
+    retained: "Audit access window",
     privacyProof: "Responsible AI & Edge Privacy Proof — What the AI Actually Saw",
-    privacyInfo: "Local Edge Masking Active • 0 Raw ID Digits Sent to External LLMs • 0 Bytes Retained",
+    privacyInfo: "Audit results and download files are encrypted and available for 10 minutes.",
     privacyRules: "Vision LLM = Pixel Extraction Only | Deterministic Python Engine = 100% of Statutory Eligibility Decisions",
     waiting: "Awaiting audit...",
     economics: "Unit Economics & Civic Turnaround Savings",
@@ -201,7 +203,7 @@ const UI_STRINGS = {
     btnRunAuditText: "Run Pre-Submission Audit",
     auditingLabel: "Analyzing Documents (Hybrid OCR + Rule Engine)...",
     missingDocsError: "Please upload both a Citizen Identity Card and an Income Certificate before running the audit.",
-    telemetryStripTitle: "Zero-Retention Local Pre-Processing & Privacy Telemetry",
+    telemetryStripTitle: "Document Processing & Audit Retention",
     lblIdZoneMask: "ID Zone Privacy Mask:",
     badgeMaskStatus: "Masked Before Upload",
     lblIdBlurQuality: "Identity Blur Quality:",
@@ -285,6 +287,8 @@ const UI_STRINGS = {
     welcomeUploadArrow: "Upload Documents →",
   },
   hi: {
+    auditRetry: "जाँच पूरी नहीं हो सकी। आपके दस्तावेज़ तैयार हैं, फिर कोशिश करें।",
+    noSchemeFound: "कोई योजना नहीं मिली। योजना का नाम या कोई दूसरा शब्द आज़माएँ।",
     certExpired: "आय प्रमाणपत्र समाप्त (> 3 वर्ष)",
     certValid: "आय प्रमाणपत्र मान्य (≤ 3 वर्ष)",
     otherSite: "एग्रीस्टैक / एमएसएमई लिंक",
@@ -332,9 +336,9 @@ const UI_STRINGS = {
     preflight: "प्रारंभिक जाँच",
     vision: "चित्र से पाठ",
     rulesLabel: "पात्रता नियम",
-    retained: "संग्रहीत पहचान विवरण",
+    retained: "ऑडिट की उपलब्धता",
     privacyProof: "गोपनीयता जाँच · एआई को भेजा गया चित्र",
-    privacyInfo: "स्थानीय पहचान मास्क चालू · बाहरी मॉडल को भेजे गए मूल पहचान अंक 0 · प्रतिधारण 0 बाइट",
+    privacyInfo: "ऑडिट परिणाम और डाउनलोड फ़ाइलें एन्क्रिप्टेड हैं और 10 मिनट तक उपलब्ध हैं।",
     privacyRules: "चित्र से जानकारी एआई पढ़ता है। पात्रता का निर्णय पायथन के नियम करते हैं।",
     waiting: "जाँच की प्रतीक्षा…",
     economics: "लागत और अनुमानित समय बचत",
@@ -564,6 +568,8 @@ const UI_STRINGS = {
     welcomeUploadArrow: "दस्तावेज़ अपलोड करें →",
   },
   bho: {
+    auditRetry: "जाँच पूरा ना हो पावल। कागज तैयार बा, फेर कोशिश करीं।",
+    noSchemeFound: "कवनो योजना ना मिलल। योजना के नाम भा दोसर शब्द लिखीं।",
     certExpired: "आय प्रमाणपत्र समाप्त (> 3 वर्ष)",
     certValid: "आय प्रमाणपत्र मान्य (≤ 3 वर्ष)",
     otherSite: "एग्रीस्टैक / एमएसएमई लिंक",
@@ -611,9 +617,9 @@ const UI_STRINGS = {
     preflight: "पहिले के जाँच",
     vision: "फोटो से लिखाई",
     rulesLabel: "पात्रता नियम",
-    retained: "राखल पहचान जानकारी",
+    retained: "ऑडिट देखे के समय",
     privacyProof: "गोपनीयता जाँच · एआई के भेजल फोटो",
-    privacyInfo: "स्थानीय पहचान मास्क चालू · बाहरी मॉडल के भेजल मूल पहचान अंक 0 · राखल 0 बाइट",
+    privacyInfo: "ऑडिट नतीजा आ डाउनलोड फाइल एन्क्रिप्टेड बा आ 10 मिनट ले मिलेला।",
     privacyRules: "फोटो से जानकारी एआई पढ़ेला। पात्रता पायथन के नियम तय करेला।",
     waiting: "जाँच के इंतजार…",
     economics: "खरचा आ अनुमानित समय बचत",
@@ -843,6 +849,8 @@ const UI_STRINGS = {
     welcomeUploadArrow: "कागजात अपलोड करीं →",
   },
   awa: {
+    auditRetry: "जाँच पूरी न होइ सकी। कागज तैयार हैं, फेर कोशिश करौ।",
+    noSchemeFound: "कउनो योजना नाहीं मिली। योजना का नाम या दूसर शब्द लिखौ।",
     certExpired: "आय प्रमाणपत्र समाप्त (> 3 वर्ष)",
     certValid: "आय प्रमाणपत्र मान्य (≤ 3 वर्ष)",
     otherSite: "एग्रीस्टैक / एमएसएमई लिंक",
@@ -890,9 +898,9 @@ const UI_STRINGS = {
     preflight: "पहिली जाँच",
     vision: "फोटो से लिखाई",
     rulesLabel: "पात्रता नियम",
-    retained: "राखी पहचान जानकारी",
+    retained: "ऑडिट देखै का समय",
     privacyProof: "गोपनीयता जाँच · एआई का भेजी फोटो",
-    privacyInfo: "स्थानीय पहचान मास्क चालू · बाहरी मॉडल का भेजे मूल पहचान अंक 0 · राखे 0 बाइट",
+    privacyInfo: "ऑडिट नतीजे अउर डाउनलोड फाइलें एन्क्रिप्टेड हैं अउर 10 मिनट तक मिलत हैं।",
     privacyRules: "फोटो से जानकारी एआई पढ़त है। पात्रता पायथन के नियम तय करत हैं।",
     waiting: "जाँच क इंतजार…",
     economics: "खरचा अउर अनुमानित समय बचत",
@@ -1122,6 +1130,8 @@ const UI_STRINGS = {
     welcomeUploadArrow: "कागजात अपलोड करव →",
   },
   ur: {
+    auditRetry: "جانچ مکمل نہیں ہو سکی۔ آپ کی دستاویزات تیار ہیں، دوبارہ کوشش کریں۔",
+    noSchemeFound: "کوئی اسکیم نہیں ملی۔ اسکیم کا نام یا کوئی دوسرا لفظ آزمائیں۔",
     certExpired: "آمدنی کے سرٹیفکیٹ کی مدت ختم (> ۳ سال)",
     certValid: "آمدنی کا سرٹیفکیٹ معتبر (≤ ۳ سال)",
     otherSite: "ایگری اسٹیک / ایم ایس ایم ای ربط",
@@ -1169,9 +1179,9 @@ const UI_STRINGS = {
     preflight: "ابتدائی جانچ",
     vision: "تصویر سے متن",
     rulesLabel: "اہلیت کے قواعد",
-    retained: "محفوظ شناختی تفصیلات",
+    retained: "آڈٹ دیکھنے کی مدت",
     privacyProof: "رازداری کی جانچ · اے آئی کو بھیجی گئی تصویر",
-    privacyInfo: "مقامی شناختی پردہ فعال · بیرونی ماڈل کو بھیجے گئے اصل شناختی ہندسے ۰ · محفوظ بائٹ ۰",
+    privacyInfo: "آڈٹ کے نتائج اور ڈاؤن لوڈ فائلیں خفیہ صورت میں ۱۰ منٹ تک دستیاب رہتی ہیں۔",
     privacyRules: "اے آئی تصویر پڑھتا ہے۔ اہلیت کا فیصلہ پائتھن کے قواعد کرتے ہیں۔",
     waiting: "جانچ کا انتظار…",
     economics: "لاگت اور متوقع وقت کی بچت",
@@ -1576,7 +1586,7 @@ function resetVerificationState(contextLabel = "") {
     telPreflightMs: "— ms",
     telOcrMs: "— ms",
     telRulesMs: "— ms",
-    telPiiZero: "0 B · DPDP",
+    telRetention: "—",
   };
   Object.entries(telDefaults).forEach(([id, txt]) => {
     const el = document.getElementById(id);
@@ -1891,25 +1901,19 @@ function hideAuditError() {
 function setupAccessibilityControls() {
   const root = document.documentElement;
   let currentBase = 15;
-
-  document.getElementById("fontDecBtn").addEventListener("click", () => {
-    if (currentBase > 12) {
-      currentBase -= 1;
-      root.style.fontSize = `${currentBase}px`;
-    }
-  });
-
-  document.getElementById("fontResetBtn").addEventListener("click", () => {
-    currentBase = 15;
-    root.style.fontSize = "15px";
-  });
-
-  document.getElementById("fontIncBtn").addEventListener("click", () => {
-    if (currentBase < 19) {
-      currentBase += 1;
-      root.style.fontSize = `${currentBase}px`;
-    }
-  });
+  try {
+    const saved = Number(localStorage.getItem("esathi_font_size"));
+    if (Number.isInteger(saved) && saved >= 12 && saved <= 19) currentBase = saved;
+  } catch (_) {}
+  root.style.fontSize = `${currentBase}px`;
+  function setFontSize(size) {
+    currentBase = Math.max(12, Math.min(19, size));
+    root.style.fontSize = `${currentBase}px`;
+    try { localStorage.setItem("esathi_font_size", String(currentBase)); } catch (_) {}
+  }
+  document.getElementById("fontDecBtn").addEventListener("click", () => setFontSize(currentBase - 1));
+  document.getElementById("fontResetBtn").addEventListener("click", () => setFontSize(15));
+  document.getElementById("fontIncBtn").addEventListener("click", () => setFontSize(currentBase + 1));
 
   const hcBtn = document.getElementById("highContrastBtn");
   hcBtn.addEventListener("click", () => {
@@ -2531,6 +2535,7 @@ async function loadDemoFamily(familyId) {
     const json = await res.json();
     if (generation !== verificationGeneration) return;
     state.familyData = json.data;
+    state.familyId = json.data.family_id;
     renderFamilyDisplay(state.familyData);
     hideFamilyError();
     if (verifiedBanner) {
@@ -2925,8 +2930,10 @@ async function loadJurySpecimen(presetKey, autoRun = true) {
       statusEl.textContent = `Loaded ${loadedFiles.length}/${entries.length} real specimen scans for ${preset.memberName}. ${autoRun ? "Running live audit..." : "Ready to audit."}`;
     }
     if (autoRun) {
-      await runDocumentAudit();
-      if (statusEl) statusEl.textContent = `Live audit completed for ${preset.label}.`;
+      const completed = await runDocumentAudit();
+      if (statusEl && generation === verificationGeneration) {
+        statusEl.textContent = completed ? `Live audit completed for ${preset.label}.` : strings.auditRetry;
+      }
     }
   } catch (err) {
     if (statusEl) statusEl.textContent = `Specimen load error: ${err.message}`;
@@ -2985,39 +2992,40 @@ async function runDocumentAudit() {
   hideAuditError();
 
   const btn = document.getElementById("runAuditBtn");
+  document.getElementById("jurySandboxStatus").textContent = "";
   btn.disabled = true;
   btn.innerHTML = `<span>${strings.auditingLabel}</span>`;
   startAuditProgressStepper();
 
-  const formData = new FormData();
-  for (const [slotId, fileObj] of Object.entries(state.slotFiles)) {
-    if (fileObj) {
-      const compressed = await compressImageBeforeUpload(fileObj, 1600, 450);
-      formData.append(`slot_${slotId}`, compressed);
-    }
-  }
-
-  if (state.isDirectMode) {
-    const cat = document.getElementById("directCategorySelect").value;
-    const area = document.getElementById("directAreaSelect").value;
-    const schemeId = document.getElementById("directSchemeSelect").value;
-    state.selectedSchemeId = schemeId;
-    formData.append("user_category", cat);
-    formData.append("residence_area", area);
-    formData.append("scheme_id", schemeId);
-    formData.append("family_id", "DIRECT_MODE");
-  } else {
-    const cat = state.familyData ? state.familyData.caste_category : "OBC";
-    const area = state.familyData ? state.familyData.residence_area : "Rural";
-    formData.append("user_category", cat);
-    formData.append("residence_area", area);
-    if (state.selectedSchemeId) formData.append("scheme_id", state.selectedSchemeId);
-    formData.append("family_id", state.familyId || "DIRECT_MODE");
-  }
-
-  formData.append("target_lang", state.targetLang);
-
   try {
+    const formData = new FormData();
+    for (const [slotId, fileObj] of Object.entries(state.slotFiles)) {
+      if (fileObj) {
+        const compressed = await compressImageBeforeUpload(fileObj, 1600, 450);
+        formData.append(`slot_${slotId}`, compressed);
+      }
+    }
+
+    if (state.isDirectMode) {
+      const cat = document.getElementById("directCategorySelect").value;
+      const area = document.getElementById("directAreaSelect").value;
+      const schemeId = document.getElementById("directSchemeSelect").value;
+      state.selectedSchemeId = schemeId;
+      formData.append("user_category", cat);
+      formData.append("residence_area", area);
+      formData.append("scheme_id", schemeId);
+      formData.append("family_id", "DIRECT_MODE");
+    } else {
+      const cat = state.familyData ? state.familyData.caste_category : "OBC";
+      const area = state.familyData ? state.familyData.residence_area : "Rural";
+      formData.append("user_category", cat);
+      formData.append("residence_area", area);
+      if (state.selectedSchemeId) formData.append("scheme_id", state.selectedSchemeId);
+      formData.append("family_id", state.familyId || "DIRECT_MODE");
+    }
+
+    formData.append("target_lang", state.targetLang);
+
     const res = await fetch("/api/audit", { method: "POST", body: formData });
     if (!res.ok) {
       const errJson = await res.json().catch(() => ({}));
@@ -3108,11 +3116,13 @@ async function runDocumentAudit() {
       const elPre = document.getElementById("telPreflightMs");
       const elOcr = document.getElementById("telOcrMs");
       const elRules = document.getElementById("telRulesMs");
-      const elPii = document.getElementById("telPiiZero");
+      const retention = document.getElementById("telRetention");
       if (elPre) elPre.textContent = `${pt.preflight_ms} ms`;
       if (elOcr) elOcr.textContent = `${pt.ocr_ms} ms`;
       if (elRules) elRules.textContent = `${pt.rules_ms} ms`;
-      if (elPii) elPii.textContent = `${pt.pii_retained_bytes ?? 0} B · DPDP`;
+      if (retention && Number.isFinite(pt.retention_seconds)) {
+        retention.textContent = new Intl.NumberFormat(document.documentElement.lang, {style:"unit", unit:"minute"}).format(pt.retention_seconds / 60);
+      }
     }
     renderEdgePrivacyProof(json.edge_redaction_stats);
     renderUnitEconomics(state.unitEconomics);
@@ -3142,10 +3152,12 @@ async function runDocumentAudit() {
 
     finishAuditProgressStepper(true);
     document.getElementById("auditResultsSection").classList.remove("hidden");
+    return true;
   } catch (err) {
     if (generation !== verificationGeneration) return;
     finishAuditProgressStepper(false);
     showAuditError(err.message);
+    return false;
   } finally {
     const latestStrings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
     btn.disabled = false;
@@ -3958,6 +3970,7 @@ function printHindiFixSlip(text = buildHindiFixSlipText()) {
 }
 
 let _simDebounceTimer = null;
+let simulatorVersion = 0;
 
 function setupPolicySimulatorControls() {
   const inputs = [
@@ -3969,6 +3982,7 @@ function setupPolicySimulatorControls() {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener("input", () => {
+      simulatorVersion++;
       syncSimSliderLabels();
       if (_simDebounceTimer) clearTimeout(_simDebounceTimer);
       _simDebounceTimer = setTimeout(() => runPolicySimulator(), 80);
@@ -4053,6 +4067,8 @@ function applySimPreset(key) {
 }
 
 async function runPolicySimulator() {
+  clearTimeout(_simDebounceTimer);
+  const version = ++simulatorVersion;
   const payload = {
     age: Number(document.getElementById("simAgeSlider")?.value || 20),
     annual_income_inr: Number(document.getElementById("simIncomeSlider")?.value || 42000),
@@ -4077,6 +4093,7 @@ async function runPolicySimulator() {
     });
     if (!res.ok) return;
     const data = await res.json();
+    if (version !== simulatorVersion) return;
     document.getElementById("simEligibleCount").textContent = data.eligible_count ?? 0;
     document.getElementById("simBenefitTotal").textContent = data.total_annual_benefit_formatted || "₹0";
     document.getElementById("simEvalMs").textContent = data.eval_ms ?? "0.5";
@@ -4361,20 +4378,22 @@ function handleHeroSearch(e) {
   if (e) e.preventDefault();
   const q = (document.getElementById("heroSearchInput")?.value || "").trim();
   const cat = document.getElementById("heroCategorySelect")?.value || "all";
-  routeSmartSearch(q, cat);
+  routeSmartSearch(q, cat, "heroSearchStatus");
 }
 
 function handleBandSearch(e) {
   if (e) e.preventDefault();
   const q = (document.getElementById("bandSchemeSearchInput")?.value || "").trim();
-  routeSmartSearch(q, "all");
+  routeSmartSearch(q, "all", "bandSearchStatus");
 }
 
-function routeSmartSearch(query, category) {
+function routeSmartSearch(query, category, statusId = "heroSearchStatus") {
   const q = (query || "").trim();
   const lower = q.toLowerCase();
+  const status = document.getElementById(statusId);
+  status.textContent = "";
 
-  if (/^up-?fid/i.test(q) || /^\d{6,}$/.test(q) || lower.includes("fid")) {
+  if (/^up-?fid\b/i.test(q) || /^\d{6,}$/.test(q)) {
     navigateTo("step1");
     const inp = document.getElementById("familyIdInput");
     if (inp) {
@@ -4392,16 +4411,18 @@ function routeSmartSearch(query, category) {
     youth: "up_cm_yuva",
   };
 
-  if (q && Array.isArray(state.schemesList) && state.schemesList.length > 0) {
-    const match = state.schemesList.find((s) =>
-      (s.scheme_name || "").toLowerCase().includes(lower) ||
-      (s.scheme_id || "").toLowerCase().includes(lower) ||
-      (s.department || "").toLowerCase().includes(lower)
-    );
+  if (q) {
+    const match = (state.schemesList || []).find(s => {
+      const labels = [s.scheme_name, s.scheme_name_hi, s.scheme_id, s.department,
+        UI_STRINGS[state.targetLang]?.[s.scheme_id]].join(" ").toLowerCase();
+      return lower.split(/\s+/).every(term => labels.includes(term));
+    });
     if (match) {
       startDirectSchemeFromCarousel(match.scheme_id);
       return;
     }
+    status.textContent = UI_STRINGS[state.targetLang].noSchemeFound;
+    return;
   }
 
   if (category && categoryDefaults[category]) {
@@ -4409,7 +4430,7 @@ function routeSmartSearch(query, category) {
     return;
   }
 
-  startFromHome(q ? "direct" : "family");
+  startFromHome("family");
 }
 
 function launchHeroChip(type, value) {

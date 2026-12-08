@@ -283,6 +283,7 @@
           </form>
 
           <!-- Trending Searches Chips -->
+          <p id="heroSearchStatus" role="status"></p>
           <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1 text-sm">
             <span class="text-indigo-200 font-semibold">Trending Searches :</span>
             <button type="button" onclick="launchHeroChip('family','UP-FID-2026-881942')" class="hero-trend-chip px-4 py-2 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white font-semibold transition">UP-FID-2026-881942 (Demo)</button>
@@ -318,7 +319,7 @@
           </div>
           <div class="text-center sm:text-start">
             <p class="text-[15.5px] text-slate-700 font-medium leading-relaxed">
-              <span class="text-[#D92332] font-black text-lg">“</span>Zero-rejection digital governance powered by Neuro-Symbolic AI — verifying citizen documents in-memory with zero PII retained before submission to official UP portals.<span class="text-[#D92332] font-black text-lg">”</span>
+              <span class="text-[#D92332] font-black text-lg">“</span>Review your audit and download your filing pack within 10 minutes of completion.<span class="text-[#D92332] font-black text-lg">”</span>
             </p>
             <div class="text-xs font-bold text-[#0E1248] mt-1.5">GIGW 3.0 &amp; DPDP Act 2023 Compliant Architecture</div>
           </div>
@@ -344,7 +345,7 @@
           </div>
           <div class="flex items-center space-x-3.5">
             <svg class="w-9 h-9 text-[#D92332] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            <div><div class="text-[2rem] font-extrabold text-slate-900 leading-none">0 Bytes</div><div class="text-sm font-semibold text-slate-600 mt-1">PII Retained</div></div>
+            <div><div class="text-[2rem] font-extrabold text-slate-900 leading-none">10 min</div><div class="text-sm font-semibold text-slate-600 mt-1">Audit access window</div></div>
           </div>
           <div class="flex items-center space-x-3.5">
             <svg class="w-9 h-9 text-[#D92332] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
@@ -498,6 +499,7 @@
               <span class="rtl-flip">→</span>
             </button>
           </form>
+          <p id="bandSearchStatus" role="status"></p>
           <div class="text-sm font-extrabold uppercase tracking-widest text-indigo-300">OR</div>
           <div class="space-y-3.5">
             <div class="text-xl font-extrabold">Find Personalised Schemes</div>
@@ -529,7 +531,7 @@
               </div>
               <div class="home-guardrail-row bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-start space-x-3.5">
                 <span class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 font-extrabold text-xs flex-shrink-0">Edge Privacy</span>
-                <div class="text-[15px] font-semibold text-slate-800 leading-snug">Masks 12-digit Aadhaar &amp; ID digits locally; 0 bytes retained.</div>
+                <div class="text-[15px] font-semibold text-slate-800 leading-snug">Masks detected 12-digit ID numbers before vision OCR.</div>
               </div>
               <div class="home-guardrail-row bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-start space-x-3.5">
                 <span class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 font-extrabold text-xs flex-shrink-0">Deterministic Rules</span>
@@ -1028,7 +1030,7 @@
       <!-- Post-Audit Telemetry, Score & Audio Advisory (Full Width) -->
       <div id="auditResultsSection" class="hidden space-y-6">
         <div class="bg-slate-100 border border-slate-200 rounded-xl p-4">
-          <div class="text-xs font-bold uppercase text-slate-500 mb-2" data-i18n="telemetryStripTitle">Zero-Retention Local Pre-Processing &amp; Privacy Telemetry</div>
+          <div class="text-xs font-bold uppercase text-slate-500 mb-2" data-i18n="telemetryStripTitle">Document Processing &amp; Audit Retention</div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
             <div class="bg-white p-2.5 rounded border border-slate-200">
               <span class="text-slate-500 block" data-i18n="lblIdZoneMask">ID Zone Privacy Mask:</span>
@@ -1304,7 +1306,7 @@
         </div>
         <div class="bg-slate-800 p-2.5 rounded border border-slate-700">
           <div class="text-slate-400 text-[10px] uppercase"><span data-i18n="retained">PII Retained</span></div>
-          <div id="telPiiZero" class="text-emerald-300 font-bold text-sm mt-0.5">0 B · DPDP</div>
+          <div id="telRetention" class="text-emerald-300 font-bold text-sm mt-0.5">—</div>
         </div>
       </div>
 
@@ -1314,7 +1316,7 @@
         </div>
         <div class="flex flex-wrap gap-1.5 font-sans text-[10px]">
           <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold">
-            <span data-i18n="privacyInfo">Local Edge Masking Active • 0 Raw ID Digits Sent to External LLMs • 0 Bytes Retained</span>
+            <span data-i18n="privacyInfo">Audit results and download files are encrypted and available for 10 minutes.</span>
           </span>
           <span class="px-2 py-0.5 rounded bg-indigo-950 text-cyan-300 border border-indigo-700 font-semibold">
             <span data-i18n="privacyRules">Vision LLM = Pixel Extraction Only | Deterministic Python Engine = 100% of Statutory Eligibility Decisions</span>
@@ -1393,7 +1395,7 @@
     <div class="max-w-7xl mx-auto space-y-5">
       <div class="flex flex-wrap items-center justify-center gap-2.5 pb-4 border-b border-slate-800/80">
         <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-slate-200 font-bold text-[11px]">GIGW 3.0 Aligned</span>
-        <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-emerald-300 font-bold text-[11px]">DPDP Act 2023 Zero-Retention</span>
+        <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-emerald-300 font-bold text-[11px]">10-minute audit access</span>
         <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-sky-300 font-bold text-[11px]">UP Family ID Ready</span>
         <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-amber-300 font-bold text-[11px]">PFMS DBT Compatible</span>
         <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-indigo-300 font-bold text-[11px]">WCAG 2.1 Accessible</span>
@@ -1458,7 +1460,7 @@
           </div>
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simIncomeSlider"><span data-i18n="annualIncome">Annual Income (INR)</span></label><span id="simIncomeVal" class="text-[#1D0A69]">42,000</span></div>
-            <input id="simIncomeSlider" type="range" min="12000" max="400000" step="100" value="42000" class="w-full accent-[#1D0A69]">
+            <input id="simIncomeSlider" type="range" min="12000" max="400000" step="1" value="42000" class="w-full accent-[#1D0A69]">
           </div>
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simCertAgeSlider"><span data-i18n="certAge">Income Cert Age (yrs)</span></label><span id="simCertAgeVal" class="text-[#1D0A69]">1.0</span></div>

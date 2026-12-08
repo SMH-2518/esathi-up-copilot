@@ -444,8 +444,15 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
         )
 
     if doc_kind == "income_cert":
+        # RapidOCR can read the bilingual suffix as "ApplicantName/3".
+        # Match the following value line, without treating another field as a name.
+        table_name = re.search(
+            r"(?im)^Applicant[ \t]*Name[ \t]*/[^\r\n]*\r?\n"
+            r"(?!Father\b|Guardian\b|Address\b|District\b|Annual\b|Issue\b)"
+            r"([A-Za-z\u0900-\u097f][A-Za-z\u0900-\u097f .'’\-]{1,60})[ \t]*\r?$", text,
+        )
         # Certificates also identify the applicant in the attestation above the table.
-        name_match = re.search(
+        name_match = table_name or re.search(
             r"(?:certif(?:ies|ied)\s+that|किया\s+जाता\s+है\s+कि)\s+"
             r"([A-Za-z][A-Za-z .'-]{1,60}?)(?=\s*[,(\n])", text, re.IGNORECASE,
         ) or re.search(
