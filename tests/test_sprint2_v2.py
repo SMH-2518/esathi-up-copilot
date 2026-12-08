@@ -215,3 +215,64 @@ def test_v2_ui_markers_present_in_html_and_js():
         "ai_input_preview_b64",
     ]:
         assert marker in js_src, f"Missing marker in frontend/app.js: {marker}"
+
+
+def test_khatauni_guardian_suffix_name_matches_while_different_person_fails():
+    from src.extractor import LandOrBusinessData
+
+    id_doc = IdentityDocData(
+        full_name="Mahendra Singh Yadav",
+        date_of_birth_iso="1979-04-16",
+        gender="Male",
+        state="Uttar Pradesh",
+        district="Jhansi",
+        relation_name="Late Ram Saran Yadav",
+    )
+    slots_ok = {
+        "khatauni": LandOrBusinessData(
+            applicant_or_khatedar_name="Mahendra Singh Yadav Late Ram Saran Yadav",
+            khata_number="0000720",
+            gata_khasra_number="418 / 2K",
+            district="Jhansi",
+            tehsil="Moth",
+        ),
+        "bank_passbook": BankOrPhotoData(
+            account_holder_name="Mahendra Singh Yadav",
+            bank_ifsc="PUNB0061400",
+            account_last4="4720",
+        ),
+    }
+    res_ok = audit_citizen_application(
+        id_doc=id_doc,
+        income_doc=None,
+        user_category="OBC",
+        residence_area="Rural",
+        as_of_date=date(2026, 12, 8),
+        target_scheme_id="up_pm_kisan_agristack",
+        extracted_slots=slots_ok,
+        uploaded_slot_ids=["id_card", "khatauni", "bank_passbook"],
+    )
+    assert res_ok.overall_status == "APPLICATION_READY"
+
+    slots_bad = {
+        **slots_ok,
+        "khatauni": LandOrBusinessData(
+            applicant_or_khatedar_name="Rameshwar Prasad Late Shyam Yadav",
+            khata_number="0000720",
+            gata_khasra_number="418 / 2K",
+            district="Jhansi",
+            tehsil="Moth",
+        ),
+    }
+    res_bad = audit_citizen_application(
+        id_doc=id_doc,
+        income_doc=None,
+        user_category="OBC",
+        residence_area="Rural",
+        as_of_date=date(2026, 12, 8),
+        target_scheme_id="up_pm_kisan_agristack",
+        extracted_slots=slots_bad,
+        uploaded_slot_ids=["id_card", "khatauni", "bank_passbook"],
+    )
+    assert res_bad.overall_status == "REJECTION_RISK_DETECTED"
+    assert any(c.rule_id == "NAME_MISMATCH" and not c.passed for c in res_bad.document_checks)

@@ -86,6 +86,25 @@ def _get_field(obj: Any, field: str, default: Any = None) -> Any:
     return getattr(obj, field, default)
 
 
+def _score_name_match(name_id: str, cmp_name: str, relation_name: Optional[str] = None) -> float:
+    """Compare citizen legal name while tolerating UP Khatauni/cell guardian suffixes (e.g., S/O, Late)."""
+    base = float(fuzz.token_sort_ratio(name_id, cmp_name))
+    if base >= 85.0 or not cmp_name:
+        return base
+    best = base
+    stripped = re.split(r"\b(?:s/o|d/o|w/o|c/o|late)\b|/", cmp_name, maxsplit=1, flags=re.I)[0].strip()
+    if stripped and len(stripped) >= 5 and stripped.lower() != cmp_name.strip().lower():
+        best = max(best, float(fuzz.token_sort_ratio(name_id, stripped)))
+    if relation_name and relation_name.strip():
+        rel_low = relation_name.strip().lower()
+        cmp_low = cmp_name.strip().lower()
+        if rel_low in cmp_low:
+            prefix = cmp_low.replace(rel_low, " ").strip(" ,-/")
+            if prefix and len(prefix) >= 5:
+                best = max(best, float(fuzz.token_sort_ratio(name_id.lower(), prefix)))
+    return best
+
+
 def _match_notified_trade(raw_trade: Optional[str], notified_trades: List[str], trade_aliases: Dict[str, List[str]]) -> Optional[str]:
     """Match an extracted artisan trade against the 25 UP Vishwakarma 2.0 notified trades."""
     if not raw_trade or not notified_trades:
@@ -316,7 +335,7 @@ def audit_citizen_application(
         ref_label = "Income Certificate"
         ref_name = name_inc
         for lbl, cmp_name in comparable_names:
-            sc = fuzz.token_sort_ratio(name_id, cmp_name)
+            sc = _score_name_match(name_id, cmp_name, getattr(id_doc, "relation_name", None))
             if sc < min_score:
                 min_score = sc
                 ref_label = lbl
