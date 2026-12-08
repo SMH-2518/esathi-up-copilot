@@ -48,10 +48,10 @@
           <button id="fontIncBtn" class="px-2 py-0.5 hover:bg-slate-100 font-bold" title="Increase Font">A+</button>
         </div>
 
-        <!-- WCAG High Contrast Toggle -->
+        <!-- Sleek Dark Mode Toggle (preserves #highContrastBtn hook) -->
         <button id="highContrastBtn" aria-pressed="false" class="px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3a9 9 0 100 18V3z"/></svg>
-          <span id="contrastLabel" data-i18n="contrastLabel">High Contrast</span>
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+          <span id="contrastLabel" data-i18n="contrastLabel">Dark Mode</span>
         </button>
 
         <!-- Hands-Free Voice-Guided Mode ("Sathi Bolkar Madad" — default OFF) -->
@@ -65,7 +65,11 @@
         </div>
 
         <!-- Trimmed Language Switcher: 5 fully localized languages -->
-        <div class="relative">
+        <div class="relative flex items-center space-x-1.5">
+          <button id="openWelcomeBtn" type="button" onclick="openWelcomeModal()" class="px-2 py-1 bg-indigo-50 border border-indigo-200 rounded shadow-sm hover:bg-indigo-100 font-semibold text-[#1D0A69] flex items-center space-x-1" title="Welcome & Language Setup">
+            <span aria-hidden="true">🧭</span>
+            <span data-i18n="btnWelcomeGuide">Guide</span>
+          </button>
           <select id="langSelect" class="bg-white border border-slate-300 rounded px-2.5 py-1 shadow-sm font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-900" aria-label="Select Language">
             <option value="en" selected>English</option>
             <option value="hi">हिन्दी (Hindi)</option>
@@ -78,11 +82,11 @@
     </div>
   </header>
 
-  <!-- 3. Crisp White Masthead with UP Government Crest -->
-  <div class="up-masthead bg-white py-3 px-4 sm:px-8 border-b-4 border-[#1D0A69]">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center space-x-4">
-        <svg class="up-crest w-14 h-14 text-[#1D0A69] flex-shrink-0" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
+  <!-- 3. Crisp White Masthead with UP Government Crest (Streamlined Single-Row Height) -->
+  <div class="up-masthead bg-white py-2 px-4 sm:px-8 border-b-4 border-[#1D0A69]">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center space-x-3">
+        <svg class="up-crest w-11 h-11 text-[#1D0A69] flex-shrink-0" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true">
           <circle cx="50" cy="50" r="46" fill="#F8FAFC" stroke="#1D0A69" stroke-width="4"/>
           <circle cx="50" cy="50" r="41" fill="none" stroke="#92400E" stroke-width="1.5" stroke-dasharray="3,2"/>
           <path d="M 50 16 C 68 16 80 32 80 50 C 80 68 68 84 50 84" fill="none" stroke="#1D0A69" stroke-width="3.5"/>
@@ -95,29 +99,33 @@
         </svg>
 
         <div>
-          <h1 id="portalHeading" data-i18n="portalHeading" class="text-xl sm:text-2xl font-black text-[#1D0A69] tracking-tight">
+          <h1 id="portalHeading" data-i18n="portalHeading" class="text-lg sm:text-xl font-black text-[#1D0A69] tracking-tight leading-tight">
             UP Family ID Citizen Co-Pilot
           </h1>
-          <p id="portalSubheading" data-i18n="portalSubheading" class="text-xs sm:text-sm text-slate-600 font-medium">
-            Department of Social Welfare & Revenue • Simulated e-District Portal
+          <p id="portalSubheading" data-i18n="portalSubheading" class="text-xs text-slate-600 font-medium">
+            Department of Social Welfare &amp; Revenue • Simulated e-District Portal
           </p>
         </div>
       </div>
 
       <!-- Institutional Badges & Slide-over Drawer Trigger -->
-      <div class="flex items-center space-x-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="navHomeBtn" onclick="navigateTo('home')" class="px-3 py-1.5 bg-slate-100 text-[#1D0A69] border border-slate-300 rounded-lg shadow-sm text-xs font-bold hover:bg-indigo-50 flex items-center space-x-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span data-i18n="navHomeLabel">Home</span>
+        </button>
         <span id="serverWarmupPill" class="hidden inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
           <span data-i18n="loadingServer">Waking backend server...</span>
         </span>
-        <span data-i18n="hackathonBadge" class="inline-flex items-center px-2.5 py-1 rounded text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
-          Hackathon Prototype • Simulated e-District
+        <span data-i18n="hackathonBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-[#1D0A69] border border-indigo-200">
+          GIGW 3.0 • UP Citizen Portal
         </span>
         <button type="button" id="openSimulatorBtn" onclick="openPolicySimulatorModal()" class="gov-btn px-3 py-1.5 bg-emerald-700 text-white rounded shadow text-xs sm:text-sm font-bold hover:bg-emerald-800 flex items-center space-x-1.5 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
           <span><span data-i18n="policyButton">Policy Rules &amp; What-If Simulator</span></span>
         </button>
-        <button id="openDrawerBtn" class="gov-btn px-3.5 py-1.5 bg-[#1D0A69] text-white rounded shadow text-xs sm:text-sm font-bold hover:bg-[#2A1187] flex items-center space-x-1.5 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        <button id="openDrawerBtn" class="gov-btn px-3 py-1.5 bg-[#1D0A69] text-white rounded-lg shadow text-xs font-bold hover:bg-[#2A1187] flex items-center space-x-1.5 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
           <span id="btnTraceLabel" data-i18n="btnTraceLabel">Technical Audit Trace</span>
         </button>
       </div>
@@ -158,7 +166,531 @@
     <dialog id="civicTraceDialog"><div class="trace-head"><h2 data-i18n="btnTraceLabel">Technical Audit Trace</h2><button type="button" id="closeCivicTrace" data-civic="close">Close</button></div><div id="civicTraceBody"></div></dialog>
   </main>
   <!-- 4. Main Citizen Content Container -->
-  <main hidden tabindex="-1" id="citizenContentContainer" class="max-w-7xl w-full mx-auto p-4 sm:p-8 flex-1">
+  <main hidden tabindex="-1" id="citizenContentContainer" class="w-full flex-1">
+
+    <!-- DEDICATED HOME VIEW (india.gov.in GIGW 3.0 / DBIM Civic Architecture) -->
+    <section id="homeView" class="pb-0">
+
+      <!-- FOLD 1: Full-Bleed Atmospheric Indigo Hero -->
+      <div class="india-hero relative overflow-hidden text-white pt-10 pb-28 sm:pt-14 sm:pb-32 px-4 sm:px-8">
+        <!-- Multi-Layered Architectural Dome & Arch Silhouette Watermark -->
+        <svg class="india-hero-watermark pointer-events-none select-none" viewBox="0 0 1200 420" fill="none" aria-hidden="true">
+          <path d="M40 420 V240 H150 V170 H240 V110 L310 65 L380 110 V170 H450 V240 H500 V135 C500 72 700 72 700 135 V240 H750 V170 H820 V110 L890 65 L960 110 V170 H1050 V240 H1160 V420 Z" stroke="rgba(255,255,255,0.09)" stroke-width="2" fill="rgba(255,255,255,0.03)"/>
+          <path d="M530 420 V255 C530 185 670 185 670 255 V420" stroke="rgba(255,255,255,0.12)" stroke-width="2.5"/>
+          <path d="M190 420 V290 C190 250 260 250 260 290 V420 M940 420 V290 C940 250 1010 250 1010 290 V420" stroke="rgba(255,255,255,0.08)" stroke-width="1.8"/>
+          <circle cx="600" cy="115" r="28" stroke="rgba(255,255,255,0.12)" stroke-width="2"/>
+          <line x1="0" y1="418" x2="1200" y2="418" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+        </svg>
+
+        <div class="relative z-10 max-w-5xl mx-auto text-center space-y-6">
+          <!-- Centered White Civic Emblem with Radial Glow -->
+          <div class="flex justify-center">
+            <div class="w-[68px] h-[68px] rounded-full bg-white/15 border-2 border-white/30 flex items-center justify-center shadow-[0_0_40px_rgba(245,158,11,0.35)] backdrop-blur-sm">
+              <svg class="w-11 h-11 text-white" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M32 6L52 14V30C52 43.5 43.2 54.4 32 58C20.8 54.4 12 43.5 12 30V14L32 6Z" stroke="currentColor" stroke-width="2.5" fill="rgba(255,255,255,0.10)"/>
+                <path d="M23 32L29 38L42 24" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Bold Centered Masthead Title + Tricolor Underline -->
+          <div class="space-y-2.5">
+            <h2 class="india-hero-title font-extrabold tracking-tight text-white leading-none">
+              e-Sathi <span class="text-amber-400">UP</span>
+            </h2>
+            <div class="mx-auto w-52 h-1.5 rounded-full bg-gradient-to-r from-[#FF9933] via-white to-[#138808]"></div>
+            <p class="text-[1.35rem] font-bold text-indigo-100 tracking-wide" data-i18n="homeHeroBadge">
+              UP Family ID Zero-Rejection Portal
+            </p>
+            <p class="text-[1.08rem] text-indigo-200 max-w-2xl mx-auto" data-i18n="homeHeroTitle">
+              Where UP Citizen Welfare Converges — Pre-Audit Before You File
+            </p>
+          </div>
+
+          <!-- Unified Interactive Hero Search Bar (max-width 860px, 60px height) -->
+          <form onsubmit="handleHeroSearch(event)" class="max-w-[860px] mx-auto bg-white rounded-2xl p-1.5 shadow-2xl flex flex-col sm:flex-row items-stretch sm:items-center gap-1.5 text-slate-800 focus-within:ring-4 focus-within:ring-amber-400/50 transition">
+            <div class="flex items-center flex-1 px-4 h-[52px]">
+              <svg class="w-5 h-5 text-slate-400 flex-shrink-0 me-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+              <input id="heroSearchInput" type="text" placeholder="Search UP Schemes or Enter UP Family ID (e.g., UP-FID-2026-881942)..." class="w-full text-base font-medium text-slate-800 bg-transparent focus:outline-none">
+            </div>
+            <div class="hidden sm:block w-px h-8 bg-slate-200"></div>
+            <select id="heroCategorySelect" class="px-4 h-[52px] text-sm sm:text-base font-semibold text-slate-700 bg-transparent focus:outline-none border-t sm:border-t-0 border-slate-200" aria-label="Scheme Category">
+              <option value="all">All Categories</option>
+              <option value="scholarships">Scholarships</option>
+              <option value="pensions">Pensions</option>
+              <option value="women">Women &amp; Girl Child</option>
+              <option value="farmers">Farmers &amp; Revenue</option>
+              <option value="youth">Youth &amp; Artisans</option>
+            </select>
+            <button id="heroSearchBtn" type="submit" class="px-8 h-[52px] bg-[#D92332] hover:bg-[#B81C29] text-white font-extrabold text-base rounded-xl shadow transition flex-shrink-0">
+              Search
+            </button>
+          </form>
+
+          <!-- Trending Searches Chips -->
+          <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1 text-sm">
+            <span class="text-indigo-200 font-semibold">Trending Searches :</span>
+            <button type="button" onclick="launchHeroChip('family','UP-FID-2026-881942')" class="hero-trend-chip px-4 py-2 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white font-semibold transition">UP-FID-2026-881942 (Demo)</button>
+            <button type="button" onclick="launchHeroChip('scheme','up_post_matric_obc')" class="hero-trend-chip px-4 py-2 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white font-semibold transition">OBC Scholarship</button>
+            <button type="button" onclick="launchHeroChip('scheme','up_widow_pension')" class="hero-trend-chip px-4 py-2 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white font-semibold transition">Widow Pension</button>
+            <button type="button" onclick="launchHeroChip('scheme','up_pm_kisan_agristack')" class="hero-trend-chip px-4 py-2 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white font-semibold transition">PM-KISAN</button>
+            <button type="button" onclick="launchHeroChip('scheme','up_kanya_sumangala')" class="hero-trend-chip px-4 py-2 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white font-semibold transition">Kanya Sumangala</button>
+            <button type="button" onclick="launchHeroChip('scheme','up_cm_yuva')" class="hero-trend-chip px-4 py-2 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white font-semibold transition">CM-YUVA</button>
+          </div>
+
+          <!-- Primary Hero Action Pills -->
+          <div class="flex flex-wrap items-center justify-center gap-3.5 pt-2">
+            <button type="button" id="homeStartFamilyBtn" onclick="startFromHome('family')" class="px-6 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[15.5px] rounded-full shadow-lg transition flex items-center space-x-2">
+              <span>🏠</span>
+              <span data-i18n="homeCtaFamily">Start with UP Family ID</span>
+            </button>
+            <button type="button" id="homeStartDirectBtn" onclick="startFromHome('direct')" class="px-6 py-3 bg-white/15 hover:bg-white/25 text-white border border-white/30 font-bold text-[15.5px] rounded-full backdrop-blur-sm transition flex items-center space-x-2">
+              <span>📄</span>
+              <span data-i18n="homeCtaDirect">Check Documents Directly</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating White Civic Mission Pill Card + Overlapping 6-Column Stats Strip -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 -mt-16 relative z-20 space-y-6">
+        <!-- Mission Pill Card -->
+        <div class="home-mission-card max-w-4xl mx-auto bg-white rounded-2xl shadow-xl border border-slate-200 px-6 py-5 flex flex-col sm:flex-row items-center gap-5">
+          <div class="w-16 h-16 rounded-full bg-gradient-to-br from-[#0E1248] to-[#26237A] border-2 border-amber-400 flex items-center justify-center flex-shrink-0 shadow">
+            <svg class="w-8 h-8 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+          </div>
+          <div class="text-center sm:text-start">
+            <p class="text-[15.5px] text-slate-700 font-medium leading-relaxed">
+              <span class="text-[#D92332] font-black text-lg">“</span>Zero-rejection digital governance powered by Neuro-Symbolic AI — verifying citizen documents in-memory with zero PII retained before submission to official UP portals.<span class="text-[#D92332] font-black text-lg">”</span>
+            </p>
+            <div class="text-xs font-bold text-[#0E1248] mt-1.5">GIGW 3.0 &amp; DPDP Act 2023 Compliant Architecture</div>
+          </div>
+        </div>
+
+        <!-- FOLD 2A: 6-Column Floating White Stats Strip -->
+        <div class="home-stats-strip bg-white rounded-2xl shadow-lg border border-slate-200 p-5 sm:p-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5">
+          <div class="flex items-center space-x-3.5">
+            <svg class="w-9 h-9 text-[#D92332] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <div><div class="text-[2rem] font-extrabold text-slate-900 leading-none">11</div><div class="text-sm font-semibold text-slate-600 mt-1">Official UP Schemes</div></div>
+          </div>
+          <div class="flex items-center space-x-3.5">
+            <svg class="w-9 h-9 text-[#D92332] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <div><div class="text-[2rem] font-extrabold text-slate-900 leading-none">20</div><div class="text-sm font-semibold text-slate-600 mt-1">UP Sandbox Families</div></div>
+          </div>
+          <div class="flex items-center space-x-3.5">
+            <svg class="w-9 h-9 text-[#D92332] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/></svg>
+            <div><div class="text-[2rem] font-extrabold text-slate-900 leading-none">5</div><div class="text-sm font-semibold text-slate-600 mt-1">Vernacular Languages</div></div>
+          </div>
+          <div class="flex items-center space-x-3.5">
+            <svg class="w-9 h-9 text-[#D92332] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <div><div class="text-[2rem] font-extrabold text-slate-900 leading-none">100%</div><div class="text-sm font-semibold text-slate-600 mt-1">Deterministic Rules</div></div>
+          </div>
+          <div class="flex items-center space-x-3.5">
+            <svg class="w-9 h-9 text-[#D92332] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+            <div><div class="text-[2rem] font-extrabold text-slate-900 leading-none">0 Bytes</div><div class="text-sm font-semibold text-slate-600 mt-1">PII Retained</div></div>
+          </div>
+          <div class="flex items-center space-x-3.5">
+            <svg class="w-9 h-9 text-[#D92332] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+            <div><div class="text-[2rem] font-extrabold text-slate-900 leading-none">&le; 200 KB</div><div class="text-sm font-semibold text-slate-600 mt-1">Auto Portal-Pack</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOLD 2B: Split Crimson "Online Citizen Services" + White 3-Card Schemes Carousel -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 mt-8">
+        <div class="home-split-services grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden shadow-lg border border-slate-200 bg-white">
+          <!-- Left Crimson Panel (~42%) -->
+          <div class="lg:col-span-5 bg-[#D92332] text-white p-7 sm:p-9 flex flex-col justify-between space-y-6">
+            <div>
+              <h3 class="text-2xl sm:text-3xl font-black tracking-tight">Online Citizen Services</h3>
+              <div class="w-16 h-1 bg-white rounded-full mt-2.5"></div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="border border-white/35 bg-white/10 rounded-xl p-3.5 text-center">
+                <div class="text-2xl font-black">8</div>
+                <div class="text-[11px] uppercase font-bold text-red-100 mt-0.5">PDF Overlays</div>
+              </div>
+              <div class="border border-white/35 bg-white/10 rounded-xl p-3.5 text-center">
+                <div class="text-2xl font-black">3</div>
+                <div class="text-[11px] uppercase font-bold text-red-100 mt-0.5">Portal Guides</div>
+              </div>
+              <div class="border border-white/35 bg-white/10 rounded-xl p-3.5 text-center">
+                <div class="text-2xl font-black">4&times;4</div>
+                <div class="text-[11px] uppercase font-bold text-red-100 mt-0.5">Blur Guard</div>
+              </div>
+              <div class="border border-white/35 bg-white/10 rounded-xl p-3.5 text-center">
+                <div class="text-2xl font-black">24/7</div>
+                <div class="text-[11px] uppercase font-bold text-red-100 mt-0.5">Sathi Voice AI</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <span class="text-sm font-semibold text-red-50">Verify documents &amp; prevent rejections</span>
+              <button type="button" onclick="startFromHome('family')" class="px-6 py-2.5 bg-white hover:bg-slate-100 text-[#D92332] font-extrabold text-sm rounded-full shadow transition">
+                Start Family ID
+              </button>
+            </div>
+          </div>
+
+          <!-- Right Interactive White Schemes Carousel (~58%) -->
+          <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center bg-white">
+            <div id="schemesCarousel" class="carousel-shell relative" aria-roledescription="carousel" aria-label="Uttar Pradesh Welfare Schemes">
+              <div class="flex items-center justify-between mb-4">
+                <span class="text-sm font-extrabold uppercase tracking-wider text-[#0E1248]" data-i18n="carouselHeading">Featured UP Welfare Schemes</span>
+                <div class="flex items-center space-x-2.5">
+                  <button type="button" id="carouselPrevBtn" onclick="moveSchemesCarousel(-1)" class="w-11 h-11 rounded-full bg-white hover:bg-red-50 border-2 border-slate-200 hover:border-[#D92332] text-[#D92332] shadow flex items-center justify-center transition font-black text-lg" aria-label="Previous scheme">
+                    <span class="rtl-flip">←</span>
+                  </button>
+                  <button type="button" id="carouselNextBtn" onclick="moveSchemesCarousel(1)" class="w-11 h-11 rounded-full bg-white hover:bg-red-50 border-2 border-slate-200 hover:border-[#D92332] text-[#D92332] shadow flex items-center justify-center transition font-black text-lg" aria-label="Next scheme">
+                    <span class="rtl-flip">→</span>
+                  </button>
+                </div>
+              </div>
+              <div class="overflow-hidden py-1">
+                <div id="schemesCarouselTrack" class="flex transition-transform duration-500 ease-out">
+                  <!-- Populated dynamically from /api/schemes (3-card desktop / 1-card mobile slides) -->
+                </div>
+              </div>
+              <div id="schemesCarouselDots" class="flex items-center justify-center gap-2 mt-5"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOLD 3: "Welfare Categories" 3x2 Elevated White Grid -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 mt-16">
+        <div class="text-center mb-10">
+          <h2 class="text-[2rem] sm:text-[2.25rem] font-extrabold text-slate-900">Welfare Categories</h2>
+          <div class="w-20 h-1.5 bg-[#D92332] mx-auto mt-2.5 rounded-full"></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <button type="button" onclick="openSchemeDetailModal('up_post_matric_obc')" class="home-cat-card text-start bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-[#D92332] transition flex items-start space-x-5">
+            <div class="w-[60px] h-[60px] rounded-2xl bg-[#D92332] text-white flex items-center justify-center flex-shrink-0 shadow-md">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m-4-3l4 2 4-2"/></svg>
+            </div>
+            <div>
+              <div class="font-bold text-[19px] text-slate-900">Education &amp; Scholarships</div>
+              <p class="text-[15px] text-slate-600 mt-1.5 leading-relaxed">Post-Matric OBC &amp; SC/ST fee reimbursement and PFMS scholarship audits.</p>
+            </div>
+          </button>
+          <button type="button" onclick="openSchemeDetailModal('up_widow_pension')" class="home-cat-card text-start bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-[#D92332] transition flex items-start space-x-5">
+            <div class="w-[60px] h-[60px] rounded-2xl bg-[#D92332] text-white flex items-center justify-center flex-shrink-0 shadow-md">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M12 7a4 4 0 110 8 4 4 0 010-8z"/></svg>
+            </div>
+            <div>
+              <div class="font-bold text-[19px] text-slate-900">Social Security Pensions</div>
+              <p class="text-[15px] text-slate-600 mt-1.5 leading-relaxed">Old Age, Destitute Widow, and Divyangjan quarterly DBT verification.</p>
+            </div>
+          </button>
+          <button type="button" onclick="openSchemeDetailModal('up_kanya_sumangala')" class="home-cat-card text-start bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-[#D92332] transition flex items-start space-x-5">
+            <div class="w-[60px] h-[60px] rounded-2xl bg-[#D92332] text-white flex items-center justify-center flex-shrink-0 shadow-md">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+            </div>
+            <div>
+              <div class="font-bold text-[19px] text-slate-900">Women &amp; Girl Child Welfare</div>
+              <p class="text-[15px] text-slate-600 mt-1.5 leading-relaxed">Mukhyamantri Kanya Sumangala (6 milestones) &amp; Samuhik Vivah grants.</p>
+            </div>
+          </button>
+          <button type="button" onclick="openSchemeDetailModal('up_pm_kisan_agristack')" class="home-cat-card text-start bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-[#D92332] transition flex items-start space-x-5">
+            <div class="w-[60px] h-[60px] rounded-2xl bg-[#D92332] text-white flex items-center justify-center flex-shrink-0 shadow-md">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3"/></svg>
+            </div>
+            <div>
+              <div class="font-bold text-[19px] text-slate-900">Agriculture &amp; Farmer Relief</div>
+              <p class="text-[15px] text-slate-600 mt-1.5 leading-relaxed">PM-KISAN AgriStack land checks and Krishak Durghatna accidental claims.</p>
+            </div>
+          </button>
+          <button type="button" onclick="openSchemeDetailModal('up_cm_yuva')" class="home-cat-card text-start bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-[#D92332] transition flex items-start space-x-5">
+            <div class="w-[60px] h-[60px] rounded-2xl bg-[#D92332] text-white flex items-center justify-center flex-shrink-0 shadow-md">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </div>
+            <div>
+              <div class="font-bold text-[19px] text-slate-900">Youth Enterprise &amp; Artisans</div>
+              <p class="text-[15px] text-slate-600 mt-1.5 leading-relaxed">CM-YUVA ₹5 Lakh interest-free loans and Vishwakarma 2.0 toolkit support.</p>
+            </div>
+          </button>
+          <button type="button" onclick="startFromHome('direct')" class="home-cat-card text-start bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:border-[#D92332] transition flex items-start space-x-5">
+            <div class="w-[60px] h-[60px] rounded-2xl bg-[#D92332] text-white flex items-center justify-center flex-shrink-0 shadow-md">
+              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <div>
+              <div class="font-bold text-[19px] text-slate-900">Pre-Flight Privacy &amp; Audit</div>
+              <p class="text-[15px] text-slate-600 mt-1.5 leading-relaxed">Edge PII redaction, 4&times;4 blur detection, and portal-ready KB-capped ZIPs.</p>
+            </div>
+          </button>
+        </div>
+        <div class="text-center mt-8">
+          <button type="button" onclick="startFromHome('direct')" class="px-8 py-3 bg-white hover:bg-slate-100 border-2 border-slate-300 text-slate-900 font-extrabold text-sm rounded-full shadow-sm transition">
+            Check Documents Directly
+          </button>
+        </div>
+      </div>
+
+      <!-- FOLD 4: Full-Width Deep Royal Indigo "UP Government Schemes" Finder Band -->
+      <div class="india-schemes-band relative overflow-hidden bg-[#100D59] text-white mt-16 py-16 px-4 sm:px-8">
+        <svg class="pointer-events-none select-none absolute inset-0 w-full h-full opacity-15" viewBox="0 0 1200 320" fill="none" aria-hidden="true">
+          <path d="M0 80 L160 160 L0 240 M1200 80 L1040 160 L1200 240 M120 0 L280 160 L120 320 M1080 0 L920 160 L1080 320" stroke="#7DD3FC" stroke-width="1.2"/>
+        </svg>
+        <div class="relative z-10 max-w-3xl mx-auto text-center space-y-6">
+          <div>
+            <h2 class="text-[2rem] sm:text-[2.35rem] font-extrabold">UP Government Schemes</h2>
+            <div class="w-20 h-1.5 bg-[#D92332] mx-auto mt-2.5 rounded-full"></div>
+          </div>
+          <form onsubmit="handleBandSearch(event)" class="bg-white rounded-2xl p-1.5 shadow-xl flex items-center">
+            <input id="bandSchemeSearchInput" type="text" placeholder="Enter UP Family ID (e.g., UP-FID-2026-881942) or Search Schemes..." class="flex-1 px-5 h-[50px] text-base font-medium text-slate-800 bg-transparent focus:outline-none">
+            <button type="submit" class="px-5 h-[50px] text-[#100D59] hover:bg-indigo-50 rounded-xl font-black text-xl transition" aria-label="Search UP Schemes">
+              <span class="rtl-flip">→</span>
+            </button>
+          </form>
+          <div class="text-sm font-extrabold uppercase tracking-widest text-indigo-300">OR</div>
+          <div class="space-y-3.5">
+            <div class="text-xl font-extrabold">Find Personalised Schemes</div>
+            <button type="button" onclick="startFromHome('family')" class="px-8 py-3 bg-white hover:bg-slate-100 text-[#100D59] font-extrabold text-[15px] rounded-full shadow-lg transition">
+              Check Your Eligibility
+            </button>
+            <div class="text-xs text-indigo-200 flex items-center justify-center gap-2 pt-1">
+              <span>Powered by :</span>
+              <span class="px-3 py-1 bg-white text-[#100D59] rounded-md font-extrabold">e-Sathi Deterministic Engine</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOLD 5: Two-Column "Pre-Flight Guardrails" + "Scheme Spotlight" -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 mt-16">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          <!-- Left: Zero-Rejection Guardrails -->
+          <div class="lg:col-span-5 space-y-5">
+            <div>
+              <h2 class="text-[1.85rem] font-extrabold text-slate-900">Zero-Rejection Guardrails</h2>
+              <div class="w-16 h-1.5 bg-[#D92332] mt-2 rounded-full"></div>
+              <p class="text-[15px] text-slate-600 mt-1.5">How e-Sathi Protects Citizens Before Submission</p>
+            </div>
+            <div class="space-y-3">
+              <div class="home-guardrail-row bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-start space-x-3.5">
+                <span class="px-2.5 py-1 rounded-md bg-indigo-50 text-[#1D0A69] font-extrabold text-xs flex-shrink-0">OpenCV Pre-Flight</span>
+                <div class="text-[15px] font-semibold text-slate-800 leading-snug">4&times;4 regional blur &amp; smear scoring plus auto-deskew before OCR.</div>
+              </div>
+              <div class="home-guardrail-row bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-start space-x-3.5">
+                <span class="px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 font-extrabold text-xs flex-shrink-0">Edge Privacy</span>
+                <div class="text-[15px] font-semibold text-slate-800 leading-snug">Masks 12-digit Aadhaar &amp; ID digits locally; 0 bytes retained.</div>
+              </div>
+              <div class="home-guardrail-row bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-start space-x-3.5">
+                <span class="px-2.5 py-1 rounded-md bg-amber-50 text-amber-800 font-extrabold text-xs flex-shrink-0">Deterministic Rules</span>
+                <div class="text-[15px] font-semibold text-slate-800 leading-snug">100% of UP income caps, 3-yr cert expiry, and age math in Python.</div>
+              </div>
+              <div class="home-guardrail-row bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-start space-x-3.5">
+                <span class="px-2.5 py-1 rounded-md bg-sky-50 text-sky-800 font-extrabold text-xs flex-shrink-0">HarfBuzz PDF</span>
+                <div class="text-[15px] font-semibold text-slate-800 leading-snug">Devanagari &amp; Urdu-safe official form fill plus KB-capped ZIP pack.</div>
+              </div>
+              <div class="home-guardrail-row bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex items-start space-x-3.5">
+                <span class="px-2.5 py-1 rounded-md bg-rose-50 text-rose-800 font-extrabold text-xs flex-shrink-0">Vernacular Voice</span>
+                <div class="text-[15px] font-semibold text-slate-800 leading-snug">Sathi speaks rejection fixes in Hindi, Urdu, Bhojpuri &amp; Awadhi.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Scheme Spotlight -->
+          <div class="lg:col-span-7 space-y-5">
+            <div>
+              <h2 class="text-[1.85rem] font-extrabold text-slate-900">Scheme Spotlight</h2>
+              <div class="w-16 h-1.5 bg-[#D92332] mt-2 rounded-full"></div>
+              <p class="text-[15px] text-slate-600 mt-1.5">Priority UP Welfare Tracks</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <!-- Bold Crimson Featured Card -->
+              <div class="md:col-span-5 bg-[#D92332] text-white rounded-2xl p-6 shadow-md flex flex-col justify-between space-y-5">
+                <div class="space-y-3">
+                  <span class="inline-block px-2.5 py-0.5 bg-white/20 rounded-full text-[11px] font-bold uppercase tracking-wider">Featured Track</span>
+                  <h4 class="text-2xl font-black leading-snug">UP Post-Matric Scholarship &amp; PFMS DBT</h4>
+                  <ul class="space-y-2 text-[14.5px] text-red-50">
+                    <li class="flex items-start space-x-2"><span class="font-black text-amber-300">✓</span><span>Up to ₹15,000/yr fee &amp; DBT</span></li>
+                    <li class="flex items-start space-x-2"><span class="font-black text-amber-300">✓</span><span>3-year Income Cert expiry check</span></li>
+                    <li class="flex items-start space-x-2"><span class="font-black text-amber-300">✓</span><span>NPCI Aadhaar seeding verification</span></li>
+                  </ul>
+                </div>
+                <button type="button" onclick="openSchemeDetailModal('up_post_matric_obc')" class="self-start px-5 py-2.5 bg-white hover:bg-slate-100 text-[#D92332] font-extrabold text-sm rounded-full shadow transition">
+                  Read More →
+                </button>
+              </div>
+              <!-- 4 Bordered Clickable Scheme Highlight Rows -->
+              <div class="md:col-span-7 space-y-3">
+                <button type="button" onclick="openSchemeDetailModal('up_kanya_sumangala')" class="home-spotlight-row w-full text-start bg-white border border-slate-200 hover:border-[#D92332] rounded-xl p-4 shadow-sm transition flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-slate-500">Women &amp; Child Welfare</div>
+                    <div class="text-[17px] font-extrabold text-slate-900 mt-0.5">Mukhyamantri Kanya Sumangala Yojana</div>
+                  </div>
+                  <span class="text-base font-black text-[#D92332] rtl-flip">→</span>
+                </button>
+                <button type="button" onclick="openSchemeDetailModal('up_cm_yuva')" class="home-spotlight-row w-full text-start bg-white border border-slate-200 hover:border-[#D92332] rounded-xl p-4 shadow-sm transition flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-slate-500">MSME &amp; Youth Enterprise</div>
+                    <div class="text-[17px] font-extrabold text-slate-900 mt-0.5">CM-YUVA ₹5 Lakh Enterprise Loan</div>
+                  </div>
+                  <span class="text-base font-black text-[#D92332] rtl-flip">→</span>
+                </button>
+                <button type="button" onclick="openSchemeDetailModal('up_widow_pension')" class="home-spotlight-row w-full text-start bg-white border border-slate-200 hover:border-[#D92332] rounded-xl p-4 shadow-sm transition flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-slate-500">Social Welfare DBT</div>
+                    <div class="text-[17px] font-extrabold text-slate-900 mt-0.5">UP Widow &amp; Old Age Pensions</div>
+                  </div>
+                  <span class="text-base font-black text-[#D92332] rtl-flip">→</span>
+                </button>
+                <button type="button" onclick="openSchemeDetailModal('up_vishwakarma_2')" class="home-spotlight-row w-full text-start bg-white border border-slate-200 hover:border-[#D92332] rounded-xl p-4 shadow-sm transition flex items-center justify-between">
+                  <div>
+                    <div class="text-xs font-bold text-slate-500">Traditional Artisans</div>
+                    <div class="text-[17px] font-extrabold text-slate-900 mt-0.5">Vishwakarma Shram Samman 2.0</div>
+                  </div>
+                  <span class="text-base font-black text-[#D92332] rtl-flip">→</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOLD 6: "Official UP Directories" 5-Tile Strip -->
+      <div class="max-w-7xl mx-auto px-4 sm:px-8 mt-16">
+        <div class="text-center mb-8">
+          <h2 class="text-[2rem] sm:text-[2.25rem] font-extrabold text-slate-900">Official UP Directories</h2>
+          <div class="w-20 h-1.5 bg-[#D92332] mx-auto mt-2.5 rounded-full"></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+          <a href="https://scholarship.up.gov.in/" target="_blank" rel="noopener noreferrer" class="home-dir-card bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#D92332] transition text-center space-y-2.5">
+            <svg class="w-11 h-11 mx-auto text-[#D92332]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M12 14l9-5-9-5-9 5 9 5zm0 0v6"/></svg>
+            <div class="text-[16.5px] font-extrabold text-slate-900">UP Scholarship</div>
+            <div class="text-[13.5px] text-slate-500">scholarship.up.gov.in</div>
+          </a>
+          <a href="https://sspy-up.gov.in/" target="_blank" rel="noopener noreferrer" class="home-dir-card bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#D92332] transition text-center space-y-2.5">
+            <svg class="w-11 h-11 mx-auto text-[#D92332]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M17 20h5v-2a3 3 0 00-5.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M12 7a4 4 0 110 8 4 4 0 010-8z"/></svg>
+            <div class="text-[16.5px] font-extrabold text-slate-900">SSPY Pensions</div>
+            <div class="text-[13.5px] text-slate-500">sspy-up.gov.in</div>
+          </a>
+          <a href="https://edistrict.up.gov.in/" target="_blank" rel="noopener noreferrer" class="home-dir-card bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#D92332] transition text-center space-y-2.5">
+            <svg class="w-11 h-11 mx-auto text-[#D92332]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <div class="text-[16.5px] font-extrabold text-slate-900">UP e-District</div>
+            <div class="text-[13.5px] text-slate-500">edistrict.up.gov.in</div>
+          </a>
+          <a href="https://pmkisan.gov.in/" target="_blank" rel="noopener noreferrer" class="home-dir-card bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#D92332] transition text-center space-y-2.5">
+            <svg class="w-11 h-11 mx-auto text-[#D92332]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 21h18M5 21V7l8-4v18"/></svg>
+            <div class="text-[16.5px] font-extrabold text-slate-900">PM-KISAN Portal</div>
+            <div class="text-[13.5px] text-slate-500">pmkisan.gov.in</div>
+          </a>
+          <a href="https://msme.cmyuva.org.in/" target="_blank" rel="noopener noreferrer" class="home-dir-card col-span-2 sm:col-span-1 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 hover:border-[#D92332] transition text-center space-y-2.5">
+            <svg class="w-11 h-11 mx-auto text-[#D92332]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+            <div class="text-[16.5px] font-extrabold text-slate-900">CM-YUVA / MSME</div>
+            <div class="text-[13.5px] text-slate-500">msme.cmyuva.org.in</div>
+          </a>
+        </div>
+      </div>
+
+      <!-- FOLD 7: Split "Explore e-Sathi Platform" Band -->
+      <div class="bg-[#15186B] text-white mt-16 py-14 px-4 sm:px-8">
+        <div class="max-w-7xl mx-auto">
+          <div class="text-center mb-10">
+            <h2 class="text-[2rem] sm:text-[2.25rem] font-extrabold">Explore e-Sathi Platform</h2>
+            <div class="w-20 h-1.5 bg-[#D92332] mx-auto mt-2.5 rounded-full"></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 rounded-2xl overflow-hidden shadow-2xl border border-white/15">
+            <!-- Left Interactive Showcase Card with Custom SVG Illustration -->
+            <div id="platformShowcaseCard" class="lg:col-span-6 bg-gradient-to-br from-[#0B0F3B] to-[#1E293B] p-8 flex flex-col justify-between min-h-[340px] relative">
+              <div class="flex items-center justify-between">
+                <span id="showcaseTag" class="px-3.5 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/30 text-xs font-bold">DPDP Edge Security</span>
+                <div class="flex items-center space-x-2">
+                  <button type="button" onclick="movePlatformShowcase(-1)" class="w-10 h-10 rounded-full bg-white text-[#D92332] font-black shadow flex items-center justify-center hover:bg-red-50 transition" aria-label="Previous feature"><span class="rtl-flip">←</span></button>
+                  <button type="button" onclick="movePlatformShowcase(1)" class="w-10 h-10 rounded-full bg-white text-[#D92332] font-black shadow flex items-center justify-center hover:bg-red-50 transition" aria-label="Next feature"><span class="rtl-flip">→</span></button>
+                </div>
+              </div>
+              <div id="showcaseVisual" class="my-4 rounded-xl bg-slate-900/60 border border-white/10 p-4 flex items-center justify-center min-h-[120px]"></div>
+              <div class="space-y-2">
+                <h4 id="showcaseTitle" class="text-[28px] font-black text-white leading-tight">Pre-OCR Edge PII Redaction</h4>
+                <p id="showcaseDesc" class="text-[16.5px] text-indigo-100 leading-relaxed">12-digit Aadhaar and sensitive numeric IDs are masked in local memory before Vision OCR ever receives an image.</p>
+              </div>
+              <div id="showcaseDots" class="flex items-center gap-2 pt-3"></div>
+            </div>
+
+            <!-- Right 2x2 Action Tile Grid -->
+            <div class="lg:col-span-6 bg-[#3B38A0] p-7 sm:p-9 flex flex-col justify-between space-y-6">
+              <div class="grid grid-cols-2 gap-4">
+                <button type="button" onclick="startFromHome('family')" class="border border-white/25 bg-white/10 hover:bg-white/20 rounded-xl p-6 text-center space-y-2.5 transition">
+                  <svg class="w-9 h-9 mx-auto text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3"/></svg>
+                  <div class="text-sm sm:text-base font-extrabold">UP Family ID Lookup</div>
+                </button>
+                <button type="button" onclick="startFromHome('direct')" class="border border-white/25 bg-white/10 hover:bg-white/20 rounded-xl p-6 text-center space-y-2.5 transition">
+                  <svg class="w-9 h-9 mx-auto text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+                  <div class="text-sm sm:text-base font-extrabold">Live Jury Sandbox</div>
+                </button>
+                <button type="button" onclick="toggleSathiPopover(true)" class="border border-white/25 bg-white/10 hover:bg-white/20 rounded-xl p-6 text-center space-y-2.5 transition">
+                  <svg class="w-9 h-9 mx-auto text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+                  <div class="text-sm sm:text-base font-extrabold">Sathi Voice Assistant</div>
+                </button>
+                <button type="button" onclick="toggleDrawer(true)" class="border border-white/25 bg-white/10 hover:bg-white/20 rounded-xl p-6 text-center space-y-2.5 transition">
+                  <svg class="w-9 h-9 mx-auto text-rose-300" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+                  <div class="text-sm sm:text-base font-extrabold">Technical Audit Trace</div>
+                </button>
+              </div>
+              <div class="text-center">
+                <button type="button" onclick="startFromHome('family')" class="px-8 py-3 bg-white hover:bg-slate-100 text-[#15186B] font-extrabold text-sm rounded-full shadow-lg transition">
+                  Launch Citizen Portal
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOLD 8A: Bottom Crimson 3-Card "How It Works" Strip -->
+      <div class="bg-[#D92332] text-white py-14 px-4 sm:px-8">
+        <div class="max-w-7xl mx-auto space-y-8">
+          <div class="text-center">
+            <h2 class="text-[2rem] sm:text-[2.25rem] font-extrabold">How e-Sathi Zero-Rejection Works</h2>
+            <p class="text-base text-red-100 mt-1.5">Three guided steps before you submit on UP e-District</p>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="home-how-card bg-white text-slate-900 rounded-2xl overflow-hidden shadow-xl">
+              <div class="bg-gradient-to-r from-[#0E1248] to-[#26237A] text-white px-6 py-5 flex items-center justify-between">
+                <span class="text-3xl font-black text-amber-300">01</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-indigo-200">Citizen Intake</span>
+              </div>
+              <div class="p-6">
+                <h4 class="font-extrabold text-[19px]">Enter UP Family ID</h4>
+                <p class="text-[15px] text-slate-600 mt-2 leading-relaxed">Auto-discover eligible welfare schemes for every family member or proceed in Direct Mode.</p>
+              </div>
+            </div>
+            <div class="home-how-card bg-white text-slate-900 rounded-2xl overflow-hidden shadow-xl">
+              <div class="bg-gradient-to-r from-[#065F46] to-[#047857] text-white px-6 py-5 flex items-center justify-between">
+                <span class="text-3xl font-black text-emerald-200">02</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-100">AI + Rules Gate</span>
+              </div>
+              <div class="p-6">
+                <h4 class="font-extrabold text-[19px]">Pre-Flight &amp; OCR Audit</h4>
+                <p class="text-[15px] text-slate-600 mt-2 leading-relaxed">Catch blur, expired certificates, income breaches, and name mismatches in seconds.</p>
+              </div>
+            </div>
+            <div class="home-how-card bg-white text-slate-900 rounded-2xl overflow-hidden shadow-xl">
+              <div class="bg-gradient-to-r from-[#92400E] to-[#B45309] text-white px-6 py-5 flex items-center justify-between">
+                <span class="text-3xl font-black text-amber-200">03</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-100">Zero-Rejection Pack</span>
+              </div>
+              <div class="p-6">
+                <h4 class="font-extrabold text-[19px]">Download Official PDF &amp; ZIP</h4>
+                <p class="text-[15px] text-slate-600 mt-2 leading-relaxed">Export Devanagari-safe filled forms, KB-capped attachments, and QR acknowledgement.</p>
+              </div>
+            </div>
+          </div>
+          <div class="text-center pt-2">
+            <button type="button" onclick="startFromHome('family')" class="px-9 py-3 bg-white hover:bg-slate-100 text-[#D92332] font-extrabold text-base rounded-full shadow-lg transition">
+              Start Now
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- 3-STEP CITIZEN WIZARD CONTAINER (Hidden until user starts from Home) -->
+    <div id="wizardContainer" class="hidden max-w-7xl w-full mx-auto p-4 sm:p-8">
 
     <!-- 3-Step Institutional Stepper Bar -->
     <nav class="mb-8 bg-white border border-slate-200 rounded-xl p-4 shadow-sm" aria-label="Application Steps">
@@ -174,7 +706,7 @@
         </button>
 
         <!-- Step 2: Document Pre-Flight, Audit & Sathi -->
-        <button id="stepTab2" class="step-item inactive flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(2)">
+        <button id="stepTab2" disabled aria-disabled="true" class="step-item inactive step-locked flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(2)">
           <div class="step-circle w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border-2 flex-shrink-0">2</div>
           <div>
             <div id="step2Title" data-i18n="step2Title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 2</div>
@@ -183,7 +715,7 @@
         </button>
 
         <!-- Step 3: Review, Filing & Downloads -->
-        <button id="stepTab3" class="step-item inactive flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(3)">
+        <button id="stepTab3" disabled aria-disabled="true" class="step-item inactive step-locked flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(3)">
           <div class="step-circle w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border-2 flex-shrink-0">3</div>
           <div>
             <div id="step3Title" data-i18n="step3Title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 3</div>
@@ -196,6 +728,12 @@
 
     <!-- STEP 1: CITIZEN INTAKE (UP FAMILY ID OR DIRECT UPLOAD) -->
     <section id="stepSection1" class="step-section">
+      <div class="mb-4">
+        <button type="button" id="backToHomeBtn" onclick="navigateTo('home')" class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 shadow-sm transition">
+          <span class="rtl-flip">←</span>
+          <span data-i18n="btnBackHome">Home</span>
+        </button>
+      </div>
       <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
         <h2 id="s1Heading" class="text-lg sm:text-xl font-bold text-[#1D0A69] mb-2 flex items-center space-x-2">
           <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11m16-11v11M8 14v3m4-3v3m4-3v3"/></svg>
@@ -334,6 +872,12 @@
 
     <!-- STEP 2: DOCUMENT PRE-FLIGHT & AUDIT -->
     <section id="stepSection2" class="step-section hidden">
+      <div class="mb-4">
+        <button type="button" id="backToStep1Btn" onclick="switchStep(1)" class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 shadow-sm transition">
+          <span class="rtl-flip">←</span>
+          <span data-i18n="btnBackToStep1">Back to Step 1 (Family &amp; Schemes)</span>
+        </button>
+      </div>
       <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
         <!-- Active Applicant Header & Direct Mode Scheme/Category Pickers -->
         <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 mb-4">
@@ -470,6 +1014,12 @@
 
     <!-- STEP 3: PORTAL-READY FILING KIT, COPY-PASTE ASSIST & E-DISTRICT RECEIPT -->
     <section id="stepSection3" class="step-section hidden">
+      <div class="mb-4">
+        <button type="button" id="backToStep2Btn" onclick="switchStep(2)" class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 shadow-sm transition">
+          <span class="rtl-flip">←</span>
+          <span data-i18n="btnBackToStep2">Back to Step 2 (Document Audit)</span>
+        </button>
+      </div>
 
       <div id="step3LockedBanner" class="bg-amber-50 border border-amber-300 rounded-xl p-6 text-center shadow-sm mb-6">
         <svg class="w-10 h-10 mx-auto mb-2 text-amber-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
@@ -612,6 +1162,8 @@
       </div>
 
     </section>
+
+    </div><!-- /#wizardContainer -->
 
   </main>
 
@@ -781,18 +1333,48 @@
     </div>
   </aside>
 
-  <!-- 6. Official Footer -->
-  <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 border-t border-slate-800 mt-auto">
-    <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
-      <div>
-        <div class="font-bold text-slate-200" data-i18n="footerTitle">e-Sathi Zero-Rejection Co-Pilot • Government of Uttar Pradesh</div>
-        <div data-i18n="footerSub">Simulated e-District Mission Mode Project &amp; Ek Parivar, Ek Pehchan Initiative</div>
+  <!-- 6. Sleek Dark Institutional Footer (#0B0D14) -->
+  <footer class="bg-[#0B0D14] text-slate-400 text-xs py-8 px-4 sm:px-8 border-t border-slate-800 mt-auto">
+    <div class="max-w-7xl mx-auto space-y-5">
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pb-4 border-b border-slate-800/80">
+        <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-slate-200 font-bold text-[11px]">GIGW 3.0 Aligned</span>
+        <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-emerald-300 font-bold text-[11px]">DPDP Act 2023 Zero-Retention</span>
+        <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-sky-300 font-bold text-[11px]">UP Family ID Ready</span>
+        <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-amber-300 font-bold text-[11px]">PFMS DBT Compatible</span>
+        <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-indigo-300 font-bold text-[11px]">WCAG 2.1 Accessible</span>
       </div>
-      <div class="text-slate-400" data-i18n="footerPoweredBy">
-        Powered by Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab
+      <div class="flex flex-wrap justify-between items-center gap-4">
+        <div>
+          <div class="font-bold text-slate-200" data-i18n="footerTitle">e-Sathi Zero-Rejection Co-Pilot • Government of Uttar Pradesh</div>
+          <div data-i18n="footerSub">Simulated e-District Mission Mode Project &amp; Ek Parivar, Ek Pehchan Initiative</div>
+        </div>
+        <div class="text-slate-400" data-i18n="footerPoweredBy">
+          Powered by Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab
+        </div>
       </div>
     </div>
   </footer>
+
+  <!-- Floating Scroll-to-Top Button (Positioned cleanly above #sathiFab) -->
+  <button id="scrollToTopBtn" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="scroll-top-btn fixed bottom-24 right-6 z-40 w-10 h-10 rounded-full bg-[#15186B] hover:bg-[#1E238D] text-white shadow-lg border border-white/25 flex items-center justify-center transition" aria-label="Scroll to top" title="Scroll to top">
+    ↑
+  </button>
+
+  <!-- Sticky Right-Edge Utility Rail (Desktop >= 1024px only, never overlaps #sathiFab) -->
+  <div id="desktopUtilityRail" class="hidden lg:flex flex-col gap-1.5 fixed top-1/2 -translate-y-1/2 right-3 z-40 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 shadow-xl text-white">
+    <button type="button" onclick="toggleSathiPopover(true)" class="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center transition" title="Open Sathi AI" aria-label="Open Sathi AI">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+    </button>
+    <button type="button" onclick="document.getElementById('highContrastBtn').click()" class="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center transition" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+    </button>
+    <button type="button" onclick="openWelcomeModal()" class="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center transition" title="Open Language &amp; Citizen Guide" aria-label="Open Language Guide">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10"/></svg>
+    </button>
+    <button type="button" onclick="toggleDrawer(true)" class="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center transition" title="Open Technical Audit Trace" aria-label="Open Technical Audit Trace">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+    </button>
+  </div>
 
   <!-- Interactive Policy Rules & What-If Simulator Modal (11 UP Schemes, Zero LLM) -->
   <div id="policySimulatorModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="policySimulatorHeading">
@@ -915,6 +1497,123 @@
             <div>• <b data-i18n="certificateRule">UP Statutory Certificate Rule:</b> <span data-i18n="certificateRuleCriteria">Income &amp; Caste valid 3.0 yrs from issue</span></div>
           </div>
         </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Visit Citizen Welcome & Language Onboarding Modal -->
+  <div id="welcomeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+    <div class="welcome-modal-card bg-white border-t-4 border-[#1D0A69] rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+      <!-- Top Government-style Header -->
+      <div class="bg-[#1D0A69] text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-full bg-white text-[#1D0A69] flex items-center justify-center font-extrabold text-sm shadow">UP</div>
+          <div>
+            <h2 id="welcomeModalTitle" class="text-base sm:text-lg font-extrabold" data-i18n="welcomeTitle">Welcome to e-Sathi UP Welfare Portal</h2>
+            <p class="text-xs text-indigo-200" data-i18n="welcomeSubtitle">Check scheme eligibility &amp; verify documents before submission so your application is not rejected.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeWelcomeModal()" class="text-indigo-200 hover:text-white text-xl font-bold px-2 py-1 rounded" aria-label="Close Welcome Guide">✕</button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Step 1: Choose Language -->
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5" data-i18n="welcomeLangStep">1. Choose Your Preferred Language / अपनी भाषा चुनें</p>
+          <div id="welcomeLangGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <button type="button" onclick="selectWelcomeLanguage('en')" data-welcome-lang="en" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">English</button>
+            <button type="button" onclick="selectWelcomeLanguage('hi')" data-welcome-lang="hi" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">हिन्दी<br><span class="text-[10px] font-normal text-slate-500">Hindi</span></button>
+            <button type="button" onclick="selectWelcomeLanguage('ur')" data-welcome-lang="ur" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">اردو<br><span class="text-[10px] font-normal text-slate-500">Urdu (RTL)</span></button>
+            <button type="button" onclick="selectWelcomeLanguage('bho')" data-welcome-lang="bho" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">भोजपुरी<br><span class="text-[10px] font-normal text-slate-500">Bhojpuri</span></button>
+            <button type="button" onclick="selectWelcomeLanguage('awa')" data-welcome-lang="awa" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">अवधी<br><span class="text-[10px] font-normal text-slate-500">Awadhi</span></button>
+          </div>
+        </div>
+
+        <!-- Step 2: How would you like to start? -->
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5" data-i18n="welcomePathStep">2. How would you like to begin?</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <button type="button" onclick="chooseWelcomePath('family')" class="welcome-path-card text-left p-4 rounded-xl border-2 border-[#1D0A69]/25 bg-indigo-50/60 hover:bg-indigo-50 hover:border-[#1D0A69] transition group">
+              <div class="flex items-center space-x-2.5 mb-1.5">
+                <span class="text-lg">🏠</span>
+                <span class="font-extrabold text-sm text-[#1D0A69]" data-i18n="welcomeFamilyTitle">Verify with Family ID</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed" data-i18n="welcomeFamilyDesc">Enter your UP Family ID to automatically see which schemes your family members qualify for.</p>
+              <span class="inline-block mt-2.5 text-xs font-bold text-[#1D0A69] group-hover:underline" data-i18n="welcomeStartArrow">Start Here →</span>
+            </button>
+
+            <button type="button" onclick="chooseWelcomePath('direct')" class="welcome-path-card text-left p-4 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-emerald-50/60 hover:border-emerald-700 transition group">
+              <div class="flex items-center space-x-2.5 mb-1.5">
+                <span class="text-lg">📄</span>
+                <span class="font-extrabold text-sm text-slate-800" data-i18n="welcomeDirectTitle">Check My Documents Directly</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed" data-i18n="welcomeDirectDesc">Don't have a Family ID handy? Pick a scheme and upload your documents directly for instant checking.</p>
+              <span class="inline-block mt-2.5 text-xs font-bold text-emerald-700 group-hover:underline" data-i18n="welcomeUploadArrow">Upload Documents →</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Big Scheme Detail Tile Modal ("Read More" -> Full Scheme Showcase) -->
+  <div id="schemeDetailModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 sm:p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="schemeDetailTitle" onclick="if (event.target === this) closeSchemeDetailModal()">
+    <div class="scheme-detail-card bg-white rounded-[20px] shadow-2xl max-w-[900px] w-full max-h-[90vh] flex flex-col overflow-hidden animate-scale-in border border-slate-200">
+      <!-- Top Full-Bleed Visual Banner (220px-250px) -->
+      <div id="schemeDetailBanner" class="relative min-h-[225px] bg-gradient-to-br from-[#0E1248] via-[#1C1F6E] to-[#26237A] text-white p-6 sm:p-8 flex flex-col justify-between overflow-hidden">
+        <div id="schemeDetailBannerArt" class="pointer-events-none select-none absolute inset-0 opacity-25 flex items-center justify-end pe-4"></div>
+        <div class="relative z-10 flex items-start justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="schemeDetailDept" class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-indigo-100">Government of Uttar Pradesh</span>
+            <span id="schemeDetailBenefitBadge" class="px-3.5 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow">₹15,000 / Year</span>
+          </div>
+          <button type="button" onclick="closeSchemeDetailModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-lg flex items-center justify-center transition flex-shrink-0" aria-label="Close Scheme Details">✕</button>
+        </div>
+        <div class="relative z-10 pt-6">
+          <h2 id="schemeDetailTitle" class="text-2xl sm:text-[30px] font-black leading-tight text-white">UP Welfare Scheme</h2>
+          <p id="schemeDetailTitleHi" class="text-sm text-indigo-200 font-semibold mt-1"></p>
+        </div>
+      </div>
+
+      <!-- Full Details Body (Scrollable, 16px Copy) -->
+      <div class="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6 text-base text-slate-700">
+        <!-- About & Disbursement Timeline -->
+        <div class="space-y-3">
+          <h3 class="text-lg font-extrabold text-slate-900">About the Scheme &amp; Benefit Breakdown</h3>
+          <p id="schemeDetailSummary" class="text-base leading-relaxed text-slate-700"></p>
+          <div id="schemeDetailTimelineBox" class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 text-sm text-slate-800 space-y-1.5">
+            <div class="font-extrabold text-[#1D0A69]">Disbursement &amp; Tracking Timeline</div>
+            <p id="schemeDetailTimeline" class="leading-relaxed"></p>
+            <div id="schemeDetailPortalLinks" class="flex flex-wrap gap-3 pt-1 text-xs font-bold"></div>
+          </div>
+        </div>
+
+        <!-- Eligibility Rules at a Glance -->
+        <div class="space-y-2.5">
+          <h3 class="text-lg font-extrabold text-slate-900">Eligibility Rules at a Glance</h3>
+          <div id="schemeDetailRulesGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm"></div>
+        </div>
+
+        <!-- Required Documents Checklist -->
+        <div class="space-y-2.5">
+          <h3 class="text-lg font-extrabold text-slate-900">Required Documents Checklist</h3>
+          <div id="schemeDetailDocsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Prominent Bottom Action Bar -->
+      <div class="bg-slate-50 border-t border-slate-200 px-6 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <button id="schemeDetailCheckEligBtn" type="button" class="px-6 py-3 bg-[#D92332] hover:bg-[#B81C29] text-white font-extrabold text-sm rounded-xl shadow-md transition">
+            Check Eligibility →
+          </button>
+          <button id="schemeDetailFamilyBtn" type="button" class="px-5 py-3 bg-[#1D0A69] hover:bg-[#2A1187] text-white font-bold text-sm rounded-xl shadow transition">
+            Check with UP Family ID
+          </button>
+        </div>
+        <button id="schemeDetailAskSathiBtn" type="button" class="px-4 py-2.5 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-bold text-sm rounded-xl transition">
+          💬 Ask Sathi AI
+        </button>
       </div>
     </div>
   </div>

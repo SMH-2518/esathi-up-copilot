@@ -93,10 +93,13 @@ app = FastAPI(
     version="3.0.0",
 )
 
+_raw_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
+_allowed_origins = [o.strip() for o in _raw_origins.split(",") if o.strip()] if _raw_origins else ["*"]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_allowed_origins,
+    allow_credentials=(_allowed_origins != ["*"]),
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -443,10 +446,9 @@ async def lookup_family_id(family_id: str):
             "data": audit_data,
         }
     except KeyError:
-        available = list_demo_families()
         raise HTTPException(
             status_code=404,
-            detail=f"Family ID '{clean_id}' not found. Available demo IDs: {[f['family_id'] for f in available]}",
+            detail=f"Family ID '{clean_id}' not found. Please verify your UP Family ID or Ration Card number.",
         )
 
 
