@@ -105,6 +105,8 @@ extractor = DocumentExtractor(api_key=GEMINI_KEY, groq_api_key=GROQ_KEY)
 _OCR_EXECUTOR = ThreadPoolExecutor(max_workers=OCR_CONCURRENCY_LIMIT)
 
 FRONTEND_DIR.mkdir(parents=True, exist_ok=True)
+if (FRONTEND_DIR / "specimens").exists():
+    app.mount("/specimens", StaticFiles(directory=str(FRONTEND_DIR / "specimens")), name="specimens")
 if (FRONTEND_DIR / "styles.css").exists() or (FRONTEND_DIR / "app.js").exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 

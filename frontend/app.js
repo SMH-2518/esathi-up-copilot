@@ -1628,6 +1628,118 @@ function renderSchemeDocumentMatrix() {
   });
 }
 
+const JURY_SPECIMEN_PRESETS = {
+  ramesh_blurry: {
+    label: "Ramesh Kumar — Blurry Income Cert Fail (OBC Post-Matric)",
+    familyId: "UP-FID-2026-881942",
+    memberName: "Ramesh Kumar",
+    schemeId: "up_post_matric_obc",
+    schemeName: "UP Post-Matric Scholarship (OBC)",
+    files: {
+      id_card: "/specimens/ramesh_blurry/01_identity_card.jpg",
+      income_cert: "/specimens/ramesh_blurry/02_income_cert_BLURRY.jpg",
+      caste_cert: "/specimens/ramesh_blurry/03_caste_cert.jpg",
+      prev_marksheet: "/specimens/ramesh_blurry/04_marksheet.jpg",
+      fee_bonafide: "/specimens/ramesh_blurry/05_fee_receipt.jpg",
+      bank_passbook: "/specimens/ramesh_blurry/06_bank_passbook.jpg",
+    },
+  },
+  ramesh_valid: {
+    label: "Ramesh Kumar — Valid OBC Post-Matric Scholarship",
+    familyId: "UP-FID-2026-881942",
+    memberName: "Ramesh Kumar",
+    schemeId: "up_post_matric_obc",
+    schemeName: "UP Post-Matric Scholarship (OBC)",
+    files: {
+      id_card: "/specimens/ramesh_valid/01_identity_card.jpg",
+      income_cert: "/specimens/ramesh_valid/02_income_cert_VALID.jpg",
+      caste_cert: "/specimens/ramesh_valid/03_caste_cert.jpg",
+      prev_marksheet: "/specimens/ramesh_valid/04_marksheet.jpg",
+      fee_bonafide: "/specimens/ramesh_valid/05_fee_receipt.jpg",
+      bank_passbook: "/specimens/ramesh_valid/06_bank_passbook.jpg",
+    },
+  },
+  sunita_widow: {
+    label: "Sunita Devi — Valid Destitute Widow Pension",
+    familyId: "UP-FID-2026-410285",
+    memberName: "Sunita Devi",
+    schemeId: "up_widow_pension",
+    schemeName: "UP Nirashrit Mahila (Widow) Pension",
+    files: {
+      id_card: "/specimens/sunita_widow/01_identity_card.jpg",
+      income_cert: "/specimens/sunita_widow/02_income_cert.jpg",
+      death_cert: "/specimens/sunita_widow/04_death_cert_form6.jpg",
+      bank_passbook: "/specimens/sunita_widow/06_bank_passbook.jpg",
+    },
+  },
+};
+
+async function loadJurySpecimen(presetKey, autoRun = true) {
+  const preset = JURY_SPECIMEN_PRESETS[presetKey];
+  if (!preset) return;
+  const statusEl = document.getElementById("jurySandboxStatus");
+  if (statusEl) statusEl.textContent = `Fetching real specimen scans for ${preset.label}...`;
+
+  try {
+    // Hydrate household state from real /api/family endpoint if possible
+    const famRes = await fetch(`/api/family/${encodeURIComponent(preset.familyId)}`);
+    if (famRes.ok) {
+      const famJson = await famRes.json();
+      state.familyId = preset.familyId;
+      state.familyData = famJson.data;
+      state.isDirectMode = false;
+      const fidInp = document.getElementById("familyIdInput");
+      if (fidInp) fidInp.value = preset.familyId;
+      renderFamilyDisplay(state.familyData);
+    } else {
+      state.isDirectMode = true;
+      state.familyId = "DIRECT_MODE";
+    }
+  } catch (_) {
+    state.isDirectMode = true;
+    state.familyId = "DIRECT_MODE";
+  }
+
+  state.selectedMember = preset.memberName;
+  state.selectedSchemeId = preset.schemeId;
+  state.selectedSchemeName = preset.schemeName;
+  resetVerificationState(`${preset.memberName} — ${preset.schemeName}`);
+
+  const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
+  document.getElementById("modeBadge").textContent = state.isDirectMode ? strings.modeBadgeDirect : strings.modeBadgeHousehold;
+  document.getElementById("applicantBannerName").textContent = preset.memberName;
+  updateTargetSchemeBanner();
+  document.getElementById("directModeSelectors").classList.toggle("hidden", !state.isDirectMode);
+  renderSchemeDocumentMatrix();
+  switchStep(2);
+
+  try {
+    const entries = Object.entries(preset.files);
+    const loadedFiles = await Promise.all(
+      entries.map(async ([slotId, url]) => {
+        const resp = await fetch(url);
+        if (!resp.ok) throw new Error(`Specimen fetch failed (${resp.status}) for ${url}`);
+        const blob = await resp.blob();
+        const filename = url.split("/").pop() || `${slotId}.jpg`;
+        return [slotId, new File([blob], filename, { type: blob.type || "image/jpeg" })];
+      })
+    );
+    loadedFiles.forEach(([slotId, fileObj]) => {
+      setSlotFile(slotId, fileObj);
+    });
+    if (statusEl) {
+      statusEl.textContent = `Loaded ${loadedFiles.length}/${entries.length} real specimen scans for ${preset.memberName}. ${autoRun ? "Running live audit..." : "Ready to audit."}`;
+    }
+    if (autoRun) {
+      await runDocumentAudit();
+      if (statusEl) statusEl.textContent = `Live audit completed for ${preset.label}.`;
+    }
+  } catch (err) {
+    if (statusEl) statusEl.textContent = `Specimen load error: ${err.message}`;
+    showAuditError(err.message);
+  }
+}
+
 function setSlotFile(slotId, file) {
   hideAuditError();
   state.slotFiles[slotId] = file;

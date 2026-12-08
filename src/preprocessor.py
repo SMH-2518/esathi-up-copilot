@@ -102,7 +102,7 @@ def analyze_regional_blur(
             tile = gray[y0:y1, x0:x1]
             t_std = float(tile.std())
             t_mean = float(tile.mean())
-            if (t_std < 12.0 and t_mean > 205.0) or (t_mean > 240.0 and t_std < 20.0):
+            if (t_std < 8.0 and t_mean > 155.0) or (t_std < 12.0 and t_mean > 205.0) or (t_mean > 225.0 and t_std < 22.0):
                 tiles.append({"row": r, "col": c, "variance": round(t_std, 2), "status": "blank"})
                 continue
 

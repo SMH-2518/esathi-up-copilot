@@ -318,6 +318,25 @@
           <div id="schemePortalLinksRow" class="flex flex-wrap items-center gap-2"></div>
         </div>
 
+        <!-- Live Jury Sandbox Strip (Real /specimens files -> Live /api/audit, ZERO mocks) -->
+        <div id="jurySandboxStrip" class="mb-5 bg-indigo-50/90 border border-indigo-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center space-x-2">
+            <span class="px-2 py-0.5 rounded bg-[#1D0A69] text-white font-bold uppercase text-[10px] tracking-wide">Live Jury Sandbox</span>
+            <span id="jurySandboxStatus" class="text-xs font-semibold text-slate-700">1-click prefill real specimen scans and run full server audit (Zero mocks):</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnJuryBlurry" onclick="loadJurySpecimen('ramesh_blurry')" class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold text-[11px] hover:bg-red-700 transition shadow-sm">
+              Load Blurry Fail Specimen
+            </button>
+            <button type="button" id="btnJuryValidObc" onclick="loadJurySpecimen('ramesh_valid')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[11px] hover:bg-emerald-800 transition shadow-sm">
+              Load Valid OBC Specimen
+            </button>
+            <button type="button" id="btnJuryWidow" onclick="loadJurySpecimen('sunita_widow')" class="px-2.5 py-1 rounded-lg bg-indigo-800 text-white font-bold text-[11px] hover:bg-indigo-900 transition shadow-sm">
+              Load Valid Widow Pension Specimen
+            </button>
+          </div>
+        </div>
+
         <!-- Dynamic Scheme-Driven Upload Slots Grid -->
         <div id="dynamicSlotsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6"></div>
 
