@@ -641,7 +641,20 @@ async def run_document_audit(request: Request):
             slot_files[sl_id] = comp_b
             proc_mime = "image/jpeg" if processed_b.startswith(b"\xff\xd8") else ("image/png" if processed_b.startswith(b"\x89PNG") else mime)
 
-            redacted_jpeg_b, red_meta = redact_pii_before_ocr(processed_b, slot_key=sl_id)
+            # Run Pre-OCR Edge PII Redaction on unmasked identity cards BEFORE band-masking so QR finder patterns stay intact
+            redact_src = raw_b if spec.get("extractor_type") == "identity" else processed_b
+            redacted_jpeg_b, red_meta = redact_pii_before_ocr(redact_src, slot_key=sl_id)
+            if spec.get("extractor_type") == "identity":
+                redacted_jpeg_b = mask_id_card_privacy(redacted_jpeg_b)
+                try:
+                    with Image.open(io.BytesIO(redacted_jpeg_b)) as rim:
+                        rim_rgb = rim.convert("RGB")
+                        rim_rgb.thumbnail((400, 400), Image.Resampling.LANCZOS)
+                        pbuf = io.BytesIO()
+                        rim_rgb.save(pbuf, format="JPEG", quality=70, optimize=True)
+                        red_meta["ai_input_preview_b64"] = f"data:image/jpeg;base64,{base64.b64encode(pbuf.getvalue()).decode('ascii')}"
+                except Exception:
+                    pass
             edge_redaction_ms += float(red_meta.get("redaction_ms", 0.0))
             ocr_jpeg_b, ocr_mime = _prepare_vision_jpeg(redacted_jpeg_b, "image/jpeg", max_width=1200, quality=82)
             del redacted_jpeg_b
