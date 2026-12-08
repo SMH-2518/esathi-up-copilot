@@ -60,6 +60,11 @@ body[data-workspace] .up-masthead { border:0; box-shadow:none; padding:1rem 1.25
 .chat-head h2,.trace-head h2 { font-size:1.12rem; font-weight:710; margin:0; }.chat-head p { margin:0; font-size:.78rem; }
 .sandbox-tag { margin-inline-start:auto; color:var(--c-navy); background:var(--c-tint); border:1px solid var(--c-line); border-radius:4px; font-size:.75rem; font-weight:650; padding:.2rem .45rem; }
 #civicThread { flex:1; overflow:auto; overscroll-behavior:contain; min-height:0; padding:1.25rem; scrollbar-gutter:stable; }
+#civicNextSteps { min-width:0; margin:0; padding:.5rem 1rem; border:0; border-top:1px solid var(--c-line); background:var(--c-tint); }
+#civicNextLabel { display:block; font-size:.85rem; font-weight:650; margin-bottom:.25rem; }
+.next-scheme-controls { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; }
+.next-scheme-controls select { min-width:0; max-width:100%; flex:1 1 12rem; }
+#civicNoScheme { margin:0; font-size:.9rem; }
 .bot-card { padding-bottom:1rem; margin-bottom:1rem; border-bottom:1px solid var(--c-line); }
 .bot-card:last-child { border-bottom:0; margin-bottom:0; }.bot-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
 .bot-heading h3 { margin:0; font-size:1.18rem; font-weight:700; color:var(--c-navy); line-height:1.35; }

@@ -98,8 +98,8 @@
     const signal = controller.signal;
     pending = true; message(typing ? "" : t("wait")); $("civicThread").setAttribute("aria-busy","true");
     paintGate();
-    return Promise.resolve().then(() => task(signal)).then(() => {
-      if (!signal.aborted) { message(); remember(); render(true); }
+    return Promise.resolve().then(() => task(signal)).then(focus => {
+      if (!signal.aborted) { message(); remember(); render(focus==="reply" ? "reply" : true); }
     }).catch(err => { if (!signal.aborted) { render(); message(err.message, true); } })
       .finally(() => { if (!signal.aborted) { pending = false; $("civicThread").removeAttribute("aria-busy"); paintGate(); } });
   }
@@ -149,6 +149,7 @@
     {family_id:flow.fid,member_id:member,verified_session:true},signal);
   function paintGate() {
     $("verificationGate").hidden=flow.workspace; $("verifiedWorkspace").hidden=!flow.workspace;
+    $("civicNextSteps").disabled=pending;
     if (flow.workspace) return;
     $("gateSend").disabled=pending || flow.verified;
     $("gateVerify").disabled=pending;
@@ -222,19 +223,15 @@
     }
     flow.dossier=household.data; flow.family=household.data; flow.verified=true;
     flow.connectedId=preview.digilocker_layer.consented_docs.length ? flow.selectedId : "";
-    flow.manual=!flow.connectedId; flow.workspace=true; flow.action="members";
+    flow.member=flow.dossier.members.find(m=>m.member_id===preview.member_id);
+    flow.preview=preview; flow.manual=!flow.connectedId; flow.workspace=true; flow.action="tracks";
     flow.turns=[openingTurn(preview)];
-    if (visit?.member) {
-      const restored=await api("/api/copilot/message",{event:"restore",target_lang:state.targetLang,
-        family_id:flow.fid,member_id:visit.member,manual_mode:flow.manual},signal);
-      adoptReply(restored);
-      flow.option=eligible().find(row=>row.scheme_id===visit.scheme) || null;
-      if (flow.option) {
-        flow.uploading=Boolean(visit.uploading); flow.action=flow.uploading ? "upload":"pack";
-        if (visit.audit) {
-          flow.result={...await api("/api/audit/resume",{audit_id:visit.audit},signal),audit_id:visit.audit};
-          if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
-        }
+    const saved=eligible().find(row=>row.scheme_id===visit?.scheme);
+    if (saved) {
+      selectOption(saved);
+      if (visit.audit) {
+        flow.result={...await api("/api/audit/resume",{audit_id:visit.audit},signal),audit_id:visit.audit};
+        if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
       }
     }
     render(); $("civicQuery").focus({preventScroll:true});
@@ -243,6 +240,44 @@
     const slot=state.schemesList.find(s=>s.scheme_id===row.scheme_id)?.document_slots.find(s=>s.slot_id===id);
     const label=slot ? documentLabel(slot) : row.missing_details?.find(s=>s.slot_id===id)?.label || t(id);
     return row.missing_details?.find(s=>s.slot_id===id)?.action==="renew_and_upload" ? label+" ("+t("renew")+")" : label;
+  }
+  function selectOption(row) {
+    if (flow.option?.scheme_id!==row.scheme_id || flow.option.missing_slots.join()!==row.missing_slots.join()) {
+      flow.files={}; flow.result=null; flow.links=null;
+    }
+    flow.option=row;
+    flow.uploading=flow.preview.track_b_needs_upload.some(s=>s.scheme_id===row.scheme_id);
+    flow.action=flow.uploading ? "upload" : "pack";
+  }
+  function paintNextSteps() {
+    const panel=$("civicNextSteps"), select=$("civicNextScheme"), action=$("civicNextAction");
+    panel.hidden=!(flow.member && flow.preview);
+    if (panel.hidden) { select.replaceChildren(); return; }
+    const rows=eligible(), last=select.dataset.member===flow.member.member_id ? select.value : "";
+    select.dataset.member=flow.member.member_id;
+    $("civicNextLabel").textContent=t("nextFor").replace("{name}",flow.member.name);
+    select.parentElement.hidden=!rows.length; $("civicNoScheme").hidden=!!rows.length;
+    select.replaceChildren(...rows.map(row=>new Option(displayScheme(row),row.scheme_id)));
+    if (!rows.length) return;
+    if (rows.length>1) select.add(new Option(t("chooseScheme"),""),0);
+    select.value=rows.find(row=>row.scheme_id===last)?.scheme_id || flow.option?.scheme_id || (rows.length===1 ? rows[0].scheme_id : "");
+    const updateAction=()=>{
+      const row=rows.find(row=>row.scheme_id===select.value);
+      action.hidden=!row;
+      if (!row) return;
+      const hasResult=flow.result && row.scheme_id===flow.option?.scheme_id;
+      const needsUpload=flow.preview.track_b_needs_upload.some(s=>s.scheme_id===row.scheme_id);
+      action.textContent=t(hasResult ? "viewAudit" : needsUpload ? "upload" : "generate");
+    };
+    select.onchange=updateAction; updateAction();
+    action.onclick=()=>run(async signal=>{
+      const row=rows.find(row=>row.scheme_id===select.value);
+      selectOption(row);
+      if (!flow.uploading && !flow.result) {
+        flow.result=await api("/api/copilot/fast-track-pack",{...subject(),scheme_id:row.scheme_id},signal);
+        await getLinks(signal); announce(t("ready"));
+      }
+    });
   }
   async function getLinks(signal) {
     flow.links = await api("/api/copilot/pack-links/"+encodeURIComponent(flow.result.audit_id),null,signal);
@@ -269,11 +304,11 @@
     });
   }
   function uploader() {
-    const node=card(t("upload"),displayScheme(flow.option));
+    const node=card(t("upload"),displayScheme(flow.option)+" · JPG, PNG, WebP");
     const form=el("form");
     for (const id of flow.option.missing_slots) {
       const label=el("label",missingLabel(flow.option,id),"upload-slot"), input=el("input");
-      input.type="file"; input.accept="image/jpeg,image/png,image/webp"; input.required=!flow.files[id];
+      input.type="file"; input.name="slot_"+id; input.accept="image/jpeg,image/png,image/webp"; input.required=!flow.files[id];
       input.addEventListener("change",() => {
         if (input.files[0]) flow.files[id]=input.files[0]; else delete flow.files[id];
         input.required=!flow.files[id];
@@ -366,15 +401,15 @@
     paintGate();
     if (!flow.workspace) { $("civicThread").replaceChildren(); $("memberDirectory").replaceChildren(); return; }
     const family=flow.dossier;
+    paintNextSteps();
     $("dossierName").textContent=family.household_head; $("dossierDistrict").textContent=family.district+" · Uttar Pradesh";
     $("benefitAmount").textContent=family.total_benefit_unlocked_formatted;
     const connected=family.members.find(m=>m.member_id===flow.connectedId);
     $("dossierConnection").textContent="DigiLocker · "+(connected ? t("connectionOn")+" · "+connected.name : t("manual"));
     const directory=$("memberDirectory"); directory.replaceChildren();
     for (const m of family.members) {
-      const row=el("li"), pick=button(m.name,()=>{
-        $("civicQuery").value=m.name; $("civicQuery").focus();
-      },"directory-member");
+      const row=el("li"), pick=button(m.name,()=>sendTurn(m.name),"directory-member");
+      pick.setAttribute("aria-pressed",String(m.member_id===flow.member?.member_id));
       pick.append(el("small",[m.relationship,m.age+" "+t("years"),m.eligible_schemes.length+" "+t("schemes")].join(" · ")));
       row.append(pick); directory.append(row);
     }
@@ -393,6 +428,7 @@
       }
       nodes.push(node);
     }
+    const latestTurn=nodes.at(-1);
     if (["family_otp","digilocker"].includes(flow.action) && !typing) {
       const actions=el("div",null,"civic-actions");
       if (gateway?.frame) actions.append(gateway.frame);
@@ -400,16 +436,12 @@
       if (flow.action==="digilocker") actions.append(button(t("manual"),()=>{flow.manual=true; sendTurn("");}));
       nodes.push(actions);
     }
-    if (flow.action==="pack" && !flow.result) nodes.push(button(t("generate"),()=>run(async signal=>{
-      flow.result=await api("/api/copilot/fast-track-pack",{...subject(),scheme_id:flow.option.scheme_id},signal);
-      await getLinks(signal); announce(t("ready"));
-    }),"civic-primary"));
     if (flow.uploading) nodes.push(uploader());
     if (flow.result) nodes.push(resultCard());
     if (typing) { const bubble=el("p",checking(),"copilot-typing"); bubble.setAttribute("role","status"); nodes.push(bubble); }
     const pos=thread.scrollTop; thread.replaceChildren(...nodes); thread.scrollTop=pos; paintProgress();
     if (focus) {
-      const last=nodes.at(-1); const heading=last?.querySelector("h3, .conversation-answer");
+      const last=focus==="reply" ? latestTurn : nodes.at(-1); const heading=last?.querySelector("h3, .conversation-answer");
       if (heading) heading.focus({preventScroll:true});
       if (last) thread.scrollTop+=last.getBoundingClientRect().top-thread.getBoundingClientRect().top-12;
     }
@@ -423,10 +455,15 @@
       }
       flow.fid=data.family_id; flow.family=data.family || null;
       flow.member=flow.family?.members.find(m=>m.member_id===data.member_id) || null;
+      if (flow.member) flow.selectedId=flow.member.member_id;
       flow.preview=data.preview || null; flow.page=data.page || 0; flow.action=data.action;
       if (data.scheme_id) {
-        flow.files={}; flow.result=null; flow.links=null;
-        flow.option=eligible().find(r=>r.scheme_id===data.scheme_id); flow.uploading=data.action==="upload";
+        const row=eligible().find(r=>r.scheme_id===data.scheme_id);
+        if (row) { selectOption(row); $("civicNextScheme").value=row.scheme_id; }
+      } else if (flow.option) {
+        const row=eligible().find(r=>r.scheme_id===flow.option.scheme_id);
+        if (row) selectOption(row);
+        else { flow.option=null; flow.files={}; flow.uploading=false; flow.result=null; flow.links=null; }
       }
     }
     flow.turns.push({role:"assistant",opening:data.opening,bullets:data.bullets,prompt:data.prompt,
@@ -435,7 +472,8 @@
   function sendTurn(query, extra={}) {
     if (pending) return;
     if (/\bUP-FID-/i.test(query)) { message(t("switchHint")); return; }
-    if (flow.action==="digilocker" && /^(skip|manual|छोड़ें|छोड़ीं|छोड़ौ|چھوڑیں)$/iu.test(query.trim())) flow.manual=true;
+    const skipDigital=flow.action==="digilocker" && /^(skip|manual|छोड़ें|छोड़ीं|छोड़ौ|چھوڑیں)$/iu.test(query.trim());
+    if (skipDigital) flow.manual=true;
     // Explicitly switching members clears the previous person's audit and transcript once resolved.
     const history=flow.turns.slice(-6).map(turn=>({role:turn.role,
       content:(turn.content || [turn.opening,...turn.bullets,turn.prompt].join(" ")).slice(0,240)}));
@@ -446,12 +484,13 @@
     closeGateway(); typing=true; render(true);
     run(async signal=>{
       try {
-        const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{message:query,target_lang:state.targetLang,history,
-          family_id:flow.fid,member_id:flow.member?.member_id || "",scheme_id:flow.option?.scheme_id || "",
+        const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{message:skipDigital ? "" : query,target_lang:state.targetLang,history,
+          family_id:flow.fid,member_id:flow.member?.member_id || "",scheme_id:flow.preview ? $("civicNextScheme").value : "",
           manual_mode:flow.manual,page:flow.page,...extra},signal));
         if (flow.member && data.member_id && flow.member.member_id!==data.member_id) flow.turns=query ? [{role:"user",content:query}] : [];
         if (data.action==="family_otp") { clearContext(); render(); message(t("expired"),true); return; }
         adoptReply(data); announce(data.reply);
+        if (data.action==="answer" || data.action==="policy") return "reply";
       } finally { if (!signal.aborted) typing=false; }
     });
   }
@@ -534,7 +573,7 @@
     $("voiceGuideToggleBtn").addEventListener("click",() => {if (mode==="citizen" && state.voiceGuideEnabled) announce($("civicThread").querySelector(".bot-card:last-of-type")?.innerText || t("welcome"));});
     localize(); setMode(visit?.mode==="operator" ? "operator":"citizen",false);
     if (mode==="citizen" && visit?.fid && visit.selected) {
-      flow.fid=visit.fid; flow.selectedId=visit.selected;
+      flow.fid=visit.fid; flow.selectedId=visit.workspace && visit.member ? visit.member : visit.selected;
       run(signal=>enterWorkspace(signal,visit));
     }
   });

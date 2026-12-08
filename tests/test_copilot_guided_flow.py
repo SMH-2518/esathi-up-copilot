@@ -382,6 +382,24 @@ def test_gate_uses_signed_member_scopes_and_manual_upload_path(client):
     assert client.post(PREVIEW, json=payload).status_code == 403
 
 
+def test_chat_can_continue_from_questions_to_upload_or_pack(client, monkeypatch):
+    who = citizen()
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", lambda *a: pytest.fail("Scheme navigation must use verified rules"))
+    def ask(text):
+        response = client.post("/api/copilot/message", json={**who, "manual_mode": True, "message": text})
+        response.raise_for_status()
+        return response.json()
+    assert ask("What documents do I need for old age pension?")["action"] == "answer"
+    upload = ask("I want to upload my documents")
+    assert (upload["action"], upload["scheme_id"], upload["member_id"]) == ("upload", PENSION, who["member_id"])
+    assert upload["preview"]["track_b_needs_upload"][0]["missing_slots"]
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "digilocker", DIGITAL)).raise_for_status()
+    ready = ask("What's next?")
+    assert (ready["action"], ready["scheme_id"]) == ("pack", PENSION)
+    assert ready["preview"]["track_a_fast_track"][0]["missing_slots"] == []
+
+
 def test_two_screen_verification_shell(client):
     page = client.get("/").text
     gate = page.split('id="verificationGate"', 1)[1].split('id="verifiedWorkspace"', 1)[0]
