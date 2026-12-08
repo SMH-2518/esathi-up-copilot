@@ -915,6 +915,10 @@ document.addEventListener("DOMContentLoaded", () => {
       if (modal && !modal.classList.contains("hidden")) {
         closeWelcomeModal();
       }
+      const schemeModal = document.getElementById("schemeDetailModal");
+      if (schemeModal && !schemeModal.classList.contains("hidden")) {
+        closeSchemeDetailModal();
+      }
     }
   });
 });
@@ -3357,41 +3361,101 @@ function getCarouselPageCount() {
   return Math.max(1, Math.ceil(total / perSlide));
 }
 
+function getSchemeCategoryTheme(scheme) {
+  const id = (scheme?.scheme_id || "").toLowerCase();
+  const domain = (scheme?.domain || "").toLowerCase();
+  const rawAmt = scheme?.annual_benefit_inr;
+  const freq = scheme?.benefit_frequency || "annual";
+
+  let shortBenefit = "Direct DBT";
+  if (rawAmt) {
+    const num = Number(rawAmt);
+    if (num >= 100000) {
+      shortBenefit = `₹${(num / 100000).toFixed(num % 100000 === 0 ? 0 : 1)} Lakh`;
+    } else if (freq === "annual") {
+      shortBenefit = `₹${num.toLocaleString("en-IN")}/yr`;
+    } else if (freq === "milestone_total") {
+      shortBenefit = `₹${num.toLocaleString("en-IN")} Total`;
+    } else {
+      shortBenefit = `₹${num.toLocaleString("en-IN")}`;
+    }
+  }
+
+  let shortDept = "UP Welfare Dept";
+  if (domain) {
+    shortDept = scheme.domain;
+  } else if (scheme?.department) {
+    shortDept = scheme.department.replace(/,\s*Uttar Pradesh/i, "").trim();
+  }
+
+  if (id.includes("post_matric") || domain.includes("education")) {
+    return {
+      gradient: "from-[#0E1248] via-[#1E2585] to-[#2B339E]",
+      shortBenefit,
+      shortDept,
+      svgArt: `<svg class="w-24 h-24 text-amber-300/90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 14l9-5-9-5-9 5 9 5zm0 0v6m-4-3l4 2 4-2M5 12v5c0 1.5 3.1 3 7 3s7-1.5 7-3v-5"/></svg>`,
+    };
+  }
+  if (id.includes("pension") || domain.includes("pension") || domain.includes("disability")) {
+    return {
+      gradient: "from-[#0F4C5C] via-[#136F63] to-[#047857]",
+      shortBenefit,
+      shortDept,
+      svgArt: `<svg class="w-24 h-24 text-emerald-200/90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>`,
+    };
+  }
+  if (id.includes("kanya") || id.includes("vivah") || domain.includes("girl") || domain.includes("marriage")) {
+    return {
+      gradient: "from-[#831843] via-[#BE185D] to-[#D92332]",
+      shortBenefit,
+      shortDept,
+      svgArt: `<svg class="w-24 h-24 text-pink-200/90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`,
+    };
+  }
+  if (id.includes("kisan") || id.includes("krishak") || domain.includes("agri") || domain.includes("farmer")) {
+    return {
+      gradient: "from-[#78350F] via-[#B45309] to-[#D97706]",
+      shortBenefit,
+      shortDept,
+      svgArt: `<svg class="w-24 h-24 text-amber-200/90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 21h18M5 21V7l8-4v18m6 0V11l-6-3M9 9h1m-1 4h1m-1 4h1"/></svg>`,
+    };
+  }
+  return {
+    gradient: "from-[#1E3A8A] via-[#0369A1] to-[#0284C7]",
+    shortBenefit,
+    shortDept,
+    svgArt: `<svg class="w-24 h-24 text-sky-200/90" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`,
+  };
+}
+
 function renderSchemesCarousel() {
   const track = document.getElementById("schemesCarouselTrack");
   const dotsEl = document.getElementById("schemesCarouselDots");
   if (!track || !dotsEl || !Array.isArray(state.schemesList) || state.schemesList.length === 0) return;
 
   const perSlide = window.innerWidth >= 768 ? 3 : 1;
-  const gradients = [
-    "from-[#0E1248] to-[#26237A]",
-    "from-[#065F46] to-[#047857]",
-    "from-[#92400E] to-[#B45309]",
-    "from-[#1E3A8A] to-[#0284C7]",
-  ];
-
   const slides = [];
   for (let i = 0; i < state.schemesList.length; i += perSlide) {
     const chunk = state.schemesList.slice(i, i + perSlide);
-    const cardsHtml = chunk.map((s, idx) => {
-      const grad = gradients[(i + idx) % gradients.length];
-      const benefit = s.benefit_amount_inr
-        ? `₹${Number(s.benefit_amount_inr).toLocaleString("en-IN")}/yr`
-        : (s.benefit_summary || "Direct DBT");
-      const dept = s.department || "UP Welfare Dept";
+    const cardsHtml = chunk.map((s) => {
+      const theme = getSchemeCategoryTheme(s);
+      const summary = s.description || s.benefit_summary || "Pre-audit documents and eligibility rules before portal submission.";
       return `
-        <div class="bg-slate-50 dark:bg-slate-900/40 border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
-          <div class="bg-gradient-to-r ${grad} px-3.5 py-3 text-white flex items-center justify-between gap-2">
-            <svg class="w-5 h-5 text-amber-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-            <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold truncate">${benefit}</span>
-          </div>
-          <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
-            <div>
-              <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500 truncate">${dept}</div>
-              <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 line-clamp-2 leading-snug">${s.scheme_name}</h4>
+        <div onclick="openSchemeDetailModal('${s.scheme_id}')" role="button" tabindex="0" class="scheme-carousel-card cursor-pointer overflow-hidden shadow-sm flex flex-col justify-between">
+          <div class="relative h-[135px] bg-gradient-to-br ${theme.gradient} p-4 text-white flex flex-col justify-between overflow-hidden">
+            <div class="pointer-events-none select-none absolute -bottom-3 -end-2 opacity-30">${theme.svgArt}</div>
+            <div class="relative z-10 flex items-center justify-between gap-2">
+              <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow-sm whitespace-nowrap">${theme.shortBenefit}</span>
             </div>
-            <button type="button" onclick="startDirectSchemeFromCarousel('${s.scheme_id}')" class="self-start text-[11px] font-extrabold text-[#D92332] hover:underline flex items-center space-x-1">
-              <span>Check Eligibility</span>
+            <div class="relative z-10 text-[12px] font-bold uppercase tracking-wider text-white/90 truncate">${theme.shortDept}</div>
+          </div>
+          <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
+            <div>
+              <h4 class="text-[18px] font-bold text-slate-900 leading-snug line-clamp-2">${s.scheme_name}</h4>
+              <p class="text-[14.5px] text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">${summary}</p>
+            </div>
+            <button type="button" onclick="event.stopPropagation(); openSchemeDetailModal('${s.scheme_id}')" class="self-start text-sm font-extrabold text-[#D92332] hover:underline flex items-center space-x-1.5 pt-1">
+              <span>Read More</span>
               <span class="rtl-flip">→</span>
             </button>
           </div>
@@ -3400,7 +3464,7 @@ function renderSchemesCarousel() {
     }).join("");
 
     slides.push(`
-      <div class="w-full flex-shrink-0 grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      <div class="w-full flex-shrink-0 grid grid-cols-1 md:grid-cols-3 gap-4">
         ${cardsHtml}
       </div>
     `);
@@ -3478,11 +3542,11 @@ function routeSmartSearch(query, category) {
   }
 
   const categoryDefaults = {
-    scholarships: "scholarship_obc_postmatric",
-    pensions: "widow_pension",
-    women: "kanya_sumangala",
-    farmers: "pm_kisan_agristack",
-    youth: "cm_yuva_udyami",
+    scholarships: "up_post_matric_obc",
+    pensions: "up_widow_pension",
+    women: "up_kanya_sumangala",
+    farmers: "up_pm_kisan_agristack",
+    youth: "up_cm_yuva",
   };
 
   if (q && Array.isArray(state.schemesList) && state.schemesList.length > 0) {
@@ -3523,27 +3587,32 @@ const PLATFORM_SHOWCASE_SLIDES = [
     tag: "DPDP Edge Security",
     title: "Pre-OCR Edge PII Redaction",
     desc: "12-digit Aadhaar and sensitive numeric IDs are masked in local memory before Vision OCR ever receives an image.",
+    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><rect x="8" y="8" width="244" height="80" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/><circle cx="42" cy="48" r="18" fill="#1E293B" stroke="#94A3B8" stroke-width="1.5"/><rect x="74" y="24" width="90" height="8" rx="4" fill="#CBD5E1"/><rect x="74" y="40" width="64" height="7" rx="3.5" fill="#64748B"/><rect x="74" y="58" width="146" height="16" rx="4" fill="#020617" stroke="#F59E0B" stroke-width="1.5"/><text x="84" y="70" fill="#FBBF24" font-size="10" font-family="monospace" font-weight="bold">XXXX XXXX 4821 [MASKED]</text></svg>`,
   },
   {
     tag: "OpenCV 4×4 Gate",
     title: "4×4 Regional Blur & Smudge Guard",
     desc: "Crops outer margins and scores interior tiles so partial document smears are caught immediately with exact fix advice.",
+    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><rect x="30" y="8" width="200" height="80" rx="8" fill="#0F172A" stroke="#475569" stroke-width="1.5"/><g stroke="#334155" stroke-width="1"><rect x="50" y="16" width="38" height="16" fill="#065F46"/><rect x="90" y="16" width="38" height="16" fill="#065F46"/><rect x="130" y="16" width="38" height="16" fill="#991B1B"/><rect x="170" y="16" width="38" height="16" fill="#065F46"/><rect x="50" y="34" width="38" height="16" fill="#065F46"/><rect x="90" y="34" width="38" height="16" fill="#991B1B"/><rect x="130" y="34" width="38" height="16" fill="#991B1B"/><rect x="170" y="34" width="38" height="16" fill="#065F46"/><rect x="50" y="52" width="38" height="16" fill="#065F46"/><rect x="90" y="52" width="38" height="16" fill="#065F46"/><rect x="130" y="52" width="38" height="16" fill="#065F46"/><rect x="170" y="52" width="38" height="16" fill="#065F46"/></g><text x="130" y="81" text-anchor="middle" fill="#FCA5A5" font-size="9" font-family="monospace" font-weight="bold">SMEAR DETECTED: 3/12 TILES BLURRY</text></svg>`,
   },
   {
     tag: "HarfBuzz ReportLab",
     title: "Official HarfBuzz PDF Overwrite",
     desc: "Generates Devanagari & Urdu-safe pre-filled government PDFs plus KB-capped portal-ready ZIP packs in memory.",
+    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><rect x="44" y="8" width="76" height="80" rx="6" fill="#FFFFFF"/><rect x="52" y="16" width="60" height="8" rx="2" fill="#1D0A69"/><rect x="52" y="30" width="48" height="5" rx="2" fill="#94A3B8"/><rect x="52" y="40" width="56" height="5" rx="2" fill="#CBD5E1"/><rect x="52" y="54" width="32" height="14" rx="3" fill="#DCFCE7"/><path d="M136 48H166M160 42L168 48L160 54" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/><rect x="180" y="18" width="44" height="60" rx="8" fill="#D92332"/><text x="202" y="46" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="bold">ZIP</text><text x="202" y="60" text-anchor="middle" fill="#FEF08A" font-size="8" font-weight="bold">&le;100KB</text></svg>`,
   },
   {
     tag: "Vernacular Voice AI",
     title: "Hindi & Regional Voice-In Sathi",
     desc: "Speaks rejection fixes and scheme guidance in Hindi, Urdu, Bhojpuri, Awadhi, and English with zero dead ends.",
+    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><circle cx="48" cy="48" r="24" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="2"/><path d="M48 36V52M40 44A8 8 0 0056 44M48 56V62" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/><g stroke="#38BDF8" stroke-width="3" stroke-linecap="round"><line x1="94" y1="42" x2="94" y2="54"/><line x1="106" y1="30" x2="106" y2="66"/><line x1="118" y1="22" x2="118" y2="74"/><line x1="130" y1="34" x2="130" y2="62"/><line x1="142" y1="26" x2="142" y2="70"/><line x1="154" y1="38" x2="154" y2="58"/><line x1="166" y1="44" x2="166" y2="52"/></g><rect x="182" y="30" width="68" height="36" rx="8" fill="#1E293B" stroke="#34D399" stroke-width="1.5"/><text x="216" y="46" text-anchor="middle" fill="#F1F5F9" font-size="9" font-weight="bold">हिन्दी • اردو</text><text x="216" y="58" text-anchor="middle" fill="#34D399" font-size="8">5 Languages</text></svg>`,
   },
 ];
 let showcaseIdx = 0;
 
 function renderPlatformShowcase() {
   const tagEl = document.getElementById("showcaseTag");
+  const visualEl = document.getElementById("showcaseVisual");
   const titleEl = document.getElementById("showcaseTitle");
   const descEl = document.getElementById("showcaseDesc");
   const dotsEl = document.getElementById("showcaseDots");
@@ -3551,6 +3620,7 @@ function renderPlatformShowcase() {
 
   const slide = PLATFORM_SHOWCASE_SLIDES[showcaseIdx] || PLATFORM_SHOWCASE_SLIDES[0];
   tagEl.textContent = slide.tag;
+  if (visualEl) visualEl.innerHTML = slide.visual || "";
   titleEl.textContent = slide.title;
   descEl.textContent = slide.desc;
   dotsEl.innerHTML = PLATFORM_SHOWCASE_SLIDES.map((_, idx) => `
@@ -3567,4 +3637,144 @@ function movePlatformShowcase(delta) {
 function goToPlatformShowcase(idx) {
   showcaseIdx = idx;
   renderPlatformShowcase();
+}
+
+// =========================================================================
+// Big Scheme Detail Tile Modal ("Read More" -> Full Showcase)
+// =========================================================================
+function openSchemeDetailModal(schemeId) {
+  const modal = document.getElementById("schemeDetailModal");
+  if (!modal) return;
+  const scheme = (state.schemesList || []).find((s) => s.scheme_id === schemeId) || state.schemesList?.[0];
+  if (!scheme) {
+    startDirectSchemeFromCarousel(schemeId);
+    return;
+  }
+
+  const theme = getSchemeCategoryTheme(scheme);
+  const banner = document.getElementById("schemeDetailBanner");
+  if (banner) {
+    banner.className = `relative min-h-[225px] bg-gradient-to-br ${theme.gradient} text-white p-6 sm:p-8 flex flex-col justify-between overflow-hidden`;
+  }
+  const artEl = document.getElementById("schemeDetailBannerArt");
+  if (artEl) artEl.innerHTML = theme.svgArt;
+
+  const deptEl = document.getElementById("schemeDetailDept");
+  if (deptEl) deptEl.textContent = scheme.department || theme.shortDept;
+  const badgeEl = document.getElementById("schemeDetailBenefitBadge");
+  if (badgeEl) badgeEl.textContent = theme.shortBenefit;
+
+  const titleEl = document.getElementById("schemeDetailTitle");
+  if (titleEl) titleEl.textContent = scheme.scheme_name || "UP Welfare Scheme";
+  const hiEl = document.getElementById("schemeDetailTitleHi");
+  if (hiEl) hiEl.textContent = scheme.scheme_name_hi || "";
+
+  const sumEl = document.getElementById("schemeDetailSummary");
+  if (sumEl) sumEl.textContent = scheme.benefit_summary || scheme.description || "Verified UP welfare scheme.";
+
+  const tlEl = document.getElementById("schemeDetailTimeline");
+  if (tlEl) {
+    tlEl.textContent = scheme.disbursement_timeline || "DBT / benefit credited directly to Aadhaar-seeded bank account after verification.";
+  }
+
+  const linksEl = document.getElementById("schemeDetailPortalLinks");
+  if (linksEl) {
+    const links = [];
+    if (scheme.official_portal_url) {
+      links.push(`<a href="${scheme.official_portal_url}" target="_blank" rel="noopener noreferrer" class="text-[#1D0A69] underline hover:text-[#D92332]">Official Portal ↗</a>`);
+    }
+    if (scheme.status_tracking_url && /^https?:\/\//i.test(scheme.status_tracking_url)) {
+      links.push(`<a href="${scheme.status_tracking_url}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 underline hover:text-[#D92332]">Track Application Status ↗</a>`);
+    } else if (scheme.status_tracking_url) {
+      links.push(`<span class="text-slate-600">Status Tracking: ${scheme.status_tracking_url}</span>`);
+    }
+    linksEl.innerHTML = links.join("");
+  }
+
+  // Eligibility Rules at a Glance
+  const rulesGrid = document.getElementById("schemeDetailRulesGrid");
+  if (rulesGrid) {
+    const rules = [];
+    rules.push({ k: "Residency", v: scheme.required_state || "Uttar Pradesh" });
+    if (Array.isArray(scheme.allowed_categories) && scheme.allowed_categories.length > 0) {
+      rules.push({ k: "Categories", v: scheme.allowed_categories.join(", ") });
+    }
+    if (scheme.max_annual_income_inr) {
+      rules.push({ k: "Max Annual Income", v: `₹${Number(scheme.max_annual_income_inr).toLocaleString("en-IN")}` });
+    } else if (scheme.eligibility_rules?.max_annual_income_rural_inr) {
+      rules.push({
+        k: "Income Cap (Rural / Urban)",
+        v: `₹${Number(scheme.eligibility_rules.max_annual_income_rural_inr).toLocaleString("en-IN")} / ₹${Number(scheme.eligibility_rules.max_annual_income_urban_inr || 56460).toLocaleString("en-IN")}`,
+      });
+    }
+    if (scheme.min_age != null || scheme.max_age != null) {
+      const ageTxt = scheme.max_age != null ? `${scheme.min_age || 0} – ${scheme.max_age} yrs` : `${scheme.min_age}+ yrs`;
+      rules.push({ k: "Age Requirement", v: ageTxt });
+    }
+    if (scheme.target_gender) {
+      rules.push({ k: "Target Gender", v: scheme.target_gender });
+    }
+    if (scheme.income_cert_max_age_days) {
+      const yrs = (Number(scheme.income_cert_max_age_days) / 365).toFixed(0);
+      rules.push({ k: "Certificate Validity", v: `<= ${yrs} Years from issue` });
+    }
+    rulesGrid.innerHTML = rules.map((r) => `
+      <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase text-slate-500">${r.k}</span>
+        <span class="font-extrabold text-slate-900 text-end">${r.v}</span>
+      </div>
+    `).join("");
+  }
+
+  // Required Documents Checklist
+  const docsGrid = document.getElementById("schemeDetailDocsGrid");
+  if (docsGrid) {
+    const slots = scheme.document_slots || [];
+    docsGrid.innerHTML = slots.map((sl) => `
+      <div class="bg-white border border-slate-200 rounded-xl px-4 py-3 flex items-start justify-between gap-2 shadow-sm">
+        <div>
+          <div class="font-bold text-slate-900">${sl.label_en || sl.slot_id}</div>
+          ${sl.label_hi ? `<div class="text-xs text-slate-500 mt-0.5">${sl.label_hi}</div>` : ""}
+        </div>
+        <div class="flex flex-col items-end gap-1 flex-shrink-0">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${sl.required ? "bg-rose-100 text-rose-800" : "bg-slate-100 text-slate-700"}">${sl.required ? "Required" : "Optional"}</span>
+          <span class="text-[10px] font-mono text-slate-500">${(sl.portal_format || "PDF").toUpperCase()} &le; ${sl.max_kb || 200} KB</span>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  const checkBtn = document.getElementById("schemeDetailCheckEligBtn");
+  if (checkBtn) {
+    checkBtn.onclick = () => {
+      closeSchemeDetailModal();
+      startDirectSchemeFromCarousel(scheme.scheme_id);
+    };
+  }
+  const famBtn = document.getElementById("schemeDetailFamilyBtn");
+  if (famBtn) {
+    famBtn.onclick = () => {
+      closeSchemeDetailModal();
+      startFromHome("family");
+    };
+  }
+  const sathiBtn = document.getElementById("schemeDetailAskSathiBtn");
+  if (sathiBtn) {
+    sathiBtn.onclick = () => {
+      closeSchemeDetailModal();
+      if (typeof toggleSathiPopover === "function") toggleSathiPopover(true);
+      const chatInp = document.getElementById("chatInput");
+      if (chatInp) {
+        chatInp.value = `Explain eligibility and required documents for ${scheme.scheme_name}`;
+        chatInp.focus();
+      }
+    };
+  }
+
+  modal.classList.remove("hidden");
+}
+
+function closeSchemeDetailModal() {
+  const modal = document.getElementById("schemeDetailModal");
+  if (modal) modal.classList.add("hidden");
 }
