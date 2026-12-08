@@ -85,6 +85,12 @@ Government welfare portals across Uttar Pradesh (e-District UP, SSPY, UP Scholar
 
 ## 🚀 Quick Start Guide
 
+### Saved citizen conversations
+
+After household verification, choose a member and open **Chat history → Save this chat**. Saving includes earlier messages in the current conversation and retains the latest 50 question-and-reply pairs. Keep the private recovery code. The same browser remembers it across visits. After signing out or moving to another browser, verify the household, select the same member and enter the code under **Resume chat**. **Delete saved chat** removes the stored conversation. Only text is saved. Uploads and audit sessions keep their existing lifetimes.
+
+Local development creates `.chat-data/history.sqlite3` on first save. To use Aiven PostgreSQL on Render, set the backend environment variable `DATABASE_URL` to the private service URI from the Aiven service overview, including its TLS parameters. The database user needs permission to create the `esathi_chats` table and read and write rows. On first save the application creates the table. Production requires PostgreSQL for saved chats. [Aiven connection instructions](https://aiven.io/docs/products/postgresql/howto/connect-psql)
+
 ### 1. Install Dependencies & Configure Environment
 ```bash
 pip install -r requirements.txt

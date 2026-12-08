@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- GIGW 3.0 & Custom Stylesheet -->
   <link rel="stylesheet" href="/styles.css?v=13">
-  <link rel="stylesheet" href="/static/civic.css?v=3">
+  <link rel="stylesheet" href="/static/civic.css?v=4">
 </head>
 <body data-workspace="citizen" class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
@@ -127,7 +127,7 @@
           <li><strong data-gate="second">Connect DigiLocker (OAuth 2.0 Consent)</strong><p data-gate="secondHelp">Authorize available e-District caste and income certificates for the selected member.</p></li>
           <li><strong data-gate="third">Launch e-Sathi Copilot</strong><p data-gate="thirdHelp">Prepare official application packs for ready schemes. Upload missing papers such as a fee receipt, marksheet, passbook or Khatauni at the end.</p></li>
         </ol>
-        <p class="gate-compliance" data-gate="compliance">DPDP Zero-Retention • Local Edge PII Masking • Deterministic Python Rules</p>
+        <p class="gate-compliance" data-gate="compliance">Local document masking • Optional saved chat history</p>
       </div>
       <div class="gate-card">
         <h2 data-gate="verifyTitle">Verify your household</h2>
@@ -177,7 +177,21 @@
       <section class="civic-chat" aria-labelledby="assistantName">
         <header class="chat-head"><span class="assistant-mark" aria-hidden="true">स</span><div><h2 id="assistantName" data-civic="assistant">e-Sathi Assistant</h2><p data-civic="service">Household welfare guidance</p></div>
         </header>
-        <div id="civicThread" tabindex="-1"></div>
+          <details id="civicHistory"><summary data-civic="historyTitle">Chat history</summary>
+            <fieldset id="historyControls"><p data-civic="historyInfo">Save the latest 50 questions and replies. Keep your private recovery code to continue on another device.</p>
+              <button id="historySave" class="civic-secondary" type="button" data-civic="historySave">Save this chat</button>
+              <form id="historyResume"><label for="historyCode" data-civic="historyCode">Private recovery code</label>
+                <input id="historyCode" type="password" maxlength="80" autocomplete="off" required>
+                <button class="civic-secondary" data-civic="historyResume">Resume chat</button>
+              </form>
+              <div id="historySaved" hidden><label for="historyKey" data-civic="historyCode">Private recovery code</label>
+                <input id="historyKey" readonly autocomplete="off">
+                <button id="historyDelete" type="button" class="civic-secondary" data-civic="historyDelete">Delete saved chat</button>
+              </div>
+            </fieldset>
+          </details>
+          <p id="historyNotice" role="status" hidden></p>
+          <div id="civicThread" tabindex="-1"></div>
         <fieldset id="civicNextSteps" aria-labelledby="civicNextLabel" hidden>
           <label for="civicNextScheme" id="civicNextLabel"></label>
           <div class="next-scheme-controls">
@@ -1649,7 +1663,7 @@
 
   <!-- Frontend JavaScript -->
   <script src="/app.js?v=14"></script>
-  <script src="/static/civic-i18n.js?v=4"></script>
-  <script src="/static/civic.js?v=8"></script>
+  <script src="/static/civic-i18n.js?v=5"></script>
+  <script src="/static/civic.js?v=9"></script>
 </body>
 </html>

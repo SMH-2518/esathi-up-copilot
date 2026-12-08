@@ -1,5 +1,6 @@
 # Secrets & environment variables
 .env
+.chat-data/
 .env.*
 !.env.example
 

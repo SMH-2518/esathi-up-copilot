@@ -143,11 +143,14 @@ async def sandbox_exchange(req: Exchange, request: Request, response: Response):
 
 
 @router.post("/sandbox-signout")
-async def sandbox_signout(response: Response):
+async def sandbox_signout(request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
     response.delete_cookie(TX_COOKIE, path="/api/auth")
     for name in ("esathi_family_otp", "esathi_digilocker", "copilot_consent"):
         response.delete_cookie(name, path="/api")
+    for name in request.cookies:
+        if name.startswith("esathi_chat_"):
+            response.delete_cookie(name, path="/api")
     return {"signed_out": True}
 
 

@@ -74,6 +74,8 @@ from src.rule_engine import audit_citizen_application, load_schemes_config
 from src.verify_token import MissingSigningSecret, verify_secret_configured, verify_signature
 from src.sandbox_auth import grant_for, router as sandbox_auth_router
 from src.copilot_turns import KIN_PATTERN, LANGS, Turn, turn_reply
+from src import chat_history
+from src.copilot_turns import PreviousTurn
 from src.vernacular_client import CopilotContext, VernacularClient, suggested_action
 
 load_dotenv()
@@ -167,12 +169,30 @@ def _get_valid_audit_session(audit_id: Optional[str]) -> Dict[str, Any]:
 
 app.include_router(make_copilot_router(_save_audit_session, _get_valid_audit_session))
 app.include_router(sandbox_auth_router)
+app.include_router(chat_history.router)
 
 
 @app.post("/api/copilot/message")
 def copilot_message(req: Turn, request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
-    return turn_reply(req, request, vernacular)
+    code = request.cookies.get(chat_history.cookie_name(req.family_id, req.member_id))
+    if not (code and req.event == "turn" and req.message.strip() and grant_for(request, "family_otp", req.family_id)):
+        return turn_reply(req, request, vernacular)
+    key = chat_history.chat_key(req.family_id, req.member_id, code)
+    if not req.history:
+        try:
+            entries = chat_history.read_chat(key) or []
+            req.history = [PreviousTurn(role=role, content=entry[field][:240]) for entry in entries[-3:]
+                           for role, field in (("user", "question"), ("assistant", "answer"))]
+        except HTTPException:
+            pass
+    reply = turn_reply(req, request, vernacular)
+    if reply.get("member_id") == req.member_id and reply["action"] not in ("family_otp", "digilocker"):
+        try:
+            reply["history_saved"] = chat_history.append_exchange(key, req.message, reply["reply"], req.turn_id)
+        except HTTPException:
+            reply["history_saved"] = False
+    return reply
 
 
 @app.get("/consent-gateway.html")
