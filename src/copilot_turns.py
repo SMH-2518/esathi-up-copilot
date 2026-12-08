@@ -141,7 +141,8 @@ class Turn(BaseModel):
 
 
 def compact(opening, bullets, prompt, **data):
-    bullets = bullets[:4]
+    if data.get("action") != "answer" and not data.get("prose"):
+        bullets = bullets[:4]
     return {**data, "opening": opening, "bullets": bullets, "prompt": prompt,
             "reply": "\n".join(part for part in [opening, *("• " + b for b in bullets), prompt] if part)}
 
@@ -222,6 +223,8 @@ def turn_reply(req, request, vernacular):
             registry = load_schemes_config()
             exact_scheme = any(words in (s["scheme_id"], s["scheme_name"].casefold(), s["scheme_name_hi"]) for s in registry)
             list_options = bool(re.search(r"\b(which|what|show|list|eligible|qualify)\b.*\b(schemes?|options|qualify|eligible)\b|योजनाएँ|कौन सी योजना|کون سی اسکیم", words))
+            if re.search(r"\b(documents?|papers?|proofs?|certificates?|cheques?|passbooks?)\b|कागज|कागज़|दस्तावेज|کاغذ|دستاویز", words):
+                list_options = False
             connect = words in {"digilocker","connect digilocker","डिजिलॉकर","डीजीलॉकर","ڈیجی لاکر"}
             if not (wants_next or words.isdecimal() or words == "+" or exact_scheme or list_options or connect):
                 if re.search(r"digilocker|डिजिलॉकर|ڈیجی لاکر", words):
@@ -270,8 +273,9 @@ def turn_reply(req, request, vernacular):
         context_scheme = registry[choices[0]["scheme_id"]] if len(choices) == 1 else None
         public_query = query
         for person in members:
-            public_query = re.sub(r"(?<!\w)" + re.escape(person["name"]) + r"(?!\w)", "", public_query, flags=re.I)
-        answer, provider = vernacular.civic_policy_facts(public_query, lang, [], scheme=context_scheme)
+            for alias in (person["name"], person["name"].split()[0]):
+                public_query = re.sub(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", "", public_query, flags=re.I)
+        answer, provider = vernacular.civic_policy_facts(public_query, lang, req.history if member == previous else [], scheme=context_scheme)
         if answer:
             return result(answer[0], answer[1:], "", action="tracks", prose=True, chat_provider=provider)
     idx = int(query)-1 if query.isdecimal() and len(query)<4 else -1
