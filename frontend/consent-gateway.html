@@ -33,10 +33,79 @@
     #approve{flex:1;background:#113e64;border-color:#113e64}#deny{color:#23445f;border-color:#a4b5c2}
     #notice:empty,#subject:empty{display:none}#notice{padding:10px 12px;border-inline-start:3px solid currentColor;background:white}
     @media(max-width:340px){.actions button{width:100%}.mast h1{font-size:1.2rem}}
+    body.dark-mode { color-scheme:dark; background:#081425; color:#e6eef9 }
+    .dark-mode header { background:linear-gradient(110deg,#102b4b,#0d4160); border-bottom:1px solid #284661 }
+    .dark-mode :is(section,#notice) { background:#11233b; border-color:#314964 }
+    .dark-mode h2 { color:#f2f6ff }
+    .dark-mode :is(.intro,small,#hint) { color:#bed0e4 }
+    .dark-mode #subject,.dark-mode .step { color:#b9dcff; background:#1c3855; border-color:#6ab8ff }
+    .dark-mode :is(input[type=password],input[type=text],#deny) { background:#0a192e; color:#e7effc; border-color:#4d6784 }
+    .dark-mode #scopes label { border-color:#38536e }
+    .dark-mode #scopes label:has(:checked) { background:#12383d; border-color:#419b91 }
+    .dark-mode #approve { background:#2367bb; border-color:#4686d1 }
+    .dark-mode #notice { color:#ffb1ae; border-color:currentColor }
+    .dark-mode :focus-visible { outline-color:#ffca78 }
+    /* Only the document consent popup uses DigiLocker branding. */
+    header.locker { padding:0; border:0; background:linear-gradient(112deg,#3419b8,#4424ce 58%,#552ddd) }
+    .locker::before { display:none }
+    .locker-bar,.locker-context {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding-inline:max(16px,calc((100% - 30rem)/2));
+    }
+    .locker-bar {
+      padding-block:13px;
+      background:repeating-radial-gradient(circle at 108% -72%,transparent 0 12px,#fff1 13px,transparent 14px 23px) right top / 46% 100% no-repeat;
+    }
+    .locker-brand { display:flex; align-items:center; gap:10px; min-width:0 }
+    .locker-emblem { height:clamp(38px,11vw,50px); width:auto; flex:none; filter:brightness(0) invert(1) }
+    .locker-brand::before { content:""; order:1; height:2.25rem; width:1px; background:#ffffff66; flex:none }
+    .locker-logo { order:2; width:clamp(132px,44vw,208px); height:auto; min-width:0; filter:url(#locker-reverse) }
+    .locker-badge,.locker-protocol { display:inline-flex; gap:6px; align-items:center; font-weight:600; line-height:1.4 }
+    .locker-badge { flex:none; border:1px solid #ffffff59; background:#ffffff1a; border-radius:2rem; padding:6px 10px; font-size:.75rem }
+    .locker-context { flex-wrap:wrap; gap:4px 12px; padding-block:10px; background:#25147980; border-top:1px solid #ffffff29 }
+    .locker-context h1 { font-size:1.06rem; line-height:1.4; font-weight:650 }
+    .locker-protocol { color:#e5e1ff; font-size:.73rem }
+    @media(max-width:380px) {
+      .locker-brand { gap:6px }
+      .locker-badge { padding:5px 8px; font-size:.7rem }
+      .locker-badge svg { display:none }
+      .locker-context h1 { font-size:.96rem }
+      .locker-protocol { font-size:.68rem; gap:4px }
+    }
   </style>
 </head>
 <body>
-  <header><div class="mast">
+  <script src="/static/portal-theme.js?v=1"></script>
+  <template id="lockerHeader">
+    <div class="locker-bar">
+      <div class="locker-brand" dir="ltr">
+        <img class="locker-emblem" src="/static/emblem-of-india.svg" alt="" width="30" height="48">
+        <!-- Reverse the purple ink to white while retaining the cloud and keyhole. -->
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+          <defs><filter id="locker-reverse" color-interpolation-filters="sRGB">
+            <feColorMatrix values="0 -1.25 0 0 1.51  0 -1.45 0 0 1.59  0 -.4 0 0 1.2  0 0 0 1 0"/>
+          </filter></defs>
+        </svg>
+        <img class="locker-logo" src="/static/digilocker-logo.png" alt="DigiLocker" width="1000" height="310">
+      </div>
+      <span class="locker-badge">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 3h6m-5 0v7l-6 9a1.4 1.4 0 0 0 1.2 2h13.6a1.4 1.4 0 0 0 1.2-2l-6-9V3M7 15h10"/>
+        </svg>
+        <span id="sandboxLabel"></span>
+      </span>
+    </div>
+    <div class="locker-context">
+      <h1 id="gatewayTitle"></h1>
+      <span class="locker-protocol" dir="ltr">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+        </svg>
+        OAuth 2.0 + PKCE
+      </span>
+    </div>
+  </template>
+  <header id="gatewayHeader"><div class="mast">
     <img class="crest" src="/static/up-civic-mark.svg" alt="" width="54" height="54">
     <div><div class="brand" id="gatewayBrand">e-Sathi · Uttar Pradesh</div><h1 id="gatewayTitle">DigiLocker consent</h1></div>
     </div><div class="demo"><span class="wheel" aria-hidden="true"></span><span id="sandboxLabel">Sandbox demonstration</span> · OAuth 2.0 + PKCE</div></header>
@@ -51,5 +120,5 @@
       <div class="actions"><button type="submit" id="approve">Share selected records</button><button type="button" id="deny">Cancel</button></div>
     </form>
     <p id="notice" role="status" aria-live="polite"></p>
-  </main><script src="/static/civic-i18n.js?v=3"></script><script src="/static/consent-gateway.js?v=4"></script>
+  </main><script src="/static/civic-i18n.js?v=4"></script><script src="/static/consent-gateway.js?v=5"></script>
 </body></html>

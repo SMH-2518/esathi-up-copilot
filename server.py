@@ -19,6 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 import gc
 import html as html_lib
+import hmac
 import io
 import json
 import os
@@ -36,7 +37,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.extractor import (
     GEMINI_VISION_MODELS,
@@ -147,14 +148,40 @@ app.include_router(sandbox_auth_router)
 app.include_router(chat_history.router)
 
 
+# Only free-form model output needs translation on demand. Sign it so the
+# translation route cannot be used to relay arbitrary text or household data.
+_REPLY_KEY = secrets.token_bytes(32)
+
+
+def _reply_signature(text: str) -> str:
+    return hmac.digest(_REPLY_KEY, text.encode("utf-8"), "sha256").hex()
+
+
+class ReplyTranslation(BaseModel):
+    text: str = Field(min_length=1, max_length=900)
+    signature: str = Field(pattern=r"^[0-9a-f]{64}$")
+    target_lang: str
+
+
+@app.post("/api/copilot/translate-reply")
+def translate_reply(req: ReplyTranslation, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    if req.target_lang not in LANGS or not hmac.compare_digest(req.signature, _reply_signature(req.text)):
+        raise HTTPException(400, "Invalid reply or language.")
+    translated = vernacular.translate_reply(req.text, req.target_lang)
+    if not translated:
+        raise HTTPException(503, "Translation unavailable.")
+    return {"text": translated}
+
+
 @app.post("/api/copilot/message")
 def copilot_message(req: Turn, request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
     code = req.history_code if req.history_code is not None else request.cookies.get(chat_history.cookie_name(req.family_id, req.member_id))
-    if not (code and req.event == "turn" and req.message.strip() and grant_for(request, "family_otp", req.family_id)):
-        return turn_reply(req, request, vernacular)
-    key = chat_history.chat_key(req.family_id, req.member_id, code)
-    if not req.history:
+    save_history = code and req.event == "turn" and req.message.strip() and grant_for(request, "family_otp", req.family_id)
+    if save_history:
+        key = chat_history.chat_key(req.family_id, req.member_id, code)
+    if save_history and not req.history:
         try:
             entries = chat_history.read_chat(key) or []
             req.history = [PreviousTurn(role=role, content=entry[field][:240]) for entry in entries[-3:]
@@ -162,14 +189,18 @@ def copilot_message(req: Turn, request: Request, response: Response):
         except HTTPException:
             pass
     reply = turn_reply(req, request, vernacular)
-    if reply.get("member_id") == req.member_id and reply["action"] not in ("family_otp", "digilocker"):
+    if save_history and reply.get("member_id") == req.member_id and reply["action"] not in ("family_otp", "digilocker"):
         try:
-            title = chat_history.append_exchange(key, req.message, reply["reply"], req.turn_id, req.target_lang)
+            title = chat_history.append_exchange(
+                key, req.message, reply["reply"], req.turn_id, req.target_lang, reply.get("translations")
+            )
             reply["history_saved"] = title is not None
             if title is not None:
                 reply["chat_title"] = title
         except HTTPException:
             reply["history_saved"] = False
+    if not reply.get("translations") and reply.get("prose") and reply.get("opening"):
+        reply["translation_signature"] = _reply_signature(reply["opening"])
     return reply
 
 

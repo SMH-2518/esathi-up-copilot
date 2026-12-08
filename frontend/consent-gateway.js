@@ -21,9 +21,16 @@
   const title = digital ? pick("DigiLocker consent","डिजिलॉकर सहमति","डिजिलॉकर मंजूरी","डिजिलॉकर सहमति","ڈیجی لاکر رضامندی")
     : pick("Verify your household","परिवार की जाँच","परिवार के जाँच","परिवार की जाँच","گھرانے کی تصدیق");
   document.title = title;
+  if (digital) {
+    const header = $("gatewayHeader");
+    header.classList.add("locker");
+    header.replaceChildren($("lockerHeader").content.cloneNode(true));
+    $("sandboxLabel").textContent = pick("Sandbox demo","परीक्षण डेमो","डेमो","डेमो","آزمائشی ڈیمو");
+  } else {
+    $("gatewayBrand").textContent = pick("e-Sathi · Uttar Pradesh","ई-साथी · उत्तर प्रदेश","ई-साथी · उत्तर प्रदेश","ई-साथी · उत्तर प्रदेश","ای ساتھی · اتر پردیش");
+    $("sandboxLabel").textContent = pick("Sandbox demonstration","परीक्षण डेमो","डेमो","डेमो","آزمائشی ڈیمو");
+  }
   $("gatewayTitle").textContent = title;
-  $("gatewayBrand").textContent = pick("e-Sathi · Uttar Pradesh","ई-साथी · उत्तर प्रदेश","ई-साथी · उत्तर प्रदेश","ई-साथी · उत्तर प्रदेश","ای ساتھی · اتر پردیش");
-  $("sandboxLabel").textContent = pick("Sandbox demonstration","परीक्षण डेमो","डेमो","डेमो","آزمائشی ڈیمو");
   $("intro").textContent = digital ? pick("Choose which demo records e-Sathi may read for this member. You can cancel and use paper documents instead.",
     "चुनें कि ई-साथी इस सदस्य के कौन से डेमो रिकॉर्ड पढ़ सकता है। आप रद्द करके अपने कागज़ भी अपलोड कर सकते हैं।",
     "ए सदस्य के कवन डेमो कागज ई-साथी पढ़ सकेला, रउआ चुनीं। चाहीं त रद्द करके कागज चढ़ाईं।","ई-साथी ई सदस्य के कउन डेमो कागज पढ़ि सकत है, आप चुनौ। चाहैं त रद्द करके कागज चढ़ावौ।",

@@ -7,11 +7,12 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- GIGW 3.0 & Custom Stylesheet -->
-  <link rel="stylesheet" href="/styles.css?v=13">
-  <link rel="stylesheet" href="/static/civic.css?v=6">
+  <link rel="stylesheet" href="/styles.css?v=18">
+  <link rel="stylesheet" href="/static/civic.css?v=9">
 </head>
 <body data-workspace="citizen" class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
+  <script src="/static/portal-theme.js?v=1"></script>
   <dialog id="languageWelcome" aria-labelledby="languageWelcomeTitle">
     <header class="language-welcome-heading">
       <h1 id="languageWelcomeTitle" lang="hi" tabindex="-1" autofocus>अपनी भाषा चुनें</h1>
@@ -47,10 +48,9 @@
           <button id="fontIncBtn" class="px-2 py-0.5 hover:bg-slate-100 font-bold" title="Increase Font">A+</button>
         </div>
 
-        <!-- Sleek Dark Mode Toggle (preserves #highContrastBtn hook) -->
-        <button id="highContrastBtn" aria-pressed="false" class="px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1.5">
-          <span id="themeIcon" aria-hidden="true">🌙</span>
-          <span id="contrastLabel" data-i18n="contrastLabel">High Contrast</span>
+        <button type="button" id="darkModeBtn" data-theme-toggle aria-pressed="false">
+          <span data-i18n="darkModeLabel">Dark mode</span>
+          <span class="theme-switch" aria-hidden="true"></span>
         </button>
 
         <!-- Hands-Free Voice-Guided Mode ("Sathi Bolkar Madad" — default OFF) -->
@@ -76,6 +76,7 @@
         </div>
       </div>
     </div>
+    <p id="voiceGuideStatus" role="status" aria-live="polite" hidden></p>
   </header>
 
   <!-- 3. Crisp White Masthead with UP Government Crest (Streamlined Single-Row Height) -->
@@ -175,7 +176,7 @@
         </nav>
         <button class="rail-toggle" type="button" id="railToggle" aria-controls="railBody" aria-expanded="true"><strong id="dossierTitle" data-gate="dossier">Verified household</strong><span aria-hidden="true">⌄</span></button>
         <div id="railBody"><h3 id="dossierName"></h3><p id="dossierDistrict"></p>
-          <ul class="dossier-status"><li data-gate="otpDone">Family ID &amp; OTP: Verified</li><li>e-KYC: [Aadhaar Redacted]</li><li id="dossierConnection"></li></ul>
+          <ul class="dossier-status"><li data-gate="otpDone">Family ID &amp; OTP: Verified</li><li id="dossierIdentity">e-KYC: [Aadhaar Redacted]</li><li id="dossierConnection"></li></ul>
           <section class="benefit-panel"><h2 data-gate="annual">Annual household benefit</h2><strong id="benefitAmount">—</strong><p data-civic="estimate"></p></section>
           <h3 class="directory-title" data-gate="directory">Household members</h3><ul id="memberDirectory"></ul>
           <div class="rail-tools"><button id="civicPolicy" type="button" data-i18n="policyButton">Policy Rules &amp; What-If Simulator</button>
@@ -184,7 +185,7 @@
         </div>
       </aside>
       <section class="civic-chat" aria-labelledby="assistantName">
-        <header class="chat-head"><span class="assistant-mark" aria-hidden="true">स</span><div><h2 id="assistantName" data-civic="assistant">e-Sathi Assistant</h2><p data-civic="service">Household welfare guidance</p></div>
+        <header class="chat-head"><span class="assistant-mark" aria-hidden="true" data-civic="assistantInitial">S</span><div><h2 id="assistantName" data-civic="assistant">e-Sathi Assistant</h2><p data-civic="service">Household welfare guidance</p></div>
           <button type="button" id="chatContinue" class="civic-secondary" aria-controls="historyResume" data-civic="historyResume">Resume chat</button>
         </header>
           <details id="civicHistory"><summary data-civic="historyTitle">Chat history</summary>
@@ -1419,7 +1420,7 @@
     <button type="button" onclick="toggleSathiPopover(true)" class="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center transition" title="Open Sathi AI" aria-label="Open Sathi AI">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
     </button>
-    <button type="button" onclick="document.getElementById('highContrastBtn').click()" class="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center transition" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+    <button type="button" data-theme-toggle aria-pressed="false" class="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center transition" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
     </button>
     <button type="button" onclick="openWelcomeModal()" class="w-9 h-9 rounded-lg hover:bg-white/15 flex items-center justify-center transition" title="Open Language &amp; Citizen Guide" aria-label="Open Language Guide">
@@ -1673,8 +1674,9 @@
   </div>
 
   <!-- Frontend JavaScript -->
-  <script src="/app.js?v=14"></script>
-  <script src="/static/civic-i18n.js?v=8"></script>
-  <script src="/static/civic.js?v=13"></script>
+  <script src="/static/voice-guide.js?v=1"></script>
+  <script src="/app.js?v=18"></script>
+  <script src="/static/civic-i18n.js?v=9"></script>
+  <script src="/static/civic.js?v=14"></script>
 </body>
 </html>

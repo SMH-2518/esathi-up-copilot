@@ -22,25 +22,36 @@
     node.addEventListener("click", click);
     return node;
   }
+  let statusText = null;
   function message(text = "", error = false) {
+    statusText = typeof text === "function" ? text : null;
+    if (statusText) text = statusText();
     const status=$(flow.workspace ? "civicStatus" : "gateStatus");
     status.textContent=text; status.classList.toggle("error",error);
+    if (error) speakGuidedPrompt(text);
   }
-  function announce(text, force = false) {
-    if (!text) return;
-    if (force && !state.voiceGuideEnabled && window.speechSynthesis) {
-      stopGuidedSpeech();
-      const speech = new SpeechSynthesisUtterance(text);
-      speech.lang = ({en:"en-IN", ur:"ur-IN"})[state.targetLang] || "hi-IN";
-      window.speechSynthesis.speak(speech);
-    } else speakGuidedPrompt(text, text);
+  function citizenGuidePrompt() {
+    if (flow.workspace) {
+      if (flow.result) return outcomeSpeech();
+      if (flow.uploading) return t("upload");
+      if (flow.member && flow.preview && !eligible().length) return t("noSchemeAction");
+      const last = flow.turns.at(-1);
+      if (!last || last.role === "user" || last.welcome) return t("chooseMember");
+      const view = turnView(last);
+      if (view.original) return t("originalReply");
+      return view.prompt || view.reply || view.opening;
+    }
+    if (!flow.verified) return t(challenge ? "guideOtp" : "guideFamily");
+    if (flow.connectedId && flow.connectedId === flow.selectedId) return t("connectionOn") + ". " + t("guideContinue");
+    if (flow.manual) return t("manual") + ". " + t("guideContinue");
+    return t("guideVerified");
   }
   function card(title, description, prose = false) {
     const section = el("section", null, "bot-card");
     const head = el("div", null, "bot-heading");
     const h = el(prose ? "p" : "h3", title, prose ? "conversation-answer" : "");
     h.tabIndex = -1;
-    const read = button("", () => announce(section.innerText, true), "icon-button read-card");
+    const read = button("", () => speakGuidedPrompt(section.innerText, true), "icon-button read-card");
     read.append($("voiceGuideToggleBtn").querySelector("svg").cloneNode(true));
     read.title = t("read");
     read.setAttribute("aria-label", prose ? t("read") : t("read") + " · " + title);
@@ -51,12 +62,14 @@
   }
   const eligible = () => [...(flow.preview?.track_a_fast_track || []), ...(flow.preview?.track_b_needs_upload || [])];
   const displayScheme = row => t(row.scheme_id) === row.scheme_id ? row.scheme_name : t(row.scheme_id);
-  function remember() {
-    history.replaceState({...history.state, civicVisit:{mode, fid:flow.verified ? flow.fid : "", workspace:flow.workspace,
+  function remember(push = false) {
+    const entry = {...history.state, civicVisit:{mode, fid:flow.verified ? flow.fid : "", workspace:flow.workspace,
       selected:flow.selectedId, manual:flow.manual, member:flow.member?.member_id, scheme:flow.option?.scheme_id,
-      uploading:flow.uploading, audit:flow.result?.audit_id, chatId:flow.chatId}}, "");
+      uploading:flow.uploading, audit:flow.result?.audit_id, chatId:flow.chatId}};
+    if (push) history.pushState(entry, "");
+    else history.replaceState(entry, "");
   }
-  function clearContext(keep = {}) {
+  function clearContext(keep = {}, persist = true) {
     closeGateway(); typing=false; challenge=null;
     $("historyCode").value=""; $("historyKey").value=""; $("civicHistory").open=false;
     $("gateOtpForm").reset(); $("gateHint").textContent=""; $("gateStatus").textContent="";
@@ -66,12 +79,13 @@
     if (recognition) { recognition.onresult = null; recognition.abort(); recognition = null; }
     $("civicMic").setAttribute("aria-pressed","false");
     stopGuidedSpeech();
-    state.lastVoicePromptEn = state.lastVoicePromptHi = "";
+    state.lastVoicePrompt = "";
     resetVerificationState();
     $("civicQuery").value = "";
     $("civicTraceBody").replaceChildren(); $("civicTraceDialog").close();
     flow = {...fresh(), ...keep};
-    message(); remember();
+    message();
+    if (persist) remember();
   }
   async function api(path, body, signal = controller.signal) {
     const init = { signal, credentials:"same-origin", cache:"no-store" };
@@ -88,6 +102,7 @@
       const detail = typeof body.detail === "string" ? body.detail : body.detail?.message;
       const error = new Error(path.startsWith("/api/auth/") ? consentErrorMessage(res.status, detail, state.targetLang)
         : detail || res.statusText);
+      if (path.startsWith("/api/auth/")) error.translated=()=>consentErrorMessage(res.status, detail, state.targetLang);
       error.status=res.status; throw error;
     }
     const data = await res.json();
@@ -97,11 +112,11 @@
   function run(task) {
     if (pending) return;
     const signal = controller.signal;
-    pending = true; message(typing ? "" : t("wait")); $("civicThread").setAttribute("aria-busy","true");
+    pending = true; message(typing ? "" : ()=>t("wait")); $("civicThread").setAttribute("aria-busy","true");
     paintGate();
     return Promise.resolve().then(() => task(signal)).then(focus => {
       if (!signal.aborted) { message(); remember(); render(focus==="reply" ? "reply" : true); return true; }
-    }).catch(err => { if (!signal.aborted) { render(); message(err.message, true); } })
+    }).catch(err => { if (!signal.aborted) { render(); message(err.translated || err.message, true); } })
       .finally(() => { if (!signal.aborted) { pending = false; $("civicThread").removeAttribute("aria-busy"); paintGate(); } });
   }
   function subject() { return {family_id:flow.fid, member_id:flow.member.member_id, consent_granted:true}; }
@@ -132,14 +147,14 @@
     if (!gateway || event.origin!==location.origin || event.source!==(gateway.popup || gateway.frame?.contentWindow) ||
         !data || data.request_id!==gateway.id || data.purpose!==gateway.purpose) return;
     const {purpose,fromGate,member}=gateway;
-    if (data.type==="ESATHI_AUTH_DENIED") { closeGateway(); render(); message(t("cancelled")); return; }
+    if (data.type==="ESATHI_AUTH_DENIED") { closeGateway(); render(); message(()=>t("cancelled")); return; }
     if (data.type!=="ESATHI_AUTH_COMPLETE" || data.family_id!==flow.fid ||
         (data.member_id || "")!==member || typeof data.consent_token!=="string") return;
     closeGateway();
     if (fromGate) {
       run(async signal=>{
         const preview=await verifiedPreview(member,signal);
-        if (preview.digilocker_layer.consented_docs.length) { flow.connectedId=member; flow.manual=false; }
+        if (preview.digilocker_layer.consented_docs.length) { flow.connectedId=member; flow.manual=false; announceCurrentStepVoice(); }
       });
     } else {
       if (purpose==="digilocker") { flow.connectedId=member; flow.selectedId=member; flow.manual=false; }
@@ -163,6 +178,9 @@
     if (flow.workspace) return;
     $("gateSend").disabled=pending || flow.verified;
     $("gateVerify").disabled=pending;
+    $("gateIdentity").placeholder=t("redacted");
+    if ($("gateIdentity").value) $("gateIdentity").value=t("redacted");
+    $("gateHint").textContent=challenge ? t("demoCode")+" "+challenge.hint : "";
     $("gateOtpFields").hidden=!challenge || flow.verified;
     $("gateOtp").required=!!challenge && !flow.verified;
     $("gateVerified").hidden=!flow.verified;
@@ -185,14 +203,14 @@
   }
   async function startOtp(signal) {
     const fid=$("gateFamilyId").value.trim().toUpperCase();
-    if (!/^UP-FID-\d{4}-\d{6}$/.test(fid)) throw new Error(t("familyNotFoundMsg"));
+    if (!/^UP-FID-\d{4}-\d{6}$/.test(fid)) throw Object.assign(new Error(t("familyNotFoundMsg")), {translated:()=>t("familyNotFoundMsg")});
     flow.fid=fid; challenge=null; $("gateOtp").value="";
-    $("gateIdentity").value="[Aadhaar Redacted]";
+    $("gateIdentity").value=t("redacted");
     const verifier=pkceVerifier();
     const result=await api("/api/auth/sandbox-init",{family_id:fid,purpose:"family_otp",code_challenge:await pkceChallenge(verifier)},signal);
-    challenge={state:result.state,nonce:result.challenge_nonce,verifier};
-    $("gateHint").textContent=t("demoCode")+" "+result.sandbox_otp_hint;
+    challenge={state:result.state,nonce:result.challenge_nonce,verifier,hint:result.sandbox_otp_hint};
     paintGate(); $("gateOtp").focus();
+    announceCurrentStepVoice();
   }
   async function verifyOtp(signal) {
     if (!challenge) return;
@@ -204,15 +222,49 @@
     challenge=null; $("gateOtp").value=""; $("gateHint").textContent="";
     const family=await api("/api/family/"+encodeURIComponent(flow.fid),null,signal);
     flow.verified=true; flow.dossier=family.data; directoryOptions(family.data);
+    announceCurrentStepVoice();
   }
   function openingTurn(preview) {
     const name=flow.dossier.members.find(m=>m.member_id===preview.member_id).name;
     const tracks=(rows)=>rows.map(displayScheme).join(", ") || t("noMatches");
-    return {role:"assistant",welcomePreview:preview,opening:t("welcomeFamily").replace("{name}",flow.dossier.household_head),
-      bullets:[flow.dossier.district+" · "+flow.dossier.members.length+" "+t("householdMembers"),
+    return {role:"assistant",opening:t("welcomeFamily").replace("{name}",flow.dossier.household_head),
+      bullets:[civicDistrict(flow.dossier.district,state.targetLang)+" · "+flow.dossier.members.length+" "+t("householdMembers"),
         name+" · "+t("readyTrack")+" — "+tracks(preview.track_a_fast_track),
         name+" · "+t("uploadTrack")+" — "+tracks(preview.track_b_needs_upload)],
       prompt:t("chooseMember")};
+  }
+  // Keep the original facts, not the wording of the first language selected.
+  function turnView(turn) {
+    if (turn.welcome) return openingTurn(turn.welcome);
+    if (turn.role === "user" || !turn.language || turn.language === state.targetLang) return turn;
+    const translated = turn.translations[state.targetLang];
+    if (translated) return {...turn, ...translated};
+    if (!turn.signature || turn.failed.has(state.targetLang)) return {...turn, original:true};
+    return {...turn, opening:t("translating"), bullets:[], prompt:"", translating:true};
+  }
+
+  // Only model-written prose needs a request. Do not replay a conversation or
+  // submit a family, a user's question, consent or an upload to change language.
+  async function translateReplies() {
+    const language=state.targetLang, signal=controller.signal;
+    for (const turn of flow.turns) {
+      if (signal.aborted || state.targetLang!==language) return;
+      if (!turn.signature || turn.language===language || turn.translations[language] ||
+          turn.pending.has(language) || turn.failed.has(language)) continue;
+      turn.pending.add(language);
+      try {
+        const result=await api("/api/copilot/translate-reply", {
+          text:turn.opening, signature:turn.signature, target_lang:language
+        },signal);
+        turn.translations[language]={opening:result.text, bullets:turn.translatedBullets?.[language] || turn.bullets, prompt:""};
+      } catch {
+        if (signal.aborted) return;
+        turn.failed.add(language);
+      } finally { turn.pending.delete(language); }
+      if (state.targetLang!==language || !flow.turns.includes(turn) || !flow.workspace) return;
+      render();
+      if (turn===flow.turns.at(-1) && !turn.failed.has(language)) announceCurrentStepVoice();
+    }
   }
   async function enterWorkspace(signal,visit=null) {
     let preview,household;
@@ -220,7 +272,7 @@
       [preview,household]=await Promise.all([verifiedPreview(flow.selectedId,signal),
         api("/api/family/"+encodeURIComponent(flow.fid),null,signal)]);
     } catch (err) {
-      if (err.status===403) { clearContext(); render(); message(t("expired"),true); return; }
+      if (err.status===403) { clearContext(); render(); message(()=>t("expired"),true); return; }
       throw err;
     }
     if (visit && !visit.workspace) {
@@ -228,14 +280,14 @@
       directoryOptions(flow.dossier,visit.selected);
       flow.connectedId=preview.digilocker_layer.consented_docs.length ? flow.selectedId : "";
       flow.manual=!flow.connectedId && Boolean(visit.manual);
-      $("gateFamilyId").value=flow.fid; $("gateIdentity").value="[Aadhaar Redacted]";
+      $("gateFamilyId").value=flow.fid; $("gateIdentity").value=t("redacted");
       return;
     }
     flow.dossier=household.data; flow.family=household.data; flow.verified=true;
     flow.connectedId=preview.digilocker_layer.consented_docs.length ? flow.selectedId : "";
     flow.member=flow.dossier.members.find(m=>m.member_id===preview.member_id);
     flow.preview=preview; flow.manual=!flow.connectedId; flow.workspace=true; flow.action="tracks";
-    flow.turns=[openingTurn(preview)];
+    flow.turns=[{role:"assistant",welcome:preview}];
     await loadHistory(signal,visit?.chatId);
     const saved=eligible().find(row=>row.scheme_id===visit?.scheme);
     if (saved) {
@@ -245,7 +297,13 @@
         if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
       }
     }
+    // Only a successful Continue adds a page. Chat turns and reloads update it in place.
+    if (!visit) {
+      delete flow.resume;
+      remember(true);
+    }
     render(); $("civicQuery").focus({preventScroll:true});
+    announceCurrentStepVoice();
   }
   function missingLabel(row,id) {
     const slot=state.schemesList.find(s=>s.scheme_id===row.scheme_id)?.document_slots.find(s=>s.slot_id===id);
@@ -258,7 +316,11 @@
       const user=flow.turns[i-1], reply=flow.turns[i];
       if (user.role==="user" && reply.role==="assistant") {
         const answer=[reply.opening,...reply.bullets,reply.prompt].filter(Boolean).join("\n");
-        exchanges.push({question:user.content,answer:answer.slice(0,4000)});
+        const translations={};
+        for (const [code,view] of Object.entries(reply.translations || {})) {
+          if (code!==reply.language) translations[code]=[view.opening,...view.bullets,view.prompt].filter(Boolean).join("\n").slice(0,4000);
+        }
+        exchanges.push({question:user.content,answer:answer.slice(0,4000),lang:reply.language,translations});
       }
     }
     return exchanges.slice(-50);
@@ -288,10 +350,16 @@
     flow.historyError=false; $("historyCode").value="";
     if (action==="delete" || (data.saved && ["load","resume","open","new"].includes(action))) {
       flow.topicScheme="";
-      const turns=flow.preview ? [openingTurn(flow.preview)] : [];
+      const turns=flow.preview ? [{role:"assistant",welcome:flow.preview}] : [];
       for (const entry of data.exchanges) {
+        // Saved text is rendered locally. Never send a recovered transcript for translation.
+        const translations={};
+        for (const [code,opening] of Object.entries(entry.translations || {})) {
+          translations[code]={opening,bullets:[],prompt:""};
+        }
         turns.push({role:"user",content:entry.question},
-          {role:"assistant",opening:entry.answer,bullets:[],prompt:"",prose:true});
+          {role:"assistant",opening:entry.answer,bullets:[],prompt:"",prose:true,
+            language:entry.lang,translations});
       }
       flow.turns=turns;
     }
@@ -365,9 +433,10 @@
     action.onclick=()=>run(async signal=>{
       const row=rows.find(row=>row.scheme_id===select.value);
       selectOption(row);
+      if (flow.uploading || flow.result) announceCurrentStepVoice();
       if (!flow.uploading && !flow.result) {
         flow.result=await api("/api/copilot/fast-track-pack",{...subject(),scheme_id:row.scheme_id},signal);
-        await getLinks(signal); announce(t("ready"));
+        await getLinks(signal); speakGuidedPrompt(t("ready"));
       }
     });
   }
@@ -388,7 +457,7 @@
     try {
       flow.result=await api("/api/audit",packet,signal);
       if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
-      announce(outcomeSpeech());
+      speakGuidedPrompt(outcomeSpeech());
     } finally { clearInterval(timer); if (!signal.aborted) flow.progress=0; }
   }
   function paintProgress() {
@@ -426,7 +495,7 @@
         signal.throwIfAborted(); await auditFiles(files,signal,true);
       }));
       btn.disabled=preset.familyId!==flow.fid || preset.memberName!==flow.member.name || preset.schemeId!==flow.option.scheme_id;
-      btn.title=preset.memberName+" · "+preset.schemeName; presets.append(btn);
+      btn.title=preset.memberName+" · "+displayScheme({scheme_id:preset.schemeId,scheme_name:preset.schemeName}); presets.append(btn);
     }
     node.append(presets);
     if (flow.progress) {
@@ -447,9 +516,41 @@
   function image(src,alt,cls="proof-img") {
     const img=el("img",null,cls); img.alt=alt; img.src=src; return img;
   }
+  const auditLabels = new Map(Object.entries(CIVIC_COPY)
+    .filter(([key])=>key.startsWith("audit")).map(([key,values])=>[values[0],key]));
+  const auditText = text => auditLabels.has(text) ? t(auditLabels.get(text)) : text;
+  const auditViews = new WeakMap();
+  function localizedChecks(result) {
+    const audit=result.audit_result || result, checks=audit.document_checks || [];
+    const lang=state.targetLang;
+    const source=result.vernacular_advisory?.target_lang || result.language;
+    if (lang==="en") return checks.map(c=>({...c,message_localized:c.message_en,fix_localized:c.fix_en}));
+    const views=auditViews.get(result) || new Map();
+    auditViews.set(result,views);
+    if (views.has(lang)) return views.get(lang);
+    const translated=checks.map(c=>({...c,
+      message_localized:auditText((source===lang && c.message_localized) || c.message_en),
+      fix_localized:auditText((source===lang && c.fix_localized) || c.fix_en)
+    }));
+    views.set(lang,translated);
+    const missing=translated.filter(c=>!c.passed && (c.message_localized===c.message_en || c.fix_localized===c.fix_en));
+    if (missing.length && lang!==source) {
+      // Reuse the existing audit translator with only the same check text it
+      // already translates. Never submit the audit, attachments or roster again.
+      const fields=missing.map(({label,message_en,fix_en})=>({label,message_en,fix_en,passed:false}));
+      api("/api/translate_audit",{checks:fields,target_lang:lang}).then(data=>{
+        data.checks.forEach((check,i)=>{
+          if (check.message_localized) missing[i].message_localized=auditText(check.message_localized);
+          if (check.fix_localized) missing[i].fix_localized=auditText(check.fix_localized);
+        });
+        if (flow.result===result && state.targetLang===lang && flow.workspace) render();
+      }).catch(()=>{ /* The original check remains readable offline. */ });
+    }
+    return translated;
+  }
   function outcomeSpeech() {
     const audit=flow.result.audit_result || flow.result;
-    const failure=audit.document_checks?.find(c => !c.passed);
+    const failure=localizedChecks(flow.result).find(c => !c.passed);
     return audit.overall_status==="APPLICATION_READY" ? t("ready") : t("reject")+" · "+(failure?.fix_localized || failure?.fix_en || audit.summary_message_en);
   }
   function resultCard() {
@@ -458,16 +559,20 @@
     node.append(el("small",t("auditRetention")));
     const proof=el("div",null,"civic-proof"), table=el("table");
     table.append(el("caption",t("matrix")));
+    const checks=localizedChecks(r);
     for (const row of audit.consistency_matrix || []) {
-      const tr=el("tr"), th=el("th",row.criterion); th.scope="row";
-      tr.append(th,el("td",[row.source_a,row.source_b].filter(Boolean).join(" / ")),el("td",row.status),el("td",row.detail)); table.append(tr);
+      const tr=el("tr"), th=el("th",t(row.criterion)); th.scope="row";
+      const match=checks.find(c=>c.message_en===row.detail);
+      tr.append(th,el("td",[row.source_a,row.source_b].filter(Boolean).join(" / ")),
+        el("td",t(row.status)),el("td",match?.message_localized || auditText(row.detail)));
+      table.append(tr);
     }
     proof.append(table); node.append(proof);
     if (!ready) {
       const fix=el("div",null,"status-block");
       fix.append(el("strong",t("fixes")));
-      const failures=(audit.document_checks || []).filter(c => !c.passed);
-      failures.forEach(c => fix.append(el("p",[c.rule_id,c.message_localized || c.message_en,c.fix_localized || c.fix_en,c.remediation?.where].filter(Boolean).join(" · "))));
+      const failures=checks.filter(c => !c.passed);
+      failures.forEach(c => fix.append(el("p",[c.rule_id,c.message_localized || c.message_en,c.fix_localized || c.fix_en,auditText(c.remediation?.where)].filter(Boolean).join(" · "))));
       const scheme=audit.scheme_matches?.find(s => s.scheme_id===flow.option.scheme_id);
       (scheme?.failed_rules || []).forEach(reason => fix.append(el("p",reason)));
       for (const [id,sm] of Object.entries(r.preprocessor_metrics?.slot_metrics || {})) {
@@ -477,7 +582,7 @@
       const slip=buildHindiFixSlipText(audit,flow.member.name,displayScheme(flow.option));
       const details=el("details"); details.append(el("summary",t("slip")),el("pre",slip));
       const actions=el("div",null,"civic-actions"); actions.append(button(t("copy"),async () => {
-        try { await navigator.clipboard.writeText(slip); message(t("copied")); } catch { details.open=true; }
+        try { await navigator.clipboard.writeText(slip); message(()=>t("copied")); } catch { details.open=true; }
       }),button(t("print"),() => printHindiFixSlip(slip)));
       fix.append(details,actions); node.append(fix);
     }
@@ -498,21 +603,37 @@
     if (!flow.workspace) { $("civicThread").replaceChildren(); $("memberDirectory").replaceChildren(); return; }
     const family=flow.dossier;
     paintNextSteps();
-    $("dossierName").textContent=family.household_head; $("dossierDistrict").textContent=family.district+" · Uttar Pradesh";
+    $("dossierName").textContent=family.household_head; $("dossierDistrict").textContent=civicDistrict(family.district,state.targetLang)+" · "+t("province");
+    $("dossierIdentity").textContent=t("identityType")+": "+t("redacted");
     $("benefitAmount").textContent=family.total_benefit_unlocked_formatted;
     const connected=family.members.find(m=>m.member_id===flow.connectedId);
-    $("dossierConnection").textContent="DigiLocker · "+(connected ? t("connectionOn")+" · "+connected.name : t("manual"));
+    $("dossierConnection").textContent=t("digilockerName")+" · "+(connected ? t("connectionOn")+" · "+connected.name : t("manual"));
     const directory=$("memberDirectory"); directory.replaceChildren();
     for (const m of family.members) {
       const row=el("li"), pick=button(m.name,()=>sendTurn(m.name),"directory-member");
       pick.setAttribute("aria-pressed",String(m.member_id===flow.member?.member_id));
-      pick.append(el("small",[m.relationship,m.age+" "+t("years"),m.eligible_schemes.length+" "+t("schemes")].join(" · ")));
+      const count=m.eligible_schemes.length;
+      pick.append(el("small",[t(m.relationship),m.age+" "+t("years"),count+" "+t(count===1 ? "oneScheme":"schemes")].join(" · ")));
       row.append(pick); directory.append(row);
     }
     const thread=$("civicThread"), nodes=[];
-    for (const turn of flow.turns) {
-      if (turn.role==="user") { nodes.push(el("p",turn.content,"user-turn")); continue; }
+    for (const saved of flow.turns) {
+      const turn=turnView(saved);
+      if (turn.role==="user") {
+        const bubble=el("p",turn.content,"user-turn"); bubble.dir="auto"; nodes.push(bubble); continue;
+      }
+      if (turn.translating) {
+        const waiting=el("p",turn.opening,"copilot-typing");
+        waiting.setAttribute("role","status"); nodes.push(waiting); continue;
+      }
       const node=card(turn.opening, null, turn.prose);
+      if (turn.original) {
+        node.prepend(el("small",t("originalReply")));
+        node.querySelector(".bot-heading").dir="auto";
+        if (saved.signature) node.append(button(t("retryTranslation"),()=>{
+          saved.failed.delete(state.targetLang); render(); translateReplies();
+        }));
+      }
       const list=el("ul",null,"copilot-facts");
       for (const fact of turn.bullets) list.append(el("li",fact));
       if (turn.bullets.length) node.append(list);
@@ -542,7 +663,7 @@
       if (last) thread.scrollTop+=last.getBoundingClientRect().top-thread.getBoundingClientRect().top-12;
     }
   }
-  function adoptReply(data) {
+  function adoptReply(data, language) {
     if (data.action!=="policy" && data.action!=="answer") {
       if ((flow.member && flow.member.member_id!==data.member_id) || flow.fid!==data.family_id ||
           ["digilocker","family_otp"].includes(data.action)) {
@@ -565,16 +686,22 @@
       }
     }
     if (typeof data.topic_scheme_id==="string") flow.topicScheme=data.topic_scheme_id;
-    flow.turns.push({role:"assistant",opening:data.opening,bullets:data.bullets,prompt:data.prompt,
-      prose:data.action==="answer" || data.prose,provider:data.chat_provider});
+    const turn={role:"assistant", language, opening:data.opening, bullets:data.bullets, prompt:data.prompt,
+      prose:data.action==="answer" || data.prose, provider:data.chat_provider,
+      translations:data.translations || {}, signature:data.translation_signature,
+      translatedBullets:data.translated_bullets,
+      failed:new Set(), pending:new Set()};
+    flow.turns.push(turn);
+    return turn;
   }
   function sendTurn(query, extra={}) {
     if (pending) return;
-    if (/\bUP-FID-/i.test(query)) { message(t("switchHint")); return; }
+    if (/\bUP-FID-/i.test(query)) { message(()=>t("switchHint")); return; }
     const skipDigital=flow.action==="digilocker" && /^(skip|manual|छोड़ें|छोड़ीं|छोड़ौ|چھوڑیں)$/iu.test(query.trim());
     if (skipDigital) flow.manual=true;
     // Explicitly switching members clears the previous person's audit and transcript once resolved.
-    const history=flow.turns.slice(-6).map(turn=>({role:turn.role,
+    const language=state.targetLang;
+    const history=flow.turns.slice(-6).map(turn=>turn.welcome ? openingTurn(turn.welcome) : turn).map(turn=>({role:turn.role,
       content:(turn.content || [turn.opening,...turn.bullets,turn.prompt].join(" ")).slice(0,240)}));
     if (query) flow.turns.push({role:"user",content:query});
     if (["family_otp","digilocker"].includes(flow.action) && /^(haan|han|yes|verify|हाँ|हां|ہاں)$/iu.test(query.trim())) {
@@ -585,13 +712,16 @@
       try {
         const previousMember=flow.member?.member_id;
         const turnId=crypto.randomUUID();
-        const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{turn_id:turnId,history_code:flow.recovery || "",message:skipDigital ? "" : query,target_lang:state.targetLang,history,
+        const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{turn_id:turnId,history_code:flow.recovery || "",message:skipDigital ? "" : query,target_lang:language,history,
           family_id:flow.fid,member_id:flow.member?.member_id || "",scheme_id:flow.preview ? $("civicNextScheme").value : "",
           topic_scheme_id:flow.topicScheme || "",
           manual_mode:flow.manual,page:flow.page,...extra},signal));
+        signal.throwIfAborted();
         if (flow.member && data.member_id && flow.member.member_id!==data.member_id) flow.turns=query ? [{role:"user",content:query}] : [];
-        if (data.action==="family_otp") { clearContext(); render(); message(t("expired"),true); return; }
-        adoptReply(data); announce(data.reply);
+        if (data.action==="family_otp") { clearContext(); render(); message(()=>t("expired"),true); return; }
+        const view=turnView(adoptReply(data,language));
+        if (view.translating) translateReplies();
+        else speakGuidedPrompt(view.reply || data.reply);
         if (flow.member && previousMember!==flow.member.member_id) await loadHistory(signal);
         if (data.history_saved===false) flow.historyError=true;
         if (data.history_saved && flow.chatId) {
@@ -613,8 +743,9 @@
   }
   function mic() {
     const Recognizer=window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognizer) { message(t("noMic")); return; }
+    if (!Recognizer) { message(()=>t("noMic")); return; }
     if (recognition) { recognition.stop(); return; }
+    stopGuidedSpeech();
     const rec=new Recognizer(), signal=controller.signal; recognition=rec;
     rec.lang=({en:"en-IN",ur:"ur-IN"})[state.targetLang] || "hi-IN";
     rec.onresult=e => { if (!signal.aborted) { $("civicQuery").value=e.results[0][0].transcript; $("civicQuery").focus(); } };
@@ -631,7 +762,7 @@
       state.selectedSchemeId=""; state.selectedSchemeName=""; $("familyIdInput").value="";
       $("householdDisplayArea").classList.add("hidden"); $("familyVerifiedBanner").classList.add("hidden");
       $("membersTableBody").replaceChildren(); toggleSathiPopover(false); toggleDrawer(false);
-      $("applicantBannerName").textContent="—"; $("directModeSelectors").classList.add("hidden"); switchStep(1);
+      $("applicantBannerName").textContent="—"; $("directModeSelectors").classList.add("hidden"); switchStep(1,{push:false,replace:true});
     }
     mode=next; document.body.dataset.workspace=mode;
     const citizen=mode==="citizen";
@@ -640,6 +771,7 @@
     $("civicSkip").href=citizen ? "#civicWorkspace" : "#citizenContentContainer";
     if (reset) { remember(); $(citizen ? "civicWorkspace":"citizenContentContainer").focus({preventScroll:true}); }
     render();
+    if (reset) announceCurrentStepVoice();
   }
   function localize() {
     document.querySelectorAll("[data-civic]").forEach(n => { n.textContent=t(n.dataset.civic); });
@@ -647,8 +779,50 @@
       node.dataset.english ??= node.textContent;
       node.textContent=GATE_COPY[node.dataset.gate]?.[CIVIC_LANGUAGES.indexOf(state.targetLang)-1] || node.dataset.english;
     }
-    flow.turns=flow.turns.map(turn=>turn.welcomePreview ? openingTurn(turn.welcomePreview) : turn);
+    if (statusText) $(flow.workspace ? "civicStatus" : "gateStatus").textContent=statusText();
+    const inline=$("gateInline").querySelector("button");
+    if (inline) inline.textContent=t("inlineConsent");
+    if (gateway?.frame) gateway.frame.title=gatewayLabel();
+    if ($("civicTraceDialog").open) { $("civicTraceBody").replaceChildren(); drawTrace($("civicTraceBody")); }
+    if (flow.workspace) translateReplies();
     $("civicQuery").placeholder=t("ask")+"…"; $("civicMic").setAttribute("aria-label",t("speak")); render();
+  }
+  function restoreVisitFromServer(visit) {
+    if (!visit?.fid || !visit.selected) return;
+    flow.fid=visit.fid; flow.selectedId=visit.workspace && visit.member ? visit.member : visit.selected;
+    run(signal=>enterWorkspace(signal,visit));
+  }
+  function onCitizenHistory(event) {
+    const visit=event.state?.civicVisit;
+    if (!visit) return;
+    if (visit.mode==="operator") {
+      if (mode!=="operator") { clearContext({},false); setMode("operator",false); announceCurrentStepVoice(); }
+      return;
+    }
+    if (mode==="citizen" && !visit.workspace && !flow.workspace && !visit.fid && !flow.verified) return;
+    if (!$("policySimulatorModal").classList.contains("hidden")) closePolicySimulatorModal();
+    const {fid,verified,dossier,connectedId}=flow;
+    const sameFamily=verified && fid===visit.fid;
+    // Keep drafts and uploads in this tab only. A reset or sign-out drops the saved flow.
+    const resume=sameFamily && (flow.workspace ? flow : flow.resume);
+    clearContext({},false);
+    if (mode!=="citizen") setMode("citizen",false);
+    if (!visit.workspace) {
+      if (sameFamily) {
+        Object.assign(flow,{fid,verified,dossier,connectedId,manual:!!visit.manual,resume});
+        directoryOptions(dossier,visit.selected);
+        $("gateFamilyId").value=fid;
+        $("gateIdentity").value=t("redacted");
+      }
+      render(); remember(); announceCurrentStepVoice();
+      $("civicWorkspace").focus({preventScroll:true});
+      requestAnimationFrame(()=>window.scrollTo({top:0,behavior:"instant"}));
+    } else if (resume && resume.selectedId===visit.selected) {
+      flow=resume; flow.progress=0; translateReplies();
+      render(); $("civicQuery").focus({preventScroll:true}); announceCurrentStepVoice();
+    } else {
+      render(); restoreVisitFromServer(visit);
+    }
   }
   document.addEventListener("DOMContentLoaded",() => {
     const visit=history.state?.civicVisit;
@@ -664,12 +838,12 @@
     };
     for (const link of document.querySelectorAll("[data-profile]")) link.onclick=()=>{
       clearContext(); $("gateFamilyId").value="UP-FID-2026-"+link.dataset.profile;
-      $("gateIdentity").value="[Aadhaar Redacted]";
+      $("gateIdentity").value=t("redacted");
       render(); $("gateSend").focus();
     };
-    $("gateMember").onchange=e=>{ closeGateway(); flow.selectedId=e.target.value; flow.manual=false; paintGate(); remember(); };
+    $("gateMember").onchange=e=>{ closeGateway(); flow.selectedId=e.target.value; flow.manual=false; paintGate(); remember(); announceCurrentStepVoice(); };
     $("gateConnect").onclick=()=>launchGateway(false,true);
-    $("gateSkip").onclick=()=>{ closeGateway(); flow.manual=true; paintGate(); remember(); message(t("manual")); };
+    $("gateSkip").onclick=()=>{ closeGateway(); flow.manual=true; paintGate(); remember(); message(()=>t("manual")); announceCurrentStepVoice(); };
     function openChat() {
       closeGateway();
       run(signal=>enterWorkspace(signal))?.then(()=>{
@@ -690,7 +864,7 @@
       $("historyCode").focus();
     };
     $("gateSignOut").onclick=()=>{
-      clearContext(); render(); $("gateFamilyId").focus();
+      clearContext(); render(); $("gateFamilyId").focus(); announceCurrentStepVoice();
       run(signal=>api("/api/auth/sandbox-signout",{},signal));
     };
     $("civicComposer").onsubmit=submitChat; $("civicMic").onclick=mic;
@@ -711,11 +885,9 @@
     const media=matchMedia("(max-width:780px)"); collapse(media.matches);
     media.addEventListener("change",e => collapse(e.matches)); toggle.onclick=() => collapse(!rail.hidden);
     document.addEventListener("civic-language",localize);
-    $("voiceGuideToggleBtn").addEventListener("click",() => {if (mode==="citizen" && state.voiceGuideEnabled) announce($("civicThread").querySelector(".bot-card:last-of-type")?.innerText || t("welcome"));});
+    state.citizenGuidePrompt = citizenGuidePrompt;
     localize(); setMode(visit?.mode==="operator" ? "operator":"citizen",false);
-    if (visit?.fid && visit.selected) {
-      flow.fid=visit.fid; flow.selectedId=visit.workspace && visit.member ? visit.member : visit.selected;
-      run(signal=>enterWorkspace(signal,visit));
-    }
+    window.addEventListener("popstate",onCitizenHistory);
+    if (mode==="citizen") restoreVisitFromServer(visit);
   });
 })();

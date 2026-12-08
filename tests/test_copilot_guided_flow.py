@@ -345,6 +345,8 @@ def test_saved_chat_resumes_in_another_session(client, tmp_path, monkeypatch):
     assert history(fresh, "resume", code=code, member_id=citizen("881942", 2)["member_id"]).status_code == 404
     restored = history(fresh, "resume", code=code).json()["exchanges"]
     assert [e["question"] for e in restored] == [pair["question"], "Thanks"]
+    assert restored[-1]["lang"] == "en"
+    assert restored[-1]["translations"]["bho"] != restored[-1]["answer"]
     observed = []
     original = server.turn_reply
     def record_context(req, *args):
@@ -614,6 +616,14 @@ def test_vishwakarma_document_conversation(client, monkeypatch, online):
     scheme = next(s for s in load_schemes_config() if s["scheme_id"] == "up_vishwakarma_2")
     assert first["bullets"] == [s["label_en"] for s in scheme["document_slots"] if s["required"]]
     assert first["chat_provider"] == ("Groq (test)" if online else "Local catalog fallback")
+    if online:
+        assert first["translation_signature"]
+        assert first["translated_bullets"]["en"] == first["bullets"]
+        assert len(first["translated_bullets"]["bho"]) == len(first["bullets"])
+        assert first["translated_bullets"]["bho"] != first["bullets"]
+    else:
+        assert first["translations"]["en"]["bullets"] == first["bullets"]
+        assert len(first["translations"]["bho"]["bullets"]) == len(first["bullets"])
     again = ask(question)
     assert again["bullets"] == first["bullets"] and again["opening"] != first["opening"]
     cheque = ask("Can I use a cancelled cheque instead of a passbook? My account is 1234 5678 9012.")
@@ -707,3 +717,53 @@ def test_text_first_authorized_flow(client, lang):
             assert info["preview"]["track_a_fast_track"][0]["scheme_id"] == PENSION
     assert turn("1",family_id=fid,member_id=mid)["action"] == "pack"
     assert client.post(PACK,json=dict(who,scheme_id=PENSION)).status_code == 200
+
+
+@pytest.mark.parametrize("question", ["hello", "thanks", "Harihar Ram", "my granddaughter", "next",
+                                      "what documents do I need for old age pension?", "old age pension income cap"])
+def test_saved_civic_reply_switches_language_without_replaying(client, monkeypatch, question):
+    who = citizen()
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    # The new checklist flow asks for an introduction once, with a local fallback.
+    model = Mock(return_value=(None, "Unavailable"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    body = dict(who, message=question, manual_mode=True)
+    data = client.post("/api/copilot/message", json=dict(body, target_lang="bho")).json()
+    assert model.call_count == (1 if "documents" in question else 0)
+    assert set(data["translations"]) == set(server.LANGS)
+    for language, view in data["translations"].items():
+        other = client.post("/api/copilot/message", json=dict(body, target_lang=language)).json()
+        assert view == {key: other[key] for key in ("opening", "bullets", "prompt", "reply")}
+        assert data["member_id"] == other["member_id"] and data["action"] == other["action"]
+    assert data["translations"]["en"]["reply"] != data["translations"]["bho"]["reply"]
+
+
+def test_catalog_language_coverage_and_one_lookup(client, monkeypatch):
+    from src.catalog_translations import catalog_text
+    for scheme in load_schemes_config():
+        for field in ("benefit_summary", "disbursement_timeline"):
+            for code in ("hi", "bho", "awa", "ur"):
+                assert catalog_text(scheme[field], code) != scheme[field]
+    who = citizen()
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    model = Mock(return_value=(None, "Unavailable"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    data = client.post("/api/copilot/message", json=dict(who, message="How much can I claim from old age pension?")).json()
+    assert model.call_count == 1
+    assert all("₹1,000" in view["reply"] for view in data["translations"].values())
+
+
+def test_only_model_reply_is_translated_not_history_or_household(client, monkeypatch):
+    who = citizen()
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    model = Mock(side_effect=[("Please check your receipt.", "Groq (test)"), ("आपन रसीद देखीं।", "Groq (test)")])
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    data = client.post("/api/copilot/message", json=dict(who, message="Can you explain payment timing?")).json()
+    payload = {"text": data["opening"], "signature": data["translation_signature"], "target_lang": "bho"}
+    url = "/api/copilot/translate-reply"
+    assert client.post(url, json=dict(payload, text="different text")).status_code == 400
+    assert client.post(url, json=payload).json()["text"] == "आपन रसीद देखीं।"
+    prompt = model.call_args.args[0]
+    assert "receipt" in prompt and "Bhojpuri" in prompt
+    assert who["family_id"] not in prompt and "Harihar Ram" not in prompt and "payment timing" not in prompt
+    assert model.call_count == 2

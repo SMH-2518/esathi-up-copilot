@@ -368,7 +368,7 @@ def test_portal_pack_zip_enforces_kb_limits_and_blocks_non_ready():
     assert b"Ramesh Kumar" not in pdf_resp.content
 
 
-def test_frontend_floating_sathi_and_high_contrast_css():
+def test_frontend_floating_sathi_and_dark_mode_css():
     html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
     css = (ROOT / "frontend" / "styles.css").read_text(encoding="utf-8")
 
@@ -378,8 +378,9 @@ def test_frontend_floating_sathi_and_high_contrast_css():
     # Floating Sathi must live outside #stepSection2 and outside </main>
     assert html.index("</main>") < html.index('id="sathiFab"') < html.index('id="sathiPopover"')
     assert "[dir=\"rtl\"] .sathi-fab" in css
-    assert "body.high-contrast #sathiFab" in css
-    assert "body.high-contrast #sathiPopover" in css
+    assert 'id="darkModeBtn"' in html and "High Contrast" not in html
+    assert "body.dark-mode #sathiFab" in css
+    assert "body.dark-mode #sathiPopover" in css
 
     js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     assert "sathiThinkingBubble" in js
@@ -389,4 +390,4 @@ def test_frontend_floating_sathi_and_high_contrast_css():
     assert "साथी सोचत बा..." in js
     assert "साथी सोचत अहै..." in js
     assert "@keyframes sathiDotPulse" in css
-    assert "body.high-contrast #sathiThinkingBubble" in css
+    assert "body.dark-mode #sathiThinkingBubble" in css

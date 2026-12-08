@@ -62,329 +62,6 @@ body {
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
 }
 
-/* =========================================================================
-   SLEEK MODERN DARK MODE (body.high-contrast / body.dark-mode)
-   Canvas: #0B1120 / #0F172A | Cards: #1E293B | Borders: #334155
-   Text: #F1F5F9 | Muted: #94A3B8 | Accents: #38BDF8 (sky) & #34D399 (emerald)
-   ========================================================================= */
-body.high-contrast,
-body.dark-mode {
-  background-color: #0B1120 !important;
-  color: #F1F5F9 !important;
-}
-
-body.high-contrast main,
-body.high-contrast section,
-body.high-contrast .gigw-utility-bar,
-body.high-contrast footer,
-body.dark-mode main,
-body.dark-mode section,
-body.dark-mode .gigw-utility-bar,
-body.dark-mode footer {
-  background-color: #0B1120 !important;
-  color: #F1F5F9 !important;
-  border-color: #334155 !important;
-}
-
-body.high-contrast .up-masthead,
-body.high-contrast nav,
-body.high-contrast .bg-white,
-body.high-contrast .slide-over-drawer,
-body.high-contrast #sathiPopover,
-body.high-contrast .sathi-popover,
-body.high-contrast #welcomeModal > div,
-body.high-contrast #portalFilingKitCard,
-body.high-contrast #copyPasteAssistCard,
-body.high-contrast #sandboxPickerPanel,
-body.high-contrast .home-feature-card,
-body.dark-mode .up-masthead,
-body.dark-mode nav,
-body.dark-mode .bg-white,
-body.dark-mode .slide-over-drawer,
-body.dark-mode #sathiPopover,
-body.dark-mode .sathi-popover,
-body.dark-mode #welcomeModal > div,
-body.dark-mode #portalFilingKitCard,
-body.dark-mode #copyPasteAssistCard,
-body.dark-mode #sandboxPickerPanel,
-body.dark-mode .home-feature-card {
-  background-color: #1E293B !important;
-  background-image: none !important;
-  color: #F1F5F9 !important;
-  border-color: #334155 !important;
-}
-
-body.high-contrast .home-hero-card,
-body.dark-mode .home-hero-card {
-  background: linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #0C4A6E 100%) !important;
-  border-color: #334155 !important;
-  color: #F1F5F9 !important;
-}
-
-body.high-contrast .carousel-shell,
-body.dark-mode .carousel-shell {
-  background-color: rgba(15, 23, 42, 0.8) !important;
-  border-color: #334155 !important;
-}
-
-body.high-contrast .up-masthead,
-body.dark-mode .up-masthead {
-  border-bottom: 2px solid #38BDF8 !important;
-}
-
-body.high-contrast .bg-slate-50,
-body.high-contrast .bg-slate-100,
-body.high-contrast .bg-slate-200,
-body.high-contrast .bg-slate-800,
-body.high-contrast .bg-slate-900,
-body.high-contrast .bg-slate-950,
-body.high-contrast .bg-indigo-50,
-body.high-contrast .bg-indigo-900,
-body.high-contrast .bg-blue-100,
-body.high-contrast .bg-blue-900,
-body.high-contrast .bg-gradient-to-r,
-body.high-contrast #portalLinkHeaderBar,
-body.high-contrast table,
-body.high-contrast thead,
-body.high-contrast tbody,
-body.high-contrast tr,
-body.high-contrast th,
-body.high-contrast td,
-body.dark-mode .bg-slate-50,
-body.dark-mode .bg-slate-100,
-body.dark-mode .bg-slate-200,
-body.dark-mode .bg-slate-800,
-body.dark-mode .bg-slate-900,
-body.dark-mode .bg-slate-950,
-body.dark-mode .bg-indigo-50,
-body.dark-mode .bg-indigo-900,
-body.dark-mode .bg-blue-100,
-body.dark-mode .bg-blue-900,
-body.dark-mode .bg-gradient-to-r,
-body.dark-mode #portalLinkHeaderBar,
-body.dark-mode table,
-body.dark-mode thead,
-body.dark-mode tbody,
-body.dark-mode tr,
-body.dark-mode th,
-body.dark-mode td {
-  background-color: #0F172A !important;
-  background-image: none !important;
-  color: #F1F5F9 !important;
-  border-color: #334155 !important;
-}
-
-body.high-contrast #highContrastBtn,
-body.high-contrast #highContrastBtn *,
-body.dark-mode #highContrastBtn,
-body.dark-mode #highContrastBtn * {
-  background-color: #38BDF8 !important;
-  color: #0B1120 !important;
-  border-color: #38BDF8 !important;
-}
-
-body.high-contrast h1,
-body.high-contrast h2,
-body.high-contrast h3,
-body.high-contrast h4,
-body.high-contrast p,
-body.high-contrast span,
-body.high-contrast div,
-body.high-contrast label,
-body.high-contrast th,
-body.high-contrast td,
-body.high-contrast code,
-body.high-contrast .text-\[\#1D0A69\],
-body.high-contrast #portalHeading,
-body.high-contrast .text-blue-900,
-body.high-contrast .text-emerald-950,
-body.high-contrast .text-red-950 {
-  color: #F1F5F9 !important;
-}
-
-body.high-contrast [class*="text-slate-"],
-body.high-contrast [class*="text-gray-"],
-body.high-contrast .text-blue-200,
-body.high-contrast .text-indigo-100,
-body.high-contrast .text-indigo-200,
-body.high-contrast #portalSubheading,
-body.high-contrast #govTagline {
-  color: #94A3B8 !important;
-}
-
-body.high-contrast .text-emerald-700,
-body.high-contrast .text-emerald-800,
-body.high-contrast .text-emerald-900,
-body.high-contrast #familyVerifiedBadge,
-body.high-contrast #badgeMaskStatus {
-  color: #34D399 !important;
-  border-color: #10B981 !important;
-}
-
-body.high-contrast .text-red-600,
-body.high-contrast .text-red-700,
-body.high-contrast .text-red-800,
-body.high-contrast #familyErrorContainer,
-body.high-contrast #auditErrorContainer {
-  color: #FCA5A5 !important;
-  border-color: #F87171 !important;
-}
-
-body.high-contrast input::placeholder,
-body.high-contrast textarea::placeholder {
-  color: #94A3B8 !important;
-  opacity: 1 !important;
-}
-
-body.high-contrast :focus-visible {
-  outline: 2px solid #38BDF8 !important;
-  outline-offset: 2px !important;
-}
-
-body.high-contrast .up-crest circle,
-body.high-contrast .up-crest path,
-body.high-contrast .up-crest line,
-body.high-contrast .up-crest polygon {
-  stroke: #38BDF8 !important;
-  fill: #0F172A !important;
-}
-
-body.high-contrast a,
-body.high-contrast .accent-label,
-body.high-contrast .text-amber-800,
-body.high-contrast .text-amber-900,
-body.high-contrast .text-amber-300,
-body.high-contrast .text-amber-400,
-body.high-contrast .text-blue-700,
-body.high-contrast .dropzone-container span.underline,
-body.high-contrast #targetSchemeBanner,
-body.high-contrast #modeBadge {
-  color: #38BDF8 !important;
-}
-
-body.high-contrast .step-item {
-  background-color: #0F172A !important;
-  border: 1.5px solid #334155 !important;
-}
-body.high-contrast .step-item.active {
-  border: 2px solid #38BDF8 !important;
-  background-color: #1E293B !important;
-}
-body.high-contrast .step-item.active .step-circle {
-  background-color: #38BDF8 !important;
-  color: #0B1120 !important;
-  border: 2px solid #38BDF8 !important;
-}
-body.high-contrast .step-item.completed .step-circle {
-  background-color: #064E3B !important;
-  color: #34D399 !important;
-  border: 2px solid #34D399 !important;
-}
-body.high-contrast .step-item.inactive .step-circle {
-  background-color: #1E293B !important;
-  color: #94A3B8 !important;
-  border: 1.5px solid #475569 !important;
-}
-
-body.high-contrast button,
-body.high-contrast .gov-btn,
-body.high-contrast input[type="text"],
-body.high-contrast input[type="file"],
-body.high-contrast input[type="number"],
-body.high-contrast select,
-body.high-contrast textarea,
-body.high-contrast [role="button"] {
-  background-color: #1E293B !important;
-  color: #F1F5F9 !important;
-  border: 1.5px solid #334155 !important;
-}
-
-body.high-contrast #lookupFamilyBtn,
-body.high-contrast #lookupFamilyBtn *,
-body.high-contrast #runAuditBtn,
-body.high-contrast #runAuditBtn *,
-body.high-contrast #fileAppBtn,
-body.high-contrast #fileAppBtn *,
-body.high-contrast #sendChatBtn,
-body.high-contrast #sendChatBtn *,
-body.high-contrast #openDrawerBtn,
-body.high-contrast #openDrawerBtn *,
-body.high-contrast #homeStartFamilyBtn,
-body.high-contrast #homeStartFamilyBtn * {
-  background-color: #38BDF8 !important;
-  color: #0B1120 !important;
-  border-color: #38BDF8 !important;
-}
-
-body.high-contrast #openSimulatorBtn,
-body.high-contrast #openSimulatorBtn * {
-  background-color: #34D399 !important;
-  color: #0B1120 !important;
-  border-color: #34D399 !important;
-}
-
-body.high-contrast button:hover,
-body.high-contrast .gov-btn:hover,
-body.high-contrast [role="button"]:hover {
-  border-color: #38BDF8 !important;
-}
-
-body.high-contrast .bg-indigo-100 {
-  background-color: #0F172A !important;
-  color: #38BDF8 !important;
-  border: 1px solid #38BDF8 !important;
-}
-
-body.high-contrast .bg-red-50,
-body.high-contrast .bg-red-100,
-body.high-contrast .border-red-200,
-body.high-contrast .border-red-400,
-body.high-contrast #scoreBannerCard.border-red-400 {
-  background-color: rgba(127, 29, 29, 0.35) !important;
-  border: 1.5px solid #F87171 !important;
-  color: #FECACA !important;
-}
-
-body.high-contrast .bg-emerald-50,
-body.high-contrast .bg-emerald-100,
-body.high-contrast .border-emerald-200,
-body.high-contrast .border-emerald-300,
-body.high-contrast .border-emerald-500,
-body.high-contrast #scoreBannerCard.border-emerald-500,
-body.high-contrast #receiptResultCard {
-  background-color: rgba(6, 78, 59, 0.35) !important;
-  border: 1.5px solid #34D399 !important;
-  color: #A7F3D0 !important;
-}
-
-body.high-contrast .bg-amber-50,
-body.high-contrast .bg-amber-100,
-body.high-contrast .border-amber-200,
-body.high-contrast .border-amber-300,
-body.high-contrast #vernacularAudioBox,
-body.high-contrast #step3LockedBanner {
-  background-color: rgba(120, 53, 15, 0.35) !important;
-  border: 1.5px solid #FBBF24 !important;
-  color: #FDE68A !important;
-}
-
-body.high-contrast pre {
-  background-color: #0F172A !important;
-  color: #38BDF8 !important;
-  border: 1px solid #334155 !important;
-}
-
-body.high-contrast .dropzone-container,
-body.high-contrast .slot-card {
-  background-color: #0F172A !important;
-  color: #F1F5F9 !important;
-  border: 2px dashed #475569 !important;
-}
-body.high-contrast .dropzone-container.dragover {
-  background-color: #1E293B !important;
-  border-color: #38BDF8 !important;
-}
-
 /* RTL Support for Urdu / Kashmiri / Sindhi */
 [dir="rtl"] {
   text-align: right;
@@ -400,29 +77,6 @@ body.high-contrast .dropzone-container.dragover {
 [dir="rtl"] .sathi-popover {
   right: auto;
   left: 1.5rem;
-}
-
-body.high-contrast #sathiFab,
-body.high-contrast #sathiFab *,
-body.high-contrast .sathi-fab,
-body.high-contrast .sathi-fab * {
-  background-color: #38BDF8 !important;
-  color: #0B1120 !important;
-  border-color: #7DD3FC !important;
-}
-body.high-contrast #sathiFab,
-body.high-contrast .sathi-fab {
-  border: 2px solid #7DD3FC !important;
-}
-
-body.high-contrast #sathiPopover > div:first-child {
-  background-color: #0F172A !important;
-  color: #F1F5F9 !important;
-  border-bottom: 1px solid #334155 !important;
-}
-
-body.high-contrast #chatMessages {
-  background-color: #0B1120 !important;
 }
 
 /* Stepper Component */
@@ -515,29 +169,6 @@ body.high-contrast #chatMessages {
 
 .sathi-thinking-dot:nth-child(3) {
   animation-delay: 0.4s;
-}
-
-body.high-contrast #sathiThinkingBubble {
-  background-color: #1E293B !important;
-  color: #38BDF8 !important;
-  border: 1.5px solid #38BDF8 !important;
-}
-
-body.high-contrast .sathi-thinking-dot {
-  background-color: #38BDF8 !important;
-}
-
-body.high-contrast #serverWarmupPill,
-body.high-contrast #preflightProofGrid > div,
-body.high-contrast #householdKpiStrip > div,
-body.high-contrast #familyVerifiedBanner,
-body.high-contrast #step3PostActions,
-body.high-contrast .blur-heatmap-box,
-body.high-contrast #edgePrivacyProofSection,
-body.high-contrast .ai-proof-tile {
-  background-color: #1E293B !important;
-  color: #F1F5F9 !important;
-  border: 1px solid #334155 !important;
 }
 
 /* Pulse animation for live voice mic */
@@ -709,49 +340,6 @@ body.high-contrast .ai-proof-tile {
   left: 0.75rem;
 }
 
-/* Dark Mode compatibility for india.gov.in #homeView sections */
-body.high-contrast .india-hero,
-body.dark-mode .india-hero,
-body.high-contrast .india-schemes-band,
-body.dark-mode .india-schemes-band {
-  background: linear-gradient(135deg, #070B1E 0%, #0F172A 60%, #1E293B 100%) !important;
-}
-
-body.high-contrast .home-mission-card,
-body.high-contrast .home-stats-strip,
-body.high-contrast .home-split-services,
-body.high-contrast .home-cat-card,
-body.high-contrast .home-guardrail-row,
-body.high-contrast .home-spotlight-row,
-body.high-contrast .home-dir-card,
-body.high-contrast .home-how-card,
-body.dark-mode .home-mission-card,
-body.dark-mode .home-stats-strip,
-body.dark-mode .home-split-services,
-body.dark-mode .home-cat-card,
-body.dark-mode .home-guardrail-row,
-body.dark-mode .home-spotlight-row,
-body.dark-mode .home-dir-card,
-body.dark-mode .home-how-card {
-  background-color: #1E293B !important;
-  color: #F1F5F9 !important;
-  border-color: #334155 !important;
-}
-
-body.high-contrast #heroSearchInput,
-body.high-contrast #bandSchemeSearchInput,
-body.dark-mode #heroSearchInput,
-body.dark-mode #bandSchemeSearchInput {
-  color: #F1F5F9 !important;
-}
-
-body.high-contrast #heroSearchBtn,
-body.dark-mode #heroSearchBtn {
-  background-color: #D92332 !important;
-  color: #FFFFFF !important;
-  border-color: #D92332 !important;
-}
-
 /* Bold india.gov.in Hero Typography & Pure-White Carousel Cards */
 .india-hero-title {
   font-size: clamp(3rem, 5.2vw, 4.4rem);
@@ -768,22 +356,6 @@ body.dark-mode #heroSearchBtn {
   transform: translateY(-4px);
   box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.14);
   border-color: rgba(217, 35, 50, 0.45);
-}
-
-body.high-contrast .scheme-carousel-card,
-body.dark-mode .scheme-carousel-card,
-body.high-contrast .scheme-detail-card,
-body.dark-mode .scheme-detail-card {
-  background-color: #1E293B !important;
-  color: #F1F5F9 !important;
-  border-color: #334155 !important;
-}
-
-body.high-contrast #schemeDetailCheckEligBtn,
-body.dark-mode #schemeDetailCheckEligBtn {
-  background-color: #D92332 !important;
-  color: #FFFFFF !important;
-  border-color: #D92332 !important;
 }
 
 @keyframes scaleIn {
@@ -837,3 +409,63 @@ body[data-workspace="citizen"] :is(#operatorFooter,#techDrawer) { display:none; 
   #verificationGate,#verifiedWorkspace { grid-template-columns:minmax(0,1fr); }
   .gate-heading { padding:1rem 1.2rem; }.assurance-steps li { padding:.65rem 0; }
 }
+
+/* Operator views and shared dialogs use the same night palette as the citizen portal. */
+body.dark-mode :is(#citizenContentContainer,#sathiPopover,#policySimulatorModal,#schemeDetailModal,#welcomeModal,#operatorFooter,.up-masthead) {
+  --up-blue: #8fc4ff;
+  --up-border: var(--c-line);
+  --up-surface: var(--c-card);
+  --up-bg: var(--c-canvas);
+  --up-red: #ffa19e;
+  --up-green: var(--c-green);
+}
+body.dark-mode #sathiPopover,
+body.dark-mode :is(.bg-white,.scheme-carousel-card,.scheme-detail-card,.home-how-card,.slot-card) {
+  background-color: var(--c-card);
+  color: var(--c-ink);
+  border-color: var(--c-line);
+}
+body.dark-mode #sathiThinkingBubble > .bg-slate-100,
+body.dark-mode :is(#preflightProofGrid,#householdKpiStrip) > div,
+body.dark-mode :is(.bg-slate-50,.bg-slate-100,.bg-slate-200,.bg-slate-300,.dropzone-container,.bg-sky-50,
+    .bg-indigo-50,.bg-indigo-100,.bg-blue-100) {
+  background-color: var(--night-raised);
+  color: var(--c-ink);
+  border-color: #354f6e;
+}
+body.dark-mode :is(.text-slate-950,.text-slate-900,.text-slate-800,.text-slate-700,.text-indigo-900,.text-blue-900) { color: var(--c-ink); }
+body.dark-mode :is(.text-slate-400,.text-slate-500,.text-slate-600,.text-gray-500,.text-gray-600) { color: var(--c-muted); }
+body.dark-mode :is(.border-slate-100,.border-slate-200,.border-slate-300,.border-gray-300,.border-indigo-200,.border-blue-200) { border-color: var(--c-line); }
+body.dark-mode :is(.text-blue-700,.text-sky-800,[class~="text-[#1D0A69]"],[class~="text-[#100D59]"],[class~="text-[#0E1248]"],[class~="text-[#15186B]"]) { color: var(--c-navy); }
+body.dark-mode :is(.bg-amber-50,.bg-amber-100) { color: #ffde9f; background-color: #42311d; border-color: #795a30; }
+body.dark-mode :is(.text-amber-700,.text-amber-800,.text-amber-900) { color: #ffcf81; }
+body.dark-mode :is(.bg-emerald-50,.bg-emerald-100) { background-color: var(--c-mint); border-color: var(--night-green-border); }
+body.dark-mode :is(.text-emerald-700,.text-emerald-800,.text-emerald-900,.text-emerald-950) { color: var(--c-green); }
+body.dark-mode :is(.bg-red-50,.bg-red-100,.bg-rose-50,.bg-rose-100) { color: #ffd1d3; background-color: #412434; border-color: #77415a; }
+body.dark-mode :is(.text-red-600,.text-red-700,.text-red-800,.text-red-900,.text-red-950,.text-rose-800,[class~="text-[#D92332]"]) { color: #ffadb4; }
+body.dark-mode :is(.bg-amber-400,.bg-amber-400 *) { color: #0b223c; }
+body.dark-mode :is([class~="bg-[#1D0A69]"],.bg-indigo-800,.bg-indigo-900) { background-color: #1a4884; color: #eff6ff; }
+body.dark-mode :is(#citizenContentContainer,#policySimulatorModal,#welcomeModal,#schemeDetailModal,#sathiPopover,#techDrawer)
+  :is(input:not([type=range],[type=checkbox],[type=radio]),select,textarea) {
+  color: var(--c-ink);
+  background: var(--night-field);
+  border-color: var(--portal-border);
+}
+body.dark-mode :is(#citizenContentContainer,#policySimulatorModal,#techDrawer) :is(th,td,tr,thead,tbody,table) {
+  color: var(--c-ink);
+  border-color: var(--c-line);
+}
+body.dark-mode :is(#citizenContentContainer,#policySimulatorModal) :is(th, thead) { background: var(--night-raised); }
+body.dark-mode :is(.step-item.inactive .step-circle,.step-item.step-locked .step-circle) {
+  background: #213b59; color: #c6d8ec; border-color: #456589;
+}
+body.dark-mode .step-item.completed .step-circle { background: var(--c-mint); color: var(--c-green); border-color: #338d7b; }
+body.dark-mode #homeView div[class~="bg-[#D92332]"] { background-color: #85243f; }
+body.dark-mode #policySimulatorModal input:is([type=range],[type=checkbox]) { accent-color: var(--c-navy); }
+body.dark-mode #sathiFab { background: #1c579b; border-color: #74a1d2; color: white; }
+body.dark-mode #sathiPopover > div:first-child { background: var(--portal-header); color: white; }
+body.dark-mode #chatMessages { background: var(--night-field); }
+body.dark-mode .sathi-thinking-dot { background: var(--c-navy); }
+body.dark-mode :is(#sathiPopover,#techDrawer,#schemeDetailModal,#policySimulatorModal,#welcomeModal) > div { border-color: var(--c-line); }
+body.dark-mode :is(.bg-white,.bg-slate-50,.bg-slate-100):is(button,a):hover,
+body.dark-mode .dropzone-container.dragover { background-color: #24496a; color: white; }

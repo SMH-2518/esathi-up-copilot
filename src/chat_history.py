@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import secrets
 import time
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from cryptography.fernet import Fernet
@@ -24,13 +24,18 @@ _schema = "CREATE TABLE IF NOT EXISTS esathi_chats (chat_key TEXT PRIMARY KEY, e
 LIBRARY_COOKIE = "esathi_chat_library"
 
 
+ChatLanguage = Literal["en", "hi", "bho", "awa", "ur"]
+
+
 class Exchange(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     answer: str = Field(min_length=1, max_length=4000)
+    lang: ChatLanguage | None = None
+    translations: dict[ChatLanguage, Annotated[str, Field(max_length=4000)]] | None = None
 
 
 class HistoryRequest(BaseModel):
-    target_lang: Literal["en", "hi", "bho", "awa", "ur"] = "en"
+    target_lang: ChatLanguage = "en"
     family_id: str = Field(max_length=80)
     member_id: str = Field(max_length=80)
     action: Literal["load", "save", "resume", "delete", "open", "new"] = "load"
@@ -74,7 +79,7 @@ def read_chat(key):
     return json.loads(row[0]) if row else None
 
 
-def append_exchange(key, question, answer, turn_id, lang="en"):
+def append_exchange(key, question, answer, turn_id, lang="en", translations=None):
     with database(write=True) as (execute, lock):
         row = execute("SELECT exchanges,summary_title FROM esathi_chats WHERE chat_key=?" + lock, (key,)).fetchone()
         if not row:
@@ -83,6 +88,8 @@ def append_exchange(key, question, answer, turn_id, lang="en"):
         if turn_id and any(e.get("id") == turn_id for e in entries):
             return row[1] or summarize_chat(entries)
         entries.append({"question": question[:1000], "answer": answer[:4000], "id": turn_id, "lang": lang})
+        if translations:
+            entries[-1]["translations"] = {code: view["reply"][:4000] for code, view in translations.items() if code != lang}
         entries = entries[-LIMIT:]
         title = summarize_chat(entries)
         execute("UPDATE esathi_chats SET exchanges=?,summary_title=? WHERE chat_key=?", (json.dumps(entries, ensure_ascii=False), title, key))
@@ -123,7 +130,7 @@ def history(req: HistoryRequest, request: Request, response: Response):
         if req.action == "new" or (req.action == "save" and not code):
             code = secrets.token_urlsafe(24)
             key = chat_key(fid, mid, code)
-            entries = [item.model_dump() for item in req.exchanges] if req.action == "save" else []
+            entries = [item.model_dump(exclude_none=True) for item in req.exchanges] if req.action == "save" else []
             title = summarize_chat([dict(e, lang=req.target_lang) for e in entries])
             execute("INSERT INTO esathi_chats(chat_key,exchanges,summary_title) VALUES (?,?,?)",
                     (key, json.dumps(entries, ensure_ascii=False), title))

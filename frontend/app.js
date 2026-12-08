@@ -125,7 +125,7 @@ const UI_STRINGS = {
     copied: "Copied!",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "Skip to Main Content",
-    contrastLabel: "High Contrast",
+    darkModeLabel: "Dark mode",
     lightModeLabel: "Light Mode",
     navHomeLabel: "Home",
     btnBackHome: "Home",
@@ -406,7 +406,7 @@ const UI_STRINGS = {
     copied: "कॉपी हो गया",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाएँ",
-    contrastLabel: "उच्च कंट्रास्ट",
+    darkModeLabel: "डार्क मोड",
     lightModeLabel: "लाइट मोड",
     navHomeLabel: "होम",
     btnBackHome: "होम",
@@ -687,7 +687,7 @@ const UI_STRINGS = {
     copied: "कॉपी हो गइल",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाईं",
-    contrastLabel: "उच्च कंट्रास्ट",
+    darkModeLabel: "डार्क मोड",
     lightModeLabel: "लाइट मोड",
     navHomeLabel: "होम",
     btnBackHome: "होम",
@@ -968,7 +968,7 @@ const UI_STRINGS = {
     copied: "कॉपी होइ गवा",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जावा",
-    contrastLabel: "उच्च कंट्रास्ट",
+    darkModeLabel: "डार्क मोड",
     lightModeLabel: "लाइट मोड",
     navHomeLabel: "होम",
     btnBackHome: "होम",
@@ -1249,7 +1249,7 @@ const UI_STRINGS = {
     copied: "نقل ہو گیا",
     govTagline: "حکومت اتر پردیش | Government of Uttar Pradesh",
     skipToMain: "مرکزی مواد پر جائیں",
-    contrastLabel: "زیادہ تضاد",
+    darkModeLabel: "ڈارک موڈ",
     lightModeLabel: "لائٹ موڈ",
     navHomeLabel: "ہوم",
     btnBackHome: "ہوم",
@@ -1445,8 +1445,8 @@ const state = {
   recognition: null,
   sathiOpen: false,
   voiceGuideEnabled: false,
-  lastVoicePromptEn: "",
-  lastVoicePromptHi: "",
+  lastVoicePrompt: "",
+  citizenGuidePrompt: null,
 };
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -1461,13 +1461,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (visit && history.state?.civicVisit?.mode === "operator") restoreVisit(visit);
   loadSandboxFamiliesPicker();
   warmUpBackendServer();
-
-  // Restore saved theme (Dark Mode)
-  try {
-    if (localStorage.getItem("esathi_theme") === "dark") {
-      applyDarkMode(true, { persist: false });
-    }
-  } catch (_) {}
 
   window.addEventListener("popstate", handlePopState);
   if (history.state?.civicVisit?.mode === "operator" && !visit) navigateTo("home", { push: false });
@@ -1897,7 +1890,7 @@ function hideAuditError() {
   if (box) box.classList.add("hidden");
 }
 
-// 1. Accessibility: Font Resizer & High Contrast Toggle
+// 1. Accessibility: Font resizer and technical drawer
 function setupAccessibilityControls() {
   const root = document.documentElement;
   let currentBase = 15;
@@ -1915,32 +1908,9 @@ function setupAccessibilityControls() {
   document.getElementById("fontResetBtn").addEventListener("click", () => setFontSize(15));
   document.getElementById("fontIncBtn").addEventListener("click", () => setFontSize(currentBase + 1));
 
-  const hcBtn = document.getElementById("highContrastBtn");
-  hcBtn.addEventListener("click", () => {
-    const isDark = !document.body.classList.contains("dark-mode");
-    applyDarkMode(isDark);
-  });
-
   document.getElementById("openDrawerBtn").addEventListener("click", () => {
     toggleDrawer(true);
   });
-}
-
-function applyDarkMode(isDark, { persist = true } = {}) {
-  document.body.classList.toggle("high-contrast", isDark);
-  document.body.classList.toggle("dark-mode", isDark);
-  const hcBtn = document.getElementById("highContrastBtn");
-  if (hcBtn) hcBtn.setAttribute("aria-pressed", String(isDark));
-  const iconEl = document.getElementById("themeIcon");
-  if (iconEl) iconEl.textContent = isDark ? "☀️" : "🌙";
-  const lblEl = document.getElementById("contrastLabel");
-  if (lblEl) {
-    const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
-    lblEl.textContent = strings.contrastLabel || "High Contrast";
-  }
-  if (persist) {
-    try { localStorage.setItem("esathi_theme", isDark ? "dark" : "light"); } catch (_) {}
-  }
 }
 
 // Overlap the typing indicator with this text request only.
@@ -2003,6 +1973,14 @@ function setupLanguageSwitcher() {
     choose(button.value);
     dialog.close();
     select.focus({ preventScroll: true });
+  });
+  // A language choice applies to the entire current visit, including history
+  // entries created before the change. Keep their other saved fields intact.
+  window.addEventListener("popstate", () => {
+    const saved = history.state?.esathiVisit;
+    if (saved && saved.language !== state.targetLang) {
+      history.replaceState({...history.state, esathiVisit:{...saved, language:state.targetLang}}, "");
+    }
   });
   window.addEventListener("pagehide", rememberVisit);
   if (visit && Object.hasOwn(UI_STRINGS, visit.language)) {
@@ -2139,7 +2117,9 @@ async function switchLanguage(langCode) {
   if (state.familyData) {
     renderFamilyDisplay(state.familyData);
   }
-  applyDarkMode(document.body.classList.contains("dark-mode"), { persist: false });
+  const railTheme = document.querySelector("#desktopUtilityRail [data-theme-toggle]");
+  railTheme.title = strings.darkModeLabel;
+  railTheme.setAttribute("aria-label", strings.darkModeLabel);
   if (state.isDirectMode) {
     document.getElementById("modeBadge").textContent = strings.modeBadgeDirect;
     document.getElementById("applicantBannerName").textContent = strings.directApplicantName;
@@ -2183,98 +2163,80 @@ async function translateExistingAudit(langCode) {
   }
 }
 
+let guidePlayer;
 function stopGuidedSpeech() {
-  try {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  } catch (_) {}
+  guidePlayer?.stop();
 }
 
-function speakGuidedPrompt(textEn, textHi = "") {
-  state.lastVoicePromptEn = textEn || "";
-  state.lastVoicePromptHi = textHi || textEn || "";
-  if (!state.voiceGuideEnabled || !("speechSynthesis" in window)) return;
-  const useHindi = ["hi", "bho", "awa"].includes(state.targetLang);
-  const spoken = useHindi ? (textHi || textEn) : (textEn || textHi);
-  if (!spoken) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(spoken);
-    utter.lang = useHindi ? "hi-IN" : (state.targetLang === "ur" ? "ur-IN" : "en-IN");
-    utter.rate = 0.96;
-    window.speechSynthesis.speak(utter);
-  } catch (_) {}
+function speakGuidedPrompt(text, force = false) {
+  if ((!state.voiceGuideEnabled && !force) || !text) return;
+  const prompt = text.replace(/\s+/gu, " ").trim();
+  if (!prompt) return;
+  if (state.voiceGuideEnabled) state.lastVoicePrompt = prompt;
+  document.getElementById("html5AudioPlayer")?.pause();
+  guidePlayer?.play(prompt, state.targetLang);
 }
 
-function announceCurrentStepVoice(stepNum) {
-  if (stepNum === 1) {
-    speakGuidedPrompt(
-      "Step 1: Enter your UP Family ID or select a household to discover eligible welfare schemes.",
-      "चरण 1: अपना यूपी फैमिली आईडी दर्ज करें या पात्र सरकारी योजनाएं देखने के लिए परिवार चुनें।"
-    );
+function announceCurrentStepVoice(stepNum = state.currentStep) {
+  if (!state.voiceGuideEnabled) return;
+  if (document.body.dataset.workspace === "citizen") {
+    speakGuidedPrompt(state.citizenGuidePrompt?.());
+    return;
+  }
+  const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
+  if (state.currentView === "home") {
+    speakGuidedPrompt(strings.homeHeroSub);
   } else if (stepNum === 2) {
-    speakGuidedPrompt(
-      `Step 2: Upload required documents for ${state.selectedSchemeName || "your welfare scheme"} or use a Live Jury Specimen, then click Run Pre-Submission Audit.`,
-      `चरण 2: ${state.selectedSchemeName || "चयनित योजना"} के आवश्यक दस्तावेज़ अपलोड करें और प्री-सबमिशन ऑडिट चलाएँ।`
-    );
+    speakGuidedPrompt([strings.step2Title, state.selectedSchemeName, strings.step2Desc, strings.btnRunAuditText].filter(Boolean).join(". "));
   } else if (stepNum === 3) {
-    const isReady = Boolean(state.auditId && state.auditResult && state.auditResult.overall_status === "APPLICATION_READY");
-    if (isReady) {
-      speakGuidedPrompt(
-        "Step 3 unlocked. Your application passed 100 percent of statutory checks. You can download your official PDF, portal ZIP pack, or submit on simulated e-District.",
-        "चरण 3 खुल गया है। आपका आवेदन सभी जांच में सफल रहा है। अब आप आधिकारिक पीडीएफ और पोर्टल पैक डाउनलोड कर सकते हैं।"
-      );
-    } else {
-      speakGuidedPrompt(
-        "Step 3 is locked until Step 2 documents achieve a zero-rejection pass.",
-        "चरण 3 तब तक लॉक है जब तक चरण 2 के सभी दस्तावेज़ सही न हो जाएं।"
-      );
-    }
+    speakGuidedPrompt(isAuditReady() ? strings.step3UnlockedSub : strings.step3LockedDesc);
+  } else {
+    speakGuidedPrompt(strings.s1Subheading);
   }
 }
 
 function setupVoiceGuideControls() {
-  const toggleBtn = document.getElementById("voiceGuideToggleBtn");
-  const labelEl = document.getElementById("voiceGuideLabel");
-  const replayBtn = document.getElementById("voiceGuideReplayBtn");
-  const stopBtn = document.getElementById("voiceGuideStopBtn");
-  if (!toggleBtn) return;
-
-  const syncUi = () => {
-    const on = Boolean(state.voiceGuideEnabled);
-    toggleBtn.setAttribute("aria-pressed", on ? "true" : "false");
-    toggleBtn.className = on
-      ? "px-2.5 py-1 bg-[#1D0A69] text-white border border-[#1D0A69] rounded shadow-sm font-bold flex items-center space-x-1.5"
-      : "px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1.5 text-slate-700";
-    if (labelEl) labelEl.textContent = UI_STRINGS[state.targetLang][on ? "voiceOn" : "voiceOff"];
-    if (replayBtn) replayBtn.classList.toggle("hidden", !on);
-    if (stopBtn) stopBtn.classList.toggle("hidden", !on);
-  };
-
-  toggleBtn.addEventListener("click", () => {
+  const toggle = document.getElementById("voiceGuideToggleBtn");
+  const label = document.getElementById("voiceGuideLabel");
+  const replay = document.getElementById("voiceGuideReplayBtn");
+  const stop = document.getElementById("voiceGuideStopBtn");
+  const status = document.getElementById("voiceGuideStatus");
+  function syncUi() {
+    const on = state.voiceGuideEnabled;
+    const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
+    toggle.setAttribute("aria-pressed", String(on));
+    label.textContent = strings[on ? "voiceOn" : "voiceOff"];
+    toggle.title = label.textContent;
+    replay.title = strings.replay;
+    stop.title = strings.stopAudio;
+    replay.classList.toggle("hidden", !on);
+    stop.classList.toggle("hidden", !on && !toggle.hasAttribute("data-speaking") && status.hidden);
+  }
+  guidePlayer = createGuidePlayer(window.speechSynthesis, window.SpeechSynthesisUtterance, (phase, text) => {
+    toggle.toggleAttribute("data-speaking", phase === "speaking");
+    status.hidden = phase !== "unavailable";
+    status.textContent = status.hidden ? "" : CIVIC_COPY.voiceUnavailable[CIVIC_LANGUAGES.indexOf(state.targetLang)] + " " + text;
+    syncUi();
+  });
+  toggle.addEventListener("click", () => {
     state.voiceGuideEnabled = !state.voiceGuideEnabled;
     syncUi();
-    if (state.voiceGuideEnabled) {
-      announceCurrentStepVoice(state.currentStep || 1);
-    } else {
-      stopGuidedSpeech();
-    }
+    if (state.voiceGuideEnabled) announceCurrentStepVoice();
+    else stopGuidedSpeech();
   });
-
-  if (replayBtn) {
-    replayBtn.addEventListener("click", () => {
-      if (state.lastVoicePromptEn || state.lastVoicePromptHi) {
-        speakGuidedPrompt(state.lastVoicePromptEn, state.lastVoicePromptHi);
-      } else {
-        announceCurrentStepVoice(state.currentStep || 1);
-      }
-    });
-  }
-
-  if (stopBtn) {
-    stopBtn.addEventListener("click", () => stopGuidedSpeech());
-  }
+  replay.addEventListener("click", () => {
+    if (state.lastVoicePrompt) speakGuidedPrompt(state.lastVoicePrompt);
+    else announceCurrentStepVoice();
+  });
+  stop.addEventListener("click", stopGuidedSpeech);
+  document.addEventListener("civic-language", () => {
+    state.lastVoicePrompt = "";
+    stopGuidedSpeech();
+    syncUi();
+    // Wait for the citizen view to finish translating its visible labels.
+    queueMicrotask(() => announceCurrentStepVoice());
+  });
+  window.addEventListener("pagehide", stopGuidedSpeech);
   syncUi();
 }
 
@@ -2315,6 +2277,7 @@ function navigateTo(view, { push = true, replace = false } = {}) {
       window.history.replaceState({ ...history.state, view: "home" }, "", "#home");
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
+    if (document.body.dataset.workspace === "operator") announceCurrentStepVoice();
     return;
   }
 
@@ -2324,6 +2287,8 @@ function navigateTo(view, { push = true, replace = false } = {}) {
 }
 
 function handlePopState(e) {
+  // Citizen navigation is handled by civic.js, not the operator wizard.
+  if (e?.state?.civicVisit?.mode === "citizen") return;
   const rawView = (e && e.state && e.state.view) || (window.location.hash ? window.location.hash.slice(1) : "home");
   if (rawView === "step2" && (state.unlockedStep || 1) < 2) {
     const fallback = state.currentView === "home" ? "home" : "step1";
@@ -2387,7 +2352,7 @@ function switchStep(stepNum, { push = true, replace = false } = {}) {
   }
 
   rememberVisit();
-  announceCurrentStepVoice(stepNum);
+  if (document.body.dataset.workspace === "operator") announceCurrentStepVoice(stepNum);
   return true;
 }
 
@@ -2439,7 +2404,7 @@ function renderFamilyDisplay(d) {
     tdName.className = "p-3.5";
     tdName.innerHTML = `<div class="font-bold text-slate-900"></div><div class="text-xs text-slate-500"></div>`;
     tdName.children[0].textContent = m.name;
-    tdName.children[1].textContent = m.relationship;
+    tdName.children[1].textContent = CIVIC_COPY[m.relationship]?.[CIVIC_LANGUAGES.indexOf(state.targetLang)] || m.relationship;
 
     const tdAge = document.createElement("td");
     tdAge.className = "p-3.5";
@@ -2548,10 +2513,10 @@ async function loadDemoFamily(familyId) {
     }
     if (displayArea) displayArea.classList.remove("hidden");
     const eligSchemes = (state.familyData.members || []).reduce((acc, m) => acc + (m.eligible_schemes || []).length, 0);
-    speakGuidedPrompt(
-      `Household verified for ${state.familyData.household_head} in ${state.familyData.district}. Discovered ${eligSchemes} eligible scheme recommendations.`,
-      `${state.familyData.district} के ${state.familyData.household_head} का परिवार सत्यापित हो गया है। कुल ${eligSchemes} पात्र योजनाएं मिली हैं।`
-    );
+    if (document.body.dataset.workspace === "operator") {
+      const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
+      speakGuidedPrompt(CIVIC_COPY.verified[CIVIC_LANGUAGES.indexOf(state.targetLang)] + ". " + strings.eligible + " " + eligSchemes);
+    }
   } catch (err) {
     if (generation !== verificationGeneration) return;
     if (verifiedBanner) verifiedBanner.classList.add("hidden");
@@ -3073,18 +3038,16 @@ async function runDocumentAudit() {
     if (state.auditResult.overall_status === "APPLICATION_READY") {
       state.unlockedStep = 3;
       updateStepTabsState();
-      speakGuidedPrompt(
-        `Audit passed with score ${state.auditResult.readiness_score} out of 100. All documents are clean and verified. Proceed to Step 3 to download your portal pack.`,
-        `ऑडिट सफल रहा। स्कोर ${state.auditResult.readiness_score} में से 100 है। सभी दस्तावेज़ सही हैं, अब चरण 3 में आवेदन डाउनलोड करें।`
-      );
+      if (document.body.dataset.workspace === "operator") {
+        const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
+        speakGuidedPrompt(CIVIC_COPY.ready[CIVIC_LANGUAGES.indexOf(state.targetLang)] + ". " + strings.step3Desc);
+      }
     } else {
       const topFail = (state.auditResult.document_checks || []).find((c) => !c.passed);
-      const reasonEn = topFail ? `${topFail.label}: ${topFail.message_en}` : "Document discrepancy detected.";
-      const reasonHi = topFail ? `${topFail.label}: ${topFail.fix_localized || topFail.message_localized || topFail.message_en}` : "दस्तावेज़ में त्रुटि पाई गई है।";
-      speakGuidedPrompt(
-        `Rejection risk detected. Score ${state.auditResult.readiness_score} out of 100. ${reasonEn}`,
-        `अस्वीकृति का जोखिम मिला है। स्कोर ${state.auditResult.readiness_score} है। ${reasonHi}`
-      );
+      if (document.body.dataset.workspace === "operator") {
+        const reason = topFail?.fix_localized || topFail?.message_localized || topFail?.message_en || "";
+        speakGuidedPrompt(CIVIC_COPY.reject[CIVIC_LANGUAGES.indexOf(state.targetLang)] + ". " + reason);
+      }
     }
 
     // Floating Sathi rejection alert dot
@@ -3551,6 +3514,7 @@ function appendChatMessage(role, text, audioUrl) {
 }
 
 function playInlineAudio(audioUrl) {
+  stopGuidedSpeech();
   const p = document.getElementById("html5AudioPlayer");
   p.src = audioUrl;
   p.play();
@@ -3581,6 +3545,7 @@ function toggleSpeechRecognition() {
     return;
   }
 
+  stopGuidedSpeech();
   const recognition = new SpeechRecognition();
   state.recognition = recognition;
   recognition.lang = state.targetLang === "en" ? "en-IN" : state.targetLang === "ur" ? "ur-IN" : "hi-IN";
@@ -3804,9 +3769,7 @@ async function fileApplicationOnEdistrict() {
     showFiledReceipt(json);
 
     if (json.audio_data_url) {
-      const p = document.getElementById("html5AudioPlayer");
-      p.src = json.audio_data_url;
-      p.play();
+      playInlineAudio(json.audio_data_url);
     }
   } catch (err) {
     if (generation !== verificationGeneration) return;

@@ -144,8 +144,8 @@ class Turn(BaseModel):
     history: list[PreviousTurn] = Field(default_factory=list, max_length=6)
 
 
-def compact(opening, bullets, prompt, **data):
-    if data.get("action") != "answer" and not data.get("prose"):
+def compact(opening, bullets, prompt, *, limit=True, **data):
+    if limit and data.get("action") != "answer" and not data.get("prose"):
         bullets = bullets[:4]
     return {**data, "opening": opening, "bullets": bullets, "prompt": prompt,
             "reply": "\n".join(part for part in [opening, *("• " + b for b in bullets), prompt] if part)}
@@ -153,7 +153,7 @@ def compact(opening, bullets, prompt, **data):
 
 def turn_reply(req, request, vernacular):
     lang = req.target_lang
-    def tr(key, **params):
+    def tr(key, lang, **params):
         return COPY[key][LANGS.index(lang)].format(**params)
 
     query = req.message.strip()
@@ -163,28 +163,41 @@ def turn_reply(req, request, vernacular):
     example = "UP-FID-2026-410285 · Harihar Ram"
     data = {"family_id": fid, "member_id": "", "action": "none", "page": 0}
 
-    def result(opening, bullets, prompt, **extra):
-        return compact(opening, bullets, prompt, **(data | extra))
+    def result(render, **extra):
+        # Resolve the member, consent and scheme exactly once. Only the wording varies.
+        views = {code: compact(*render(code)) for code in LANGS}
+        return {**data, **extra, **views[lang], "translations": views}
+
+    def policy(question, history, *, action="answer", **context):
+        views, translated_bullets = {}, {}
+        facts, provider = vernacular.civic_policy_facts(
+            question, lang, history, translations=views, translated_bullets=translated_bullets, **context
+        )
+        translations = {code: compact(lines[0], lines[1:], "", limit=False) for code, lines in views.items()}
+        return compact(facts[0], facts[1:], "", **(data | {
+            "action": action, "member_id": data["member_id"] or req.member_id,
+            "prose": True, "chat_provider": provider, "translations": translations, "translated_bullets": translated_bullets,
+        }))
 
     family = get_family_record(fid) if fid else None
     relations = list(dict.fromkeys(KIN_ALIAS[m.group().casefold()] for m in KIN_PATTERN.finditer(query)))
-    def say(text, bullets=(), prompt="", *, provider="Local rules"):
-        return result(text, list(bullets), prompt, action="answer", member_id=req.member_id, chat_provider=provider)
+    def say(key, bullets=(), prompt=""):
+        return result(lambda code: (tr(key, code), list(bullets), tr(prompt, code) if prompt else ""),
+                      action="answer", member_id=req.member_id, chat_provider="Local rules")
     roster_verified = bool(family and grant_for(request, "family_otp", fid))
     if not roster_verified and not typed and not relations and req.event == "turn" and re.search(
         r"income cap|certificate validity|old.age pension|आय सीमा|आय प्रमाणपत्र|آمدنی کی حد", query, re.I
     ):
-        public_answer, provider = vernacular.civic_policy_facts(query, lang, [])
-        if public_answer:
-            return say(public_answer[0], public_answer[1:], provider=provider)
+        return policy(query, [])
     if not family:
-        return result(tr("unknown" if fid else "welcome"), [example], tr("enter"), family_id="")
+        return result(lambda code: (tr("unknown" if fid else "welcome", code), [example], tr("enter", code)), family_id="")
 
     if req.event == "authorized" and (not req.purpose or not req.consent_token or not grant_for(request, req.purpose, fid,
             req.member_id if req.purpose == "digilocker" else None, req.consent_token)):
         raise HTTPException(400, "The authorization does not match this conversation.")
     if typed or not roster_verified:
-        return result(tr("otp"), [fid, tr("boundary"), tr("not_proof")], tr("gateway"), action="family_otp")
+        return result(lambda code: (tr("otp", code), [fid, tr("boundary", code), tr("not_proof", code)],
+                                    tr("gateway", code)), action="family_otp")
 
     audited = proactive_family_audit(fid)
     members = audited["members"]
@@ -197,9 +210,9 @@ def turn_reply(req, request, vernacular):
     if req.event == "turn" and query:
         words = query.casefold().strip(" .?!؟।")
         if words in {"hi","hello","hey","namaste","नमस्ते","प्रणाम","परनाम","سلام","آداب"}:
-            return say(tr("hello"))
+            return say("hello")
         if words in {"thanks","thank you","thank you so much","धन्यवाद","शुक्रिया","شکریہ"}:
-            return say(tr("thanks"))
+            return say("thanks")
         # Positive matches must be present on this verified roster, even when a
         # different applicant was selected on the preceding turn.
         def mentioned(name):
@@ -212,12 +225,14 @@ def turn_reply(req, request, vernacular):
             relatives = [m for m in members if m["relationship"].casefold() in relations]
             missing = [r for r in relations if not any(m["relationship"].casefold() == r for m in relatives)]
             if missing:
-                return say(tr("absent", relation=KIN_NAMES[missing[0]][LANGS.index(lang)]), prompt=tr("check_fid"))
+                return result(lambda code: (tr("absent", code, relation=KIN_NAMES[missing[0]][LANGS.index(code)]),
+                                                [], tr("check_fid", code)),
+                              action="answer", member_id=req.member_id, chat_provider="Local rules")
             matches = [m for m in relatives if m in named] if named else relatives
             if not matches:
-                return say(tr("which_member"), [m["name"] for m in relatives], tr("by_name"))
+                return say("which_member", [m["name"] for m in relatives], "by_name")
         if len(matches) > 1:
-            return say(tr("which_member"), [m["name"] for m in matches], tr("by_name"))
+            return say("which_member", [m["name"] for m in matches], "by_name")
         if matches:
             member = matches[0]
             conversational_match = words not in {member["name"].casefold(), member["name"].split()[0].casefold()}
@@ -232,7 +247,7 @@ def turn_reply(req, request, vernacular):
             connect = words in {"digilocker","connect digilocker","डिजिलॉकर","डीजीलॉकर","ڈیجی لاکر"}
             if not (wants_next or words.isdecimal() or words == "+" or exact_scheme or list_options or connect):
                 if re.search(r"digilocker|डिजिलॉकर|ڈیجی لاکر", words):
-                    return say(tr("digital_help"))
+                    return say("digital_help")
                 # Free prose is an ordinary conversation turn. Only the local
                 # router resolves people. The text service sees public scheme facts.
                 default_id = req.scheme_id
@@ -240,26 +255,32 @@ def turn_reply(req, request, vernacular):
                     default_id = member["eligible_schemes"][0]["scheme_id"]
                 by_id = {s["scheme_id"]: s for s in registry}
                 resolved = policy_subject(registry, query, req.history, by_id.get(req.topic_scheme_id), by_id.get(default_id))
-                answer, provider = vernacular.civic_policy_facts(query, lang, req.history, resolved=resolved)
+                reply = policy(query, req.history, resolved=resolved)
                 topic, _ = resolved
-                return {**say(answer[0], answer[1:], provider=provider), "topic_scheme_id": topic["scheme_id"] if topic else ""}
+                return {**reply, "topic_scheme_id": topic["scheme_id"] if topic else ""}
     if not member:
         page = ((req.page + int(query == "+")) % ((len(roster)+3)//4)) if roster else 0
-        rel = {"self":("स्वयं","خود"),"son":("पुत्र","بیٹا"),"daughter":("पुत्री","بیٹی"),"mother":("माता","والدہ"),
-               "wife":("पत्नी","اہلیہ"),"daughter-in-law":("बहू","بہو"),"granddaughter":("पोती","پوتی"),"father":("पिता","والد")}
-        def describe(i, m):
-            relation = m["relationship"]
-            if lang != "en":
-                relation = rel.get(relation.lower(), (relation, relation))[lang == "ur"]
-            return f"{i}. {m['name']} · {relation} · {m['age']} {tr('years')}"
-        facts = [describe(i,m) for i,m in enumerate(roster[4*page:4*page+4], 4*page+1)]
-        return result(tr("roster"), facts, tr("pick") + (" " + tr("more") if len(roster)>4 else ""), action="members", page=page)
+        def roster_view(code):
+            facts = []
+            for i, person in enumerate(roster[4*page:4*page+4], 4*page+1):
+                relation = person["relationship"]
+                if code != "en":
+                    names = KIN_NAMES.get(relation.casefold())
+                    if relation.casefold() == "self":
+                        names = ("Self", "स्वयं", "खुद", "खुद", "خود")
+                    if names:
+                        relation = names[LANGS.index(code)]
+                facts.append(f"{i}. {person['name']} · {relation} · {person['age']} {tr('years', code)}")
+            prompt = tr("pick", code) + (" " + tr("more", code) if len(roster)>4 else "")
+            return tr("roster", code), facts, prompt
+        return result(roster_view, action="members", page=page)
 
     mid = member["member_id"]
     data["member_id"] = mid
     scopes = grant_for(request, "digilocker", fid, mid)
     if (not scopes and not req.manual_mode and not conversational_match) or query.casefold().strip() in {"digilocker","connect digilocker","डिजिलॉकर","ڈیجی لاکر"}:
-        return result(tr("consent", name=member["name"]), [tr("docs")], tr("gateway"), action="digilocker")
+        return result(lambda code: (tr("consent", code, name=member["name"]), [tr("docs", code)],
+                                    tr("gateway", code)), action="digilocker")
 
     today = date.today()
     registry = {s["scheme_id"]: s for s in load_schemes_config()}
@@ -270,9 +291,9 @@ def turn_reply(req, request, vernacular):
         preview[track].append(row)
     data["preview"] = preview
     choices = preview["track_a_fast_track"] + preview["track_b_needs_upload"]
-    def scheme_name(row):
+    def scheme_name(row, lang=lang):
         sid = row["scheme_id"]
-        return URDU[sid] if lang == "ur" else registry[sid]["scheme_name" if lang == "en" else "scheme_name_hi"]
+        return URDU.get(sid, registry[sid]["scheme_name"]) if lang == "ur" else registry[sid]["scheme_name" if lang == "en" else "scheme_name_hi"]
     if conversational_match and re.search(
         r"documents?|papers?|how much|income (?:cap|limit)|where.*apply|validity|काग[ज़ज]|दस्तावेज|कितन|آمدنی|کاغذ", query, re.I
     ):
@@ -281,9 +302,7 @@ def turn_reply(req, request, vernacular):
         for person in members:
             for alias in (person["name"], person["name"].split()[0]):
                 public_query = re.sub(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", "", public_query, flags=re.I)
-        answer, provider = vernacular.civic_policy_facts(public_query, lang, req.history if member == previous else [], scheme=context_scheme)
-        if answer:
-            return result(answer[0], answer[1:], "", action="tracks", prose=True, chat_provider=provider)
+        return policy(public_query, req.history if member == previous else [], action="tracks", scheme=context_scheme)
     idx = int(query)-1 if query.isdecimal() and len(query)<4 else -1
     selected = choices[idx] if 0 <= idx < len(choices) else next((r for r in choices if
             query.casefold() in (r["scheme_id"], r["scheme_name"].casefold(), scheme_name(r).casefold())), None)
@@ -293,26 +312,47 @@ def turn_reply(req, request, vernacular):
             selected = choices[0]
     if selected and previous == member and req.event == "turn":
         slots = selected["missing_slots"]
-        def slot_name(slot):
-            return URDU.get(slot["label_en"], slot["label_en"]) if lang=="ur" else slot["label_en" if lang=="en" else "label_hi"]
-        facts = [slot_name(slot) for slot in registry[selected["scheme_id"]]["document_slots"] if slot["slot_id"] in slots] or [scheme_name(selected)]
         needs_upload = selected in preview["track_b_needs_upload"]
-        return result(tr("upload" if needs_upload else "ready"), facts, tr("attach" if needs_upload else "generate"),
-                      action="upload" if needs_upload else "pack", scheme_id=selected["scheme_id"])
-    if conversational_match:
-        facts = [f"{scheme_name(r)} — {tr('b' if r['missing_slots'] else 'a')}" for r in choices]
-    else:
-        facts = [f"{i}. {'B' if r['missing_slots'] else 'A'} · {tr('b' if r['missing_slots'] else 'a')} · {scheme_name(r)}" for i,r in enumerate(choices,1)]
-    for row in preview["blocked_statutory"]:
-        reason = row["reason"]
-        facts.append(f"{tr('blocked')} · {scheme_name(row)} · {localized_reason(reason, lang)}")
-    if not facts:
-        facts.append(tr("none"))
-    if len(facts)<4 and not conversational_match:
-        facts.append(tr("benefit") + " · " + audited["total_benefit_unlocked_formatted"])
-    page = (req.page + int(query == "+")) % max(1,(len(facts)+3)//4)
-    prompt = tr("scheme" if choices else "other") + (" " + tr("more_schemes") if len(facts)>4 else "")
-    if conversational_match:
-        prompt = tr("ask_more")
-    return result(tr("natural_tracks" if conversational_match else "tracks", name=member["name"]),
-                  facts[4*page:4*page+4], prompt, action="tracks", page=page)
+
+        def selected_view(code):
+            facts = []
+            for slot in registry[selected["scheme_id"]]["document_slots"]:
+                if slot["slot_id"] in slots:
+                    label = slot["label_en"]
+                    facts.append(URDU.get(label, label) if code == "ur" else label if code == "en" else slot["label_hi"])
+            return (tr("upload" if needs_upload else "ready", code), facts or [scheme_name(selected, code)],
+                    tr("attach" if needs_upload else "generate", code))
+
+        return result(selected_view, action="upload" if needs_upload else "pack", scheme_id=selected["scheme_id"])
+
+    def track_facts(code):
+        facts = []
+        for i, row in enumerate(choices, 1):
+            track = "b" if row["missing_slots"] else "a"
+            label = scheme_name(row, code)
+            if conversational_match:
+                facts.append(f"{label} — {tr(track, code)}")
+            else:
+                facts.append(f"{i}. {track.upper()} · {tr(track, code)} · {label}")
+        for row in preview["blocked_statutory"]:
+            facts.append(f"{tr('blocked', code)} · {scheme_name(row, code)} · {localized_reason(row['reason'], code)}")
+        if not facts:
+            facts.append(tr("none", code))
+        if len(facts) < 4 and not conversational_match:
+            facts.append(tr("benefit", code) + " · " + audited["total_benefit_unlocked_formatted"])
+        return facts
+
+    count = len(choices) + len(preview["blocked_statutory"])
+    page = (req.page + int(query == "+")) % max(1, (count + 3) // 4)
+
+    def track_view(code):
+        facts = track_facts(code)
+        prompt = tr("scheme" if choices else "other", code)
+        if len(facts) > 4:
+            prompt += " " + tr("more_schemes", code)
+        if conversational_match:
+            prompt = tr("ask_more", code)
+        return (tr("natural_tracks" if conversational_match else "tracks", code, name=member["name"]),
+                facts[4*page:4*page+4], prompt)
+
+    return result(track_view, action="tracks", page=page)
