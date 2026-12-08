@@ -8,7 +8,24 @@ const UI_STRINGS = {
   en: {
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "Skip to Main Content",
-    contrastLabel: "High Contrast",
+    contrastLabel: "Dark Mode",
+    lightModeLabel: "Light Mode",
+    navHomeLabel: "Home",
+    btnBackHome: "Home",
+    btnBackToStep1: "Back to Step 1 (Family & Schemes)",
+    btnBackToStep2: "Back to Step 2 (Document Audit)",
+    homeHeroBadge: "Government of Uttar Pradesh • Zero-Rejection Pre-Audit",
+    homeHeroTitle: "Verify Welfare Eligibility & Documents Before You Apply",
+    homeHeroSub: "Discover eligible UP welfare schemes with your Family ID or scan your certificates directly to catch blur, expiry, and name mismatches before e-District submission.",
+    homeCtaFamily: "Start with UP Family ID",
+    homeCtaDirect: "Check Documents Directly",
+    carouselHeading: "Featured UP Welfare Schemes",
+    homePillar1Title: "1. Pre-Flight Blur & Edge Privacy",
+    homePillar1Desc: "Detects regional document smears locally and redacts 12-digit ID numbers before Vision OCR ever sees your scan.",
+    homePillar2Title: "2. Deterministic UP Statutory Rules",
+    homePillar2Desc: "100% of income caps, 3-year certificate validity, age math, and consistency checks run in verifiable Python.",
+    homePillar3Title: "3. Portal-Ready PDF & ZIP Pack",
+    homePillar3Desc: "Exports KB-capped portal attachments, Devanagari-safe filled forms, and a copy-paste assist panel.",
     portalHeading: "UP Family ID Citizen Co-Pilot",
     portalSubheading: "Department of Social Welfare & Revenue • Simulated e-District Portal",
     hackathonBadge: "Hackathon Prototype • Simulated e-District",
@@ -155,7 +172,24 @@ const UI_STRINGS = {
   hi: {
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाएँ",
-    contrastLabel: "हाई कंट्रास्ट",
+    contrastLabel: "डार्क मोड",
+    lightModeLabel: "लाइट मोड",
+    navHomeLabel: "होम",
+    btnBackHome: "होम",
+    btnBackToStep1: "चरण 1 पर वापस जाएँ (परिवार एवं योजना)",
+    btnBackToStep2: "चरण 2 पर वापस जाएँ (दस्तावेज़ ऑडिट)",
+    homeHeroBadge: "उत्तर प्रदेश सरकार • शून्य-अस्वीकृति पूर्व-ऑडिट",
+    homeHeroTitle: "आवेदन से पहले योजना पात्रता और दस्तावेज़ सत्यापित करें",
+    homeHeroSub: "अपनी फैमिली आईडी से पात्र यूपी योजनाएं खोजें या ई-डिस्ट्रिक्ट जमा करने से पहले धुंधलापन, समाप्ति तिथि और नाम की त्रुटि पकड़ने के लिए सीधे दस्तावेज़ जांचें।",
+    homeCtaFamily: "यूपी फैमिली आईडी से शुरू करें",
+    homeCtaDirect: "सीधे दस्तावेज़ जांचें",
+    carouselHeading: "प्रमुख यूपी कल्याण योजनाएं",
+    homePillar1Title: "1. प्री-फ़्लाइट धुंधलापन एवं गोपनीयता",
+    homePillar1Desc: "स्थानीय स्तर पर धुंधले हिस्से जांचता है और Vision OCR से पहले 12-अंकीय आईडी नंबर छुपाता है।",
+    homePillar2Title: "2. सटीक यूपी सरकारी नियम",
+    homePillar2Desc: "आय सीमा, 3-वर्षीय प्रमाणपत्र वैधता, आयु और नाम मिलान की 100% जांच सत्यापित Python में होती है।",
+    homePillar3Title: "3. पोर्टल-रेडी PDF एवं ZIP पैक",
+    homePillar3Desc: "KB-सीमित दस्तावेज़, देवनागरी-सुरक्षित भरा फॉर्म और कॉपी-पेस्ट सहायता पैनल डाउनलोड करें।",
     portalHeading: "यूपी परिवार पहचान नागरिक सह-पायलट",
     portalSubheading: "समाज कल्याण एवं राजस्व विभाग • सिमुलेटेड ई-डिस्ट्रिक्ट पोर्टल",
     hackathonBadge: "प्रोटोटाइप • सिमुलेटेड ई-डिस्ट्रिक्ट",
@@ -302,7 +336,24 @@ const UI_STRINGS = {
   bho: {
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाईं",
-    contrastLabel: "हाई कंट्रास्ट",
+    contrastLabel: "डार्क मोड",
+    lightModeLabel: "लाइट मोड",
+    navHomeLabel: "होम",
+    btnBackHome: "होम",
+    btnBackToStep1: "चरण 1 पर वापस जाएँ (परिवार एवं योजना)",
+    btnBackToStep2: "चरण 2 पर वापस जाएँ (दस्तावेज़ ऑडिट)",
+    homeHeroBadge: "उत्तर प्रदेश सरकार • शून्य-अस्वीकृति पूर्व-ऑडिट",
+    homeHeroTitle: "आवेदन से पहले योजना पात्रता और दस्तावेज़ सत्यापित करें",
+    homeHeroSub: "अपनी फैमिली आईडी से पात्र यूपी योजनाएं खोजें या ई-डिस्ट्रिक्ट जमा करने से पहले धुंधलापन, समाप्ति तिथि और नाम की त्रुटि पकड़ने के लिए सीधे दस्तावेज़ जांचें।",
+    homeCtaFamily: "यूपी फैमिली आईडी से शुरू करें",
+    homeCtaDirect: "सीधे दस्तावेज़ जांचें",
+    carouselHeading: "प्रमुख यूपी कल्याण योजनाएं",
+    homePillar1Title: "1. प्री-फ़्लाइट धुंधलापन एवं गोपनीयता",
+    homePillar1Desc: "स्थानीय स्तर पर धुंधले हिस्से जांचता है और Vision OCR से पहले 12-अंकीय आईडी नंबर छुपाता है।",
+    homePillar2Title: "2. सटीक यूपी सरकारी नियम",
+    homePillar2Desc: "आय सीमा, 3-वर्षीय प्रमाणपत्र वैधता, आयु और नाम मिलान की 100% जांच सत्यापित Python में होती है।",
+    homePillar3Title: "3. पोर्टल-रेडी PDF एवं ZIP पैक",
+    homePillar3Desc: "KB-सीमित दस्तावेज़, देवनागरी-सुरक्षित भरा फॉर्म और कॉपी-पेस्ट सहायता पैनल डाउनलोड करें।",
     portalHeading: "यूपी परिवार पहचान नागरिक सह-पायलट",
     portalSubheading: "समाज कल्याण एवं राजस्व विभाग • सिमुलेटेड ई-डिस्ट्रिक्ट पोर्टल",
     hackathonBadge: "प्रोटोटाइप • सिमुलेटेड ई-डिस्ट्रिक्ट",
@@ -449,7 +500,24 @@ const UI_STRINGS = {
   awa: {
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जावा",
-    contrastLabel: "हाई कंट्रास्ट",
+    contrastLabel: "डार्क मोड",
+    lightModeLabel: "लाइट मोड",
+    navHomeLabel: "होम",
+    btnBackHome: "होम",
+    btnBackToStep1: "चरण 1 पर वापस जाएँ (परिवार एवं योजना)",
+    btnBackToStep2: "चरण 2 पर वापस जाएँ (दस्तावेज़ ऑडिट)",
+    homeHeroBadge: "उत्तर प्रदेश सरकार • शून्य-अस्वीकृति पूर्व-ऑडिट",
+    homeHeroTitle: "आवेदन से पहले योजना पात्रता और दस्तावेज़ सत्यापित करें",
+    homeHeroSub: "अपनी फैमिली आईडी से पात्र यूपी योजनाएं खोजें या ई-डिस्ट्रिक्ट जमा करने से पहले धुंधलापन, समाप्ति तिथि और नाम की त्रुटि पकड़ने के लिए सीधे दस्तावेज़ जांचें।",
+    homeCtaFamily: "यूपी फैमिली आईडी से शुरू करें",
+    homeCtaDirect: "सीधे दस्तावेज़ जांचें",
+    carouselHeading: "प्रमुख यूपी कल्याण योजनाएं",
+    homePillar1Title: "1. प्री-फ़्लाइट धुंधलापन एवं गोपनीयता",
+    homePillar1Desc: "स्थानीय स्तर पर धुंधले हिस्से जांचता है और Vision OCR से पहले 12-अंकीय आईडी नंबर छुपाता है।",
+    homePillar2Title: "2. सटीक यूपी सरकारी नियम",
+    homePillar2Desc: "आय सीमा, 3-वर्षीय प्रमाणपत्र वैधता, आयु और नाम मिलान की 100% जांच सत्यापित Python में होती है।",
+    homePillar3Title: "3. पोर्टल-रेडी PDF एवं ZIP पैक",
+    homePillar3Desc: "KB-सीमित दस्तावेज़, देवनागरी-सुरक्षित भरा फॉर्म और कॉपी-पेस्ट सहायता पैनल डाउनलोड करें।",
     portalHeading: "यूपी परिवार पहचान नागरिक सह-पायलट",
     portalSubheading: "समाज कल्याण एवं राजस्व विभाग • सिमुलेटेड ई-डिस्ट्रिक्ट पोर्टल",
     hackathonBadge: "प्रोटोटाइप • सिमुलेटेड ई-डिस्ट्रिक्ट",
@@ -596,7 +664,24 @@ const UI_STRINGS = {
   ur: {
     govTagline: "حکومت اتر پردیش | Government of Uttar Pradesh",
     skipToMain: "مرکزی مواد پر جائیں",
-    contrastLabel: "ہائی کنٹراسٹ",
+    contrastLabel: "ڈارک موڈ",
+    lightModeLabel: "لائٹ موڈ",
+    navHomeLabel: "ہوم",
+    btnBackHome: "ہوم",
+    btnBackToStep1: "مرحلہ ۱ پر واپس جائیں (خاندان اور اسکیم)",
+    btnBackToStep2: "مرحلہ ۲ پر واپس جائیں (دستاویزات آڈٹ)",
+    homeHeroBadge: "حکومت اتر پردیش • زیرو ریجیکشن پری آڈٹ",
+    homeHeroTitle: "درخواست دینے سے پہلے اہلیت اور دستاویزات کی تصدیق کریں",
+    homeHeroSub: "اپنی فیملی آئی ڈی سے اہل یو پی اسکیمیں تلاش کریں یا ای-ڈسٹرکٹ پر جمع کرانے سے پہلے دھندلاہٹ، میعاد ختم ہونے اور نام کی غلطی پکڑنے کے لیے دستاویزات کی جانچ کریں۔",
+    homeCtaFamily: "یو پی فیملی آئی ڈی سے شروع کریں",
+    homeCtaDirect: "براہ راست دستاویزات جانچیں",
+    carouselHeading: "اہم یو پی فلاحی اسکیمیں",
+    homePillar1Title: "1. پری فلائٹ دھندلاہٹ اور رازداری",
+    homePillar1Desc: "مقامی طور پر دھندلے حصوں کی نشاندہی کرتا ہے اور Vision OCR سے پہلے ۱۲ ہندسوں کے شناختی نمبر چھپاتا ہے۔",
+    homePillar2Title: "2. یقینی یو پی سرکاری قواعد",
+    homePillar2Desc: "آمدنی کی حد، ۳ سالہ سرٹیفکیٹ کی میعاد، عمر اور مطابقت کی ۱۰۰٪ جانچ Python میں ہوتی ہے۔",
+    homePillar3Title: "3. پورٹل ریڈی PDF اور ZIP پیک",
+    homePillar3Desc: "KB کے مطابق دستاویزات، پر شدہ فارم اور کاپی پیسٹ اسسٹ پینل حاصل کریں۔",
     portalHeading: "یو پی فیملی آئی ڈی شہری معاون",
     portalSubheading: "محکمہ سماجی بہبود و ریونیو • اتر پردیش ای-ڈسٹرکٹ پورٹل",
     hackathonBadge: "پروٹوٹائپ • سمیولیٹڈ ای-ڈسٹرکٹ",
@@ -746,7 +831,12 @@ const RTL_LANGS = ["ur", "ks", "sd"];
 
 // Global Application State
 const state = {
+  currentView: "home",
   currentStep: 1,
+  unlockedStep: 1,
+  carouselIdx: 0,
+  carouselTimer: null,
+  carouselPaused: false,
   targetLang: "en",
   familyId: "",
   familyData: null,
@@ -780,9 +870,17 @@ document.addEventListener("DOMContentLoaded", () => {
   setupVoiceGuideControls();
   setupPolicySimulatorControls();
   setupFamilyInputListeners();
+  setupSchemesCarousel();
   loadSchemesDropdown();
   loadSandboxFamiliesPicker();
   warmUpBackendServer();
+
+  // Restore saved theme (Dark Mode)
+  try {
+    if (localStorage.getItem("esathi_theme") === "dark") {
+      applyDarkMode(true, { persist: false });
+    }
+  } catch (_) {}
 
   // Restore saved language or show first-visit welcome guide
   const savedLang = localStorage.getItem("esathi_lang");
@@ -794,6 +892,13 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!localStorage.getItem("esathi_onboarded")) {
     openWelcomeModal();
   }
+
+  // Initialize History API on Home view and bind native browser Back/Forward
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState({ view: "home" }, "", "#home");
+  }
+  window.addEventListener("popstate", handlePopState);
+  navigateTo("home", { push: false });
 
   const micBtn = document.getElementById("micBtn");
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -876,6 +981,8 @@ function resetVerificationState(contextLabel = "") {
   if (badgeSize) badgeSize.textContent = "-";
 
   // Step 3 lock + disable download links cleanly until a fresh APPLICATION_READY audit completes
+  state.unlockedStep = Math.min(state.unlockedStep || 1, 2);
+  if (typeof updateStepTabsState === "function") updateStepTabsState();
   const lockedBanner = document.getElementById("step3LockedBanner");
   const unlockedArea = document.getElementById("step3UnlockedArea");
   const receiptCard = document.getElementById("receiptResultCard");
@@ -1112,6 +1219,7 @@ async function loadSchemesDropdown() {
           state.selectedSchemeName = state.schemesList[0].scheme_name;
         }
         renderSchemeDocumentMatrix();
+        renderSchemesCarousel();
       }
     }
   } catch (err) {
@@ -1229,13 +1337,32 @@ function setupAccessibilityControls() {
 
   const hcBtn = document.getElementById("highContrastBtn");
   hcBtn.addEventListener("click", () => {
-    const isHC = document.body.classList.toggle("high-contrast");
-    hcBtn.setAttribute("aria-pressed", String(isHC));
+    const isDark = !document.body.classList.contains("dark-mode");
+    applyDarkMode(isDark);
   });
 
   document.getElementById("openDrawerBtn").addEventListener("click", () => {
     toggleDrawer(true);
   });
+}
+
+function applyDarkMode(isDark, { persist = true } = {}) {
+  document.body.classList.toggle("high-contrast", isDark);
+  document.body.classList.toggle("dark-mode", isDark);
+  const hcBtn = document.getElementById("highContrastBtn");
+  if (hcBtn) hcBtn.setAttribute("aria-pressed", String(isDark));
+  const iconEl = document.getElementById("themeIcon");
+  if (iconEl) iconEl.textContent = isDark ? "☀️" : "🌙";
+  const lblEl = document.getElementById("contrastLabel");
+  if (lblEl) {
+    const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
+    lblEl.textContent = isDark
+      ? (strings.lightModeLabel || "Light Mode")
+      : (strings.contrastLabel || "Dark Mode");
+  }
+  if (persist) {
+    try { localStorage.setItem("esathi_theme", isDark ? "dark" : "light"); } catch (_) {}
+  }
 }
 
 // 2. Language Switcher & Full-UI Localization with RTL
@@ -1254,9 +1381,13 @@ async function switchLanguage(langCode) {
   const container = document.getElementById("citizenContentContainer");
 
   if (RTL_LANGS.includes(langCode)) {
+    document.documentElement.setAttribute("dir", "rtl");
+    document.documentElement.setAttribute("lang", langCode);
     container.setAttribute("dir", "rtl");
     document.body.setAttribute("lang", langCode);
   } else {
+    document.documentElement.removeAttribute("dir");
+    document.documentElement.setAttribute("lang", langCode);
     container.removeAttribute("dir");
     document.body.setAttribute("lang", langCode);
   }
@@ -1289,6 +1420,7 @@ async function switchLanguage(langCode) {
   if (state.familyData) {
     renderFamilyDisplay(state.familyData);
   }
+  applyDarkMode(document.body.classList.contains("dark-mode"), { persist: false });
   if (state.isDirectMode) {
     document.getElementById("modeBadge").textContent = strings.modeBadgeDirect;
     document.getElementById("applicantBannerName").textContent = strings.directApplicantName;
@@ -1423,9 +1555,77 @@ function setupVoiceGuideControls() {
   syncUi();
 }
 
-// 3. 3-Step Navigation
-function switchStep(stepNum) {
+// 3. 3-Step Navigation, Strict Gating & History API
+function isAuditReady() {
+  return Boolean(
+    state.auditId && state.auditResult && state.auditResult.overall_status === "APPLICATION_READY"
+  );
+}
+
+function updateStepTabsState() {
+  const step2Locked = (state.unlockedStep || 1) < 2;
+  const step3Locked = !isAuditReady();
+  const lockMap = { 1: false, 2: step2Locked, 3: step3Locked };
+
+  for (let i = 1; i <= 3; i++) {
+    const tab = document.getElementById(`stepTab${i}`);
+    if (!tab) continue;
+    const locked = Boolean(lockMap[i]);
+    tab.disabled = locked;
+    tab.setAttribute("aria-disabled", String(locked));
+    tab.classList.toggle("step-locked", locked);
+  }
+}
+
+function navigateTo(view, { push = true, replace = false } = {}) {
+  const homeEl = document.getElementById("homeView");
+  const wizardEl = document.getElementById("wizardContainer");
+  if (!homeEl || !wizardEl) return;
+
+  if (view === "home") {
+    state.currentView = "home";
+    homeEl.classList.remove("hidden");
+    wizardEl.classList.add("hidden");
+    if (push && window.history && window.history.pushState) {
+      window.history.pushState({ view: "home" }, "", "#home");
+    } else if (replace && window.history && window.history.replaceState) {
+      window.history.replaceState({ view: "home" }, "", "#home");
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  const stepMatch = /^step([123])$/.exec(String(view));
+  const stepNum = stepMatch ? Number(stepMatch[1]) : 1;
+  switchStep(stepNum, { push, replace });
+}
+
+function handlePopState(e) {
+  const rawView = (e && e.state && e.state.view) || (window.location.hash ? window.location.hash.slice(1) : "home");
+  if (rawView === "step2" && (state.unlockedStep || 1) < 2) {
+    const fallback = state.currentView === "home" ? "home" : "step1";
+    navigateTo(fallback, { push: false, replace: true });
+    return;
+  }
+  if (rawView === "step3" && !isAuditReady()) {
+    const fallback = (state.unlockedStep || 1) >= 2 ? "step2" : (state.currentView === "home" ? "home" : "step1");
+    navigateTo(fallback, { push: false, replace: true });
+    return;
+  }
+  navigateTo(rawView || "home", { push: false });
+}
+
+function switchStep(stepNum, { push = true, replace = false } = {}) {
+  if (stepNum === 2 && (state.unlockedStep || 1) < 2) return false;
+  if (stepNum === 3 && !isAuditReady()) return false;
+
+  const homeEl = document.getElementById("homeView");
+  const wizardEl = document.getElementById("wizardContainer");
+  if (homeEl) homeEl.classList.add("hidden");
+  if (wizardEl) wizardEl.classList.remove("hidden");
+
   state.currentStep = stepNum;
+  state.currentView = `step${stepNum}`;
 
   for (let i = 1; i <= 3; i++) {
     const tab = document.getElementById(`stepTab${i}`);
@@ -1441,14 +1641,13 @@ function switchStep(stepNum) {
       sec.classList.add("hidden");
     }
   }
+  updateStepTabsState();
 
   if (stepNum === 3) {
-    const isReady = Boolean(
-      state.auditId && state.auditResult && state.auditResult.overall_status === "APPLICATION_READY"
-    );
+    const ready = isAuditReady();
     const lockedBanner = document.getElementById("step3LockedBanner");
     const unlockedArea = document.getElementById("step3UnlockedArea");
-    if (isReady) {
+    if (ready) {
       lockedBanner.classList.add("hidden");
       unlockedArea.classList.remove("hidden");
       populateStep3Form();
@@ -1457,7 +1656,15 @@ function switchStep(stepNum) {
       unlockedArea.classList.add("hidden");
     }
   }
+
+  if (push && window.history && window.history.pushState) {
+    window.history.pushState({ view: `step${stepNum}` }, "", `#step${stepNum}`);
+  } else if (replace && window.history && window.history.replaceState) {
+    window.history.replaceState({ view: `step${stepNum}` }, "", `#step${stepNum}`);
+  }
+
   announceCurrentStepVoice(stepNum);
+  return true;
 }
 
 // 4. Step 1: UP Family ID Lookup & Member Table
@@ -1586,6 +1793,7 @@ async function loadDemoFamily(familyId) {
   if (tbody) tbody.innerHTML = "";
   const verifiedBanner = document.getElementById("familyVerifiedBanner");
   if (verifiedBanner) verifiedBanner.classList.add("hidden");
+  state.unlockedStep = 1;
   resetVerificationState();
 
   const btn = document.getElementById("lookupFamilyBtn");
@@ -1647,6 +1855,8 @@ function startDirectMode() {
   document.getElementById("directModeSelectors").classList.remove("hidden");
   renderSchemeDocumentMatrix();
 
+  state.unlockedStep = Math.max(state.unlockedStep || 1, 2);
+  updateStepTabsState();
   switchStep(2);
 }
 
@@ -1664,6 +1874,8 @@ function applyForMember(name, schemeId, schemeName) {
   document.getElementById("directModeSelectors").classList.add("hidden");
   renderSchemeDocumentMatrix();
 
+  state.unlockedStep = Math.max(state.unlockedStep || 1, 2);
+  updateStepTabsState();
   switchStep(2);
 }
 
@@ -1681,6 +1893,7 @@ function checkDifferentFamilyId() {
   state.familyData = null;
   state.familyId = "";
   state.selectedMember = null;
+  state.unlockedStep = 1;
   const inp = document.getElementById("familyIdInput");
   if (inp) inp.value = "";
   const displayArea = document.getElementById("householdDisplayArea");
@@ -2063,6 +2276,8 @@ async function runDocumentAudit() {
     renderAuditScoreCard(state.auditResult);
 
     if (state.auditResult.overall_status === "APPLICATION_READY") {
+      state.unlockedStep = 3;
+      updateStepTabsState();
       speakGuidedPrompt(
         `Audit passed with score ${state.auditResult.readiness_score} out of 100. All documents are clean and verified. Proceed to Step 3 to download your portal pack.`,
         `ऑडिट सफल रहा। स्कोर ${state.auditResult.readiness_score} में से 100 है। सभी दस्तावेज़ सही हैं, अब चरण 3 में आवेदन डाउनलोड करें।`
@@ -3076,19 +3291,116 @@ function selectWelcomeLanguage(langCode) {
 function chooseWelcomePath(pathMode) {
   closeWelcomeModal();
   if (pathMode === "direct") {
-    if (typeof toggleIntakeMode === "function") {
-      toggleIntakeMode("direct");
-    }
-    const directEl = document.getElementById("directIntakeSection") || document.getElementById("directSchemeSelect");
-    if (directEl) directEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    startDirectMode();
   } else {
-    if (typeof toggleIntakeMode === "function") {
-      toggleIntakeMode("family");
-    }
+    navigateTo("step1");
     const famInput = document.getElementById("familyIdInput");
     if (famInput) {
       famInput.scrollIntoView({ behavior: "smooth", block: "center" });
       famInput.focus();
     }
   }
+}
+
+// =========================================================================
+// Home Page Hero Schemes Carousel & Navigation Helpers
+// =========================================================================
+function startFromHome(mode) {
+  if (mode === "direct") {
+    startDirectMode();
+  } else {
+    navigateTo("step1");
+    const famInput = document.getElementById("familyIdInput");
+    if (famInput) setTimeout(() => famInput.focus(), 80);
+  }
+}
+
+function startDirectSchemeFromCarousel(schemeId) {
+  const select = document.getElementById("directSchemeSelect");
+  if (select && schemeId) {
+    select.value = schemeId;
+  }
+  const chosen = (state.schemesList || []).find((s) => s.scheme_id === schemeId);
+  if (chosen) {
+    state.selectedSchemeId = chosen.scheme_id;
+    state.selectedSchemeName = chosen.scheme_name;
+  }
+  startDirectMode();
+}
+
+function setupSchemesCarousel() {
+  const shell = document.getElementById("schemesCarousel");
+  if (shell) {
+    shell.addEventListener("mouseenter", () => { state.carouselPaused = true; });
+    shell.addEventListener("mouseleave", () => { state.carouselPaused = false; });
+  }
+  if (state.carouselTimer) clearInterval(state.carouselTimer);
+  state.carouselTimer = setInterval(() => {
+    if (!state.carouselPaused && state.currentView === "home") {
+      moveSchemesCarousel(1);
+    }
+  }, 5000);
+}
+
+function renderSchemesCarousel() {
+  const track = document.getElementById("schemesCarouselTrack");
+  const dotsEl = document.getElementById("schemesCarouselDots");
+  if (!track || !dotsEl || !Array.isArray(state.schemesList) || state.schemesList.length === 0) return;
+
+  track.innerHTML = state.schemesList.map((s) => {
+    const benefit = s.benefit_amount_inr
+      ? `Up to ₹${Number(s.benefit_amount_inr).toLocaleString("en-IN")} / yr`
+      : (s.benefit_summary || "Direct Bank / Portal Benefit");
+    const dept = s.department || "Government of Uttar Pradesh";
+    const summary = s.eligibility_summary || s.description || "Verified deterministic eligibility & document pre-audit.";
+    return `
+      <div class="w-full flex-shrink-0 bg-white/10 border border-white/15 rounded-xl p-5 space-y-3">
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">${dept}</span>
+        <h3 class="text-lg font-extrabold text-white leading-snug">${s.scheme_name}</h3>
+        <p class="text-xs text-indigo-100 leading-relaxed line-clamp-2">${summary}</p>
+        <div class="flex items-center justify-between pt-2 gap-2">
+          <span class="text-sm font-black text-amber-300">${benefit}</span>
+          <button type="button" onclick="startDirectSchemeFromCarousel('${s.scheme_id}')" class="px-3.5 py-1.5 bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs rounded-lg transition flex-shrink-0">
+            Check Eligibility →
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  dotsEl.innerHTML = state.schemesList.map((_, idx) => `
+    <button type="button" onclick="goToSchemesSlide(${idx})" class="carousel-dot ${idx === state.carouselIdx ? "active" : ""}" aria-label="Go to scheme ${idx + 1}"></button>
+  `).join("");
+
+  updateSchemesCarouselPosition();
+}
+
+function updateSchemesCarouselPosition() {
+  const track = document.getElementById("schemesCarouselTrack");
+  const dotsEl = document.getElementById("schemesCarouselDots");
+  const count = (state.schemesList || []).length || 1;
+  state.carouselIdx = ((state.carouselIdx % count) + count) % count;
+
+  if (track) {
+    const isRtl = document.documentElement.getAttribute("dir") === "rtl";
+    const offset = isRtl ? state.carouselIdx * 100 : -(state.carouselIdx * 100);
+    track.style.transform = `translateX(${offset}%)`;
+  }
+  if (dotsEl) {
+    dotsEl.querySelectorAll(".carousel-dot").forEach((dot, idx) => {
+      dot.classList.toggle("active", idx === state.carouselIdx);
+    });
+  }
+}
+
+function moveSchemesCarousel(delta) {
+  const count = (state.schemesList || []).length;
+  if (!count) return;
+  state.carouselIdx = (state.carouselIdx + delta + count) % count;
+  updateSchemesCarouselPosition();
+}
+
+function goToSchemesSlide(idx) {
+  state.carouselIdx = idx;
+  updateSchemesCarouselPosition();
 }

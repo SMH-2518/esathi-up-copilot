@@ -34,10 +34,10 @@
           <button id="fontIncBtn" class="px-2 py-0.5 hover:bg-slate-100 font-bold" title="Increase Font">A+</button>
         </div>
 
-        <!-- WCAG High Contrast Toggle -->
+        <!-- Sleek Dark Mode Toggle (preserves #highContrastBtn hook) -->
         <button id="highContrastBtn" aria-pressed="false" class="px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1.5">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3a9 9 0 100 18V3z"/></svg>
-          <span id="contrastLabel" data-i18n="contrastLabel">High Contrast</span>
+          <span id="themeIcon" aria-hidden="true">🌙</span>
+          <span id="contrastLabel" data-i18n="contrastLabel">Dark Mode</span>
         </button>
 
         <!-- Hands-Free Voice-Guided Mode ("Sathi Bolkar Madad" — default OFF) -->
@@ -95,7 +95,11 @@
       </div>
 
       <!-- Institutional Badges & Slide-over Drawer Trigger -->
-      <div class="flex items-center space-x-3">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <button type="button" id="navHomeBtn" onclick="navigateTo('home')" class="px-3 py-1.5 bg-slate-100 text-[#1D0A69] border border-slate-300 rounded shadow-sm text-xs sm:text-sm font-bold hover:bg-indigo-50 flex items-center space-x-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span data-i18n="navHomeLabel">Home</span>
+        </button>
         <span id="serverWarmupPill" class="hidden inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
           Waking backend server...
         </span>
@@ -117,6 +121,92 @@
   <!-- 4. Main Citizen Content Container -->
   <main id="citizenContentContainer" class="max-w-7xl w-full mx-auto p-4 sm:p-8 flex-1">
 
+    <!-- DEDICATED HOME VIEW WITH HERO & SCHEMES CAROUSEL (DEFAULT INITIAL VIEW) -->
+    <section id="homeView" class="space-y-8">
+      <!-- Hero Banner + Interactive Schemes Carousel -->
+      <div class="home-hero-card bg-gradient-to-br from-[#1D0A69] via-[#26127D] to-[#0F172A] text-white rounded-2xl p-6 sm:p-10 shadow-xl border border-indigo-800/60 overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <!-- Left: Mission Copy & Primary CTAs -->
+          <div class="lg:col-span-6 space-y-5">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40" data-i18n="homeHeroBadge">
+              Government of Uttar Pradesh • Zero-Rejection Pre-Audit
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight text-white" data-i18n="homeHeroTitle">
+              Verify Welfare Eligibility &amp; Documents Before You Apply
+            </h2>
+            <p class="text-sm sm:text-base text-indigo-100 leading-relaxed" data-i18n="homeHeroSub">
+              Discover eligible UP welfare schemes with your Family ID or scan your certificates directly to catch blur, expiry, and name mismatches before e-District submission.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <button type="button" id="homeStartFamilyBtn" onclick="startFromHome('family')" class="px-5 py-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm rounded-xl shadow-lg transition flex items-center space-x-2">
+                <span>🏠</span>
+                <span data-i18n="homeCtaFamily">Start with UP Family ID</span>
+              </button>
+              <button type="button" id="homeStartDirectBtn" onclick="startFromHome('direct')" class="px-5 py-3 bg-white/10 hover:bg-white/20 text-white border border-white/30 font-bold text-sm rounded-xl backdrop-blur-sm transition flex items-center space-x-2">
+                <span>📄</span>
+                <span data-i18n="homeCtaDirect">Check Documents Directly</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: Interactive UP Welfare Schemes Carousel -->
+          <div class="lg:col-span-6">
+            <div id="schemesCarousel" class="carousel-shell bg-slate-950/55 border border-white/15 rounded-2xl p-5 backdrop-blur-md shadow-inner" aria-roledescription="carousel" aria-label="Uttar Pradesh Welfare Schemes">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-300" data-i18n="carouselHeading">Featured UP Welfare Schemes</span>
+                <div class="flex items-center space-x-2">
+                  <button type="button" id="carouselPrevBtn" onclick="moveSchemesCarousel(-1)" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition" aria-label="Previous scheme">
+                    <span class="rtl-flip">←</span>
+                  </button>
+                  <button type="button" id="carouselNextBtn" onclick="moveSchemesCarousel(1)" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-white flex items-center justify-center transition" aria-label="Next scheme">
+                    <span class="rtl-flip">→</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Dynamic Slide Viewport -->
+              <div class="overflow-hidden rounded-xl">
+                <div id="schemesCarouselTrack" class="flex transition-transform duration-500 ease-out">
+                  <!-- Populated dynamically from /api/schemes with instant fallback -->
+                  <div class="w-full flex-shrink-0 bg-white/10 border border-white/15 rounded-xl p-5 space-y-3">
+                    <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">Social Welfare Dept</span>
+                    <h3 class="text-lg font-extrabold text-white">UP Post-Matric Scholarship (OBC / SC / ST)</h3>
+                    <p class="text-xs text-indigo-100">Tuition fee reimbursement &amp; scholarship for post-Class 10 students.</p>
+                    <div class="flex items-center justify-between pt-2">
+                      <span class="text-sm font-black text-amber-300">Up to ₹50,000 / yr</span>
+                      <button type="button" onclick="startFromHome('direct')" class="px-3.5 py-1.5 bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs rounded-lg transition">Check Eligibility →</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Indicator Dots -->
+              <div id="schemesCarouselDots" class="flex items-center justify-center gap-1.5 mt-4"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3-Pillar Zero-Rejection Highlights -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="home-feature-card bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#1D0A69] mb-1.5" data-i18n="homePillar1Title">1. Pre-Flight Blur &amp; Edge Privacy</div>
+          <p class="text-xs text-slate-600 leading-relaxed" data-i18n="homePillar1Desc">Detects regional document smears locally and redacts 12-digit ID numbers before Vision OCR ever sees your scan.</p>
+        </div>
+        <div class="home-feature-card bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 mb-1.5" data-i18n="homePillar2Title">2. Deterministic UP Statutory Rules</div>
+          <p class="text-xs text-slate-600 leading-relaxed" data-i18n="homePillar2Desc">100% of income caps, 3-year certificate validity, age math, and consistency checks run in verifiable Python.</p>
+        </div>
+        <div class="home-feature-card bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-700 mb-1.5" data-i18n="homePillar3Title">3. Portal-Ready PDF &amp; ZIP Pack</div>
+          <p class="text-xs text-slate-600 leading-relaxed" data-i18n="homePillar3Desc">Exports KB-capped portal attachments, Devanagari-safe filled forms, and a copy-paste assist panel.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-STEP CITIZEN WIZARD CONTAINER (Hidden until user starts from Home) -->
+    <div id="wizardContainer" class="hidden">
+
     <!-- 3-Step Institutional Stepper Bar -->
     <nav class="mb-8 bg-white border border-slate-200 rounded-xl p-4 shadow-sm" aria-label="Application Steps">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -131,7 +221,7 @@
         </button>
 
         <!-- Step 2: Document Pre-Flight, Audit & Sathi -->
-        <button id="stepTab2" class="step-item inactive flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(2)">
+        <button id="stepTab2" disabled aria-disabled="true" class="step-item inactive step-locked flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(2)">
           <div class="step-circle w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border-2 flex-shrink-0">2</div>
           <div>
             <div id="step2Title" data-i18n="step2Title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 2</div>
@@ -140,7 +230,7 @@
         </button>
 
         <!-- Step 3: Review, Filing & Downloads -->
-        <button id="stepTab3" class="step-item inactive flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(3)">
+        <button id="stepTab3" disabled aria-disabled="true" class="step-item inactive step-locked flex items-center space-x-3 text-left p-2 rounded-lg transition" onclick="switchStep(3)">
           <div class="step-circle w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border-2 flex-shrink-0">3</div>
           <div>
             <div id="step3Title" data-i18n="step3Title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 3</div>
@@ -153,6 +243,12 @@
 
     <!-- STEP 1: CITIZEN INTAKE (UP FAMILY ID OR DIRECT UPLOAD) -->
     <section id="stepSection1" class="step-section">
+      <div class="mb-4">
+        <button type="button" id="backToHomeBtn" onclick="navigateTo('home')" class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 shadow-sm transition">
+          <span class="rtl-flip">←</span>
+          <span data-i18n="btnBackHome">Home</span>
+        </button>
+      </div>
       <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
         <h2 id="s1Heading" class="text-lg sm:text-xl font-bold text-[#1D0A69] mb-2 flex items-center space-x-2">
           <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21h18M3 10h18M5 6l7-3 7 3M4 10v11m16-11v11M8 14v3m4-3v3m4-3v3"/></svg>
@@ -291,6 +387,12 @@
 
     <!-- STEP 2: DOCUMENT PRE-FLIGHT & AUDIT -->
     <section id="stepSection2" class="step-section hidden">
+      <div class="mb-4">
+        <button type="button" id="backToStep1Btn" onclick="switchStep(1)" class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 shadow-sm transition">
+          <span class="rtl-flip">←</span>
+          <span data-i18n="btnBackToStep1">Back to Step 1 (Family &amp; Schemes)</span>
+        </button>
+      </div>
       <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm mb-6">
         <!-- Active Applicant Header & Direct Mode Scheme/Category Pickers -->
         <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 mb-4">
@@ -427,6 +529,12 @@
 
     <!-- STEP 3: PORTAL-READY FILING KIT, COPY-PASTE ASSIST & E-DISTRICT RECEIPT -->
     <section id="stepSection3" class="step-section hidden">
+      <div class="mb-4">
+        <button type="button" id="backToStep2Btn" onclick="switchStep(2)" class="inline-flex items-center space-x-1.5 px-3.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-700 hover:bg-slate-100 shadow-sm transition">
+          <span class="rtl-flip">←</span>
+          <span data-i18n="btnBackToStep2">Back to Step 2 (Document Audit)</span>
+        </button>
+      </div>
 
       <div id="step3LockedBanner" class="bg-amber-50 border border-amber-300 rounded-xl p-6 text-center shadow-sm mb-6">
         <svg class="w-10 h-10 mx-auto mb-2 text-amber-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
@@ -569,6 +677,8 @@
       </div>
 
     </section>
+
+    </div><!-- /#wizardContainer -->
 
   </main>
 
