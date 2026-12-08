@@ -407,7 +407,10 @@ body.high-contrast #serverWarmupPill,
 body.high-contrast #preflightProofGrid > div,
 body.high-contrast #householdKpiStrip > div,
 body.high-contrast #familyVerifiedBanner,
-body.high-contrast #step3PostActions {
+body.high-contrast #step3PostActions,
+body.high-contrast .blur-heatmap-box,
+body.high-contrast #edgePrivacyProofSection,
+body.high-contrast .ai-proof-tile {
   background-color: #000000 !important;
   color: #FFD700 !important;
   border: 1px solid #FFD700 !important;

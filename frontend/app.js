@@ -812,6 +812,7 @@ function resetVerificationState(contextLabel = "") {
     if (el) el.textContent = txt;
   });
   const preIds = {
+    edgeRedactionSummary: "Awaiting audit...",
     telemetryProvidersJson: '{ "status": "Awaiting audit" }',
     telemetryLocalOcrJson: '{ "status": "Awaiting scan" }',
     telemetryIdJson: '{ "status": "Awaiting audit" }',
@@ -824,6 +825,8 @@ function resetVerificationState(contextLabel = "") {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
   });
+  const aiProofGrid = document.getElementById("aiInputProofGrid");
+  if (aiProofGrid) aiProofGrid.innerHTML = "";
 
   // Re-seed Sathi chat thread cleanly so previous member audit context never bleeds
   state.messages = [];
@@ -1770,7 +1773,7 @@ async function runDocumentAudit() {
       document.getElementById("vernacularAudioBox").classList.remove("hidden");
     }
 
-    // Update Technical Audit Trace Drawer + Pipeline Millisecond Telemetry
+    // Update Technical Audit Trace Drawer + Pipeline Millisecond Telemetry + Edge Privacy Proof
     if (state.pipelineTelemetry) {
       const pt = state.pipelineTelemetry;
       const elPre = document.getElementById("telPreflightMs");
@@ -1782,8 +1785,9 @@ async function runDocumentAudit() {
       if (elRules) elRules.textContent = `${pt.rules_ms} ms`;
       if (elPii) elPii.textContent = `${pt.pii_retained_bytes ?? 0} B · DPDP`;
     }
+    renderEdgePrivacyProof(json.edge_redaction_stats);
     document.getElementById("telemetryProvidersJson").textContent = JSON.stringify(
-      { ...state.providers, pipeline_telemetry: state.pipelineTelemetry },
+      { ...state.providers, pipeline_telemetry: state.pipelineTelemetry, edge_redaction_stats: json.edge_redaction_stats ? { ...json.edge_redaction_stats, slots: undefined } : undefined },
       null,
       2
     );
@@ -1864,15 +1868,30 @@ function renderAuditScoreCard(audit) {
       const remHtml = f.remediation
         ? renderRemediationCard(f.remediation)
         : `<div class="mt-2 text-emerald-800 font-semibold bg-emerald-50 p-2 rounded border border-emerald-200"><b>${strings.lblHowToFix}</b> ${fix}</div>`;
+      const heatmapHtml = f.blur_heatmap_b64
+        ? `
+          <div class="mt-2 sm:mt-0 sm:w-52 flex-shrink-0 blur-heatmap-box bg-slate-50 p-2 rounded-lg border border-red-200 text-center">
+            <img src="${f.blur_heatmap_b64}" alt="4x4 regional blur and smudge heatmap" class="max-h-40 mx-auto rounded border border-red-400 object-contain">
+            <div class="text-[10px] text-red-800 font-semibold mt-1 leading-tight">
+              Red zones indicate unreadable blur or ink smudge detected before portal submission.
+            </div>
+          </div>
+        `
+        : "";
       return `
         <div class="bg-white p-3.5 rounded-lg border border-red-200 shadow-sm mt-3 text-xs">
-          <div class="flex items-center space-x-2 font-bold text-red-700">
-            <span>${lbl}: ${msg}</span>
+          <div class="flex flex-col sm:flex-row sm:items-start gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center space-x-2 font-bold text-red-700">
+                <span>${lbl}: ${msg}</span>
+              </div>
+              <div class="mt-1 text-slate-700">
+                <b>${strings.lblExactObservation}</b> ${f.actual} (${strings.lblThreshold} ${f.expected})
+              </div>
+              ${remHtml}
+            </div>
+            ${heatmapHtml}
           </div>
-          <div class="mt-1 text-slate-700">
-            <b>${strings.lblExactObservation}</b> ${f.actual} (${strings.lblThreshold} ${f.expected})
-          </div>
-          ${remHtml}
         </div>
       `;
     }).join("");
@@ -1924,6 +1943,34 @@ function toggleSathiPopover(forceState) {
     pop.classList.add("hidden");
     fab.setAttribute("aria-expanded", "false");
   }
+}
+
+function renderEdgePrivacyProof(edgeStats) {
+  const sumEl = document.getElementById("edgeRedactionSummary");
+  const gridEl = document.getElementById("aiInputProofGrid");
+  if (!gridEl) return;
+  if (!edgeStats || !(edgeStats.slots || []).length) {
+    if (sumEl) sumEl.textContent = "Awaiting audit...";
+    gridEl.innerHTML = "";
+    return;
+  }
+  if (sumEl) {
+    sumEl.textContent = `Boxes Masked: ${edgeStats.boxes_masked} • QR Masked: ${edgeStats.qr_masked ? "Yes" : "No"} • Edge Redaction: ${edgeStats.edge_redaction_ms} ms • Engine: ${edgeStats.engine}`;
+  }
+  gridEl.innerHTML = "";
+  (edgeStats.slots || []).forEach((sl) => {
+    const tile = document.createElement("div");
+    tile.className = "ai-proof-tile bg-slate-950 p-1.5 rounded border border-slate-700 text-[10px]";
+    const imgHtml = sl.ai_input_preview_b64
+      ? `<img src="${sl.ai_input_preview_b64}" alt="AI input ${sl.slot_id}" class="w-full h-24 object-contain rounded bg-slate-900 mb-1">`
+      : "";
+    tile.innerHTML = `
+      ${imgHtml}
+      <div class="font-bold text-slate-200 truncate">${sl.slot_id}</div>
+      <div class="text-emerald-400">Boxes: ${sl.boxes_masked} • QR: ${sl.qr_masked ? "Masked" : "N/A"}</div>
+    `;
+    gridEl.appendChild(tile);
+  });
 }
 
 function renderPreflightProofGrid(slotMetrics) {
