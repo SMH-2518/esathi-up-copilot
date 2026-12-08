@@ -140,6 +140,17 @@ const UI_STRINGS = {
     footerTitle: "e-Sathi Zero-Rejection Co-Pilot • Government of Uttar Pradesh",
     footerSub: "Simulated e-District Mission Mode Project & Ek Parivar, Ek Pehchan Initiative",
     footerPoweredBy: "Powered by Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab",
+    btnWelcomeGuide: "Guide",
+    welcomeTitle: "Welcome to e-Sathi UP Welfare Portal",
+    welcomeSubtitle: "Check scheme eligibility & verify documents before submission so your application is not rejected.",
+    welcomeLangStep: "1. Choose Your Preferred Language / अपनी भाषा चुनें",
+    welcomePathStep: "2. How would you like to begin?",
+    welcomeFamilyTitle: "Verify with Family ID",
+    welcomeFamilyDesc: "Enter your UP Family ID to automatically see which schemes your family members qualify for.",
+    welcomeDirectTitle: "Check My Documents Directly",
+    welcomeDirectDesc: "Don't have a Family ID handy? Pick a scheme and upload your documents directly for instant checking.",
+    welcomeStartArrow: "Start Here →",
+    welcomeUploadArrow: "Upload Documents →",
   },
   hi: {
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
@@ -276,6 +287,17 @@ const UI_STRINGS = {
     footerTitle: "ई-साथी शून्य-अस्वीकृति सह-पायलट • उत्तर प्रदेश सरकार",
     footerSub: "सिमुलेटेड ई-डिस्ट्रिक्ट मिशन मोड प्रोजेक्ट एवं एक परिवार, एक पहचान पहल",
     footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab द्वारा संचालित",
+    btnWelcomeGuide: "मार्गदर्शिका",
+    welcomeTitle: "ई-साथी यूपी कल्याण पोर्टल पर आपका स्वागत है",
+    welcomeSubtitle: "आवेदन जमा करने से पहले योजना पात्रता और दस्तावेज़ जांचें ताकि आपका फॉर्म अस्वीकृत न हो।",
+    welcomeLangStep: "1. अपनी पसंदीदा भाषा चुनें / Choose Language",
+    welcomePathStep: "2. आप कैसे शुरुआत करना चाहेंगे?",
+    welcomeFamilyTitle: "फैमिली आईडी से जांचें",
+    welcomeFamilyDesc: "अपनी यूपी फैमिली आईडी दर्ज करें और तुरंत देखें कि आपका परिवार किन योजनाओं के लिए पात्र है।",
+    welcomeDirectTitle: "सीधे दस्तावेज़ अपलोड करके जांचें",
+    welcomeDirectDesc: "फैमिली आईडी नहीं है? योजना चुनें और तुरंत जांच के लिए अपने दस्तावेज़ अपलोड करें।",
+    welcomeStartArrow: "यहाँ से शुरू करें →",
+    welcomeUploadArrow: "दस्तावेज़ अपलोड करें →",
   },
   bho: {
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
@@ -412,6 +434,17 @@ const UI_STRINGS = {
     footerTitle: "ई-साथी शून्य-अस्वीकृति सह-पायलट • उत्तर प्रदेश सरकार",
     footerSub: "सिमुलेटेड ई-डिस्ट्रिक्ट आउर एक परिवार, एक पहचान मिशन",
     footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab से संचालित",
+    btnWelcomeGuide: "सहायता",
+    welcomeTitle: "ई-साथी यूपी कल्याण पोर्टल पर रउआ स्वागत बा",
+    welcomeSubtitle: "फार्म जमा करे से पहिले योजना पात्रता आ कागजात जाँच लीं ताकि आवेदन रद्द ना होखे।",
+    welcomeLangStep: "1. आपन भाषा चुनीं / Choose Language",
+    welcomePathStep: "2. रउआ कइसे शुरुआत करे के चाहब?",
+    welcomeFamilyTitle: "फैमिली आईडी से जाँचीं",
+    welcomeFamilyDesc: "आपन यूपी फैमिली आईडी डालीं आ देखीं कि रउआ परिवार के लोग कवन योजना खातिर पात्र बा।",
+    welcomeDirectTitle: "सीधे कागजात अपलोड करके जाँचीं",
+    welcomeDirectDesc: "फैमिली आईडी नइखे? योजना चुनीं आ तुरंत जाँच खातिर आपन कागजात अपलोड करीं।",
+    welcomeStartArrow: "इहाँ से शुरू करीं →",
+    welcomeUploadArrow: "कागजात अपलोड करीं →",
   },
   awa: {
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
@@ -548,6 +581,17 @@ const UI_STRINGS = {
     footerTitle: "ई-साथी शून्य-अस्वीकृति सह-पायलट • उत्तर प्रदेश सरकार",
     footerSub: "सिमुलेटेड ई-डिस्ट्रिक्ट अउर एक परिवार, एक पहचान मिशन",
     footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab द्वारा संचालित",
+    btnWelcomeGuide: "मार्गदर्शिका",
+    welcomeTitle: "ई-साथी यूपी कल्याण पोर्टल मा आपन स्वागत हय",
+    welcomeSubtitle: "फार्म जमा करै से पहिले योजना पात्रता अउर कागजात जांच लेव ताकि आवेदन रद्द न होय।",
+    welcomeLangStep: "1. आपन पसंदीदा भाषा चुनव / Choose Language",
+    welcomePathStep: "2. आप कैसे शुरुआत करब चाहत हव?",
+    welcomeFamilyTitle: "फैमिली आईडी से जांचव",
+    welcomeFamilyDesc: "आपन यूपी फैमिली आईडी डालव अउर देखव कि आपन परिवार के लोग कौन योजना के पात्र हईं।",
+    welcomeDirectTitle: "सीधे कागजात अपलोड कइके जांचव",
+    welcomeDirectDesc: "फैमिली आईडी नाहीं हय? योजना चुनव अउर तुरंत जांच खातिर आपन कागजात अपलोड करव।",
+    welcomeStartArrow: "इहाँ से शुरू करव →",
+    welcomeUploadArrow: "कागजात अपलोड करव →",
   },
   ur: {
     govTagline: "حکومت اتر پردیش | Government of Uttar Pradesh",
@@ -684,6 +728,17 @@ const UI_STRINGS = {
     footerTitle: "ای-ساتھی زیرو ریجیکشن معاون • حکومت اتر پردیش",
     footerSub: "سمیولیٹڈ ای-ڈسٹرکٹ اور ایک خاندان، ایک شناخت پہل",
     footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab کے ذریعے",
+    btnWelcomeGuide: "رہنمائی",
+    welcomeTitle: "ای-ساتھی یو پی ویلفیئر پورٹل میں خوش آمدید",
+    welcomeSubtitle: "درخواست جمع کرانے سے پہلے اسکیم کی اہلیت اور دستاویزات کی جانچ کریں تاکہ آپ کا فارم مسترد نہ ہو۔",
+    welcomeLangStep: "1. اپنی پسندیدہ زبان منتخب کریں / Choose Language",
+    welcomePathStep: "2. آپ کیسے آغاز کرنا چاہیں گے؟",
+    welcomeFamilyTitle: "فیملی آئی ڈی سے جانچیں",
+    welcomeFamilyDesc: "اپنی یو پی فیملی آئی ڈی درج کریں اور دیکھیں کہ آپ کا خاندان کن اسکیموں کا اہل ہے۔",
+    welcomeDirectTitle: "براہ راست دستاویزات اپ لوڈ کریں",
+    welcomeDirectDesc: "فیملی آئی ڈی نہیں ہے؟ اسکیم منتخب کریں اور فوری جانچ کے لیے دستاویزات اپ لوڈ کریں۔",
+    welcomeStartArrow: "یہاں سے شروع کریں →",
+    welcomeUploadArrow: "دستاویزات اپ لوڈ کریں →",
   },
 };
 
@@ -729,6 +784,17 @@ document.addEventListener("DOMContentLoaded", () => {
   loadSandboxFamiliesPicker();
   warmUpBackendServer();
 
+  // Restore saved language or show first-visit welcome guide
+  const savedLang = localStorage.getItem("esathi_lang");
+  if (savedLang && UI_STRINGS[savedLang]) {
+    const langSelect = document.getElementById("langSelect");
+    if (langSelect) langSelect.value = savedLang;
+    switchLanguage(savedLang);
+  }
+  if (!localStorage.getItem("esathi_onboarded")) {
+    openWelcomeModal();
+  }
+
   const micBtn = document.getElementById("micBtn");
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (micBtn && !SpeechRec) {
@@ -737,8 +803,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && state.sathiOpen) {
-      toggleSathiPopover(false);
+    if (e.key === "Escape") {
+      if (state.sathiOpen) toggleSathiPopover(false);
+      const modal = document.getElementById("welcomeModal");
+      if (modal && !modal.classList.contains("hidden")) {
+        closeWelcomeModal();
+      }
     }
   });
 });
@@ -1157,8 +1227,10 @@ function setupAccessibilityControls() {
     }
   });
 
-  document.getElementById("highContrastBtn").addEventListener("click", () => {
-    document.body.classList.toggle("high-contrast");
+  const hcBtn = document.getElementById("highContrastBtn");
+  hcBtn.addEventListener("click", () => {
+    const isHC = document.body.classList.toggle("high-contrast");
+    hcBtn.setAttribute("aria-pressed", String(isHC));
   });
 
   document.getElementById("openDrawerBtn").addEventListener("click", () => {
@@ -1177,6 +1249,8 @@ function setupLanguageSwitcher() {
 
 async function switchLanguage(langCode) {
   state.targetLang = langCode;
+  try { localStorage.setItem("esathi_lang", langCode); } catch (_) {}
+  highlightWelcomeLanguageBtn(langCode);
   const container = document.getElementById("citizenContentContainer");
 
   if (RTL_LANGS.includes(langCode)) {
@@ -2966,4 +3040,55 @@ async function runPolicySimulator() {
       `).join("");
     }
   } catch (_) {}
+}
+
+// =========================================================================
+// First-Visit Welcome Modal & Citizen Onboarding Controls
+// =========================================================================
+function openWelcomeModal() {
+  const modal = document.getElementById("welcomeModal");
+  if (!modal) return;
+  modal.classList.remove("hidden");
+  highlightWelcomeLanguageBtn(state.targetLang || "en");
+}
+
+function closeWelcomeModal() {
+  const modal = document.getElementById("welcomeModal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  try { localStorage.setItem("esathi_onboarded", "1"); } catch (_) {}
+}
+
+function highlightWelcomeLanguageBtn(langCode) {
+  document.querySelectorAll(".welcome-lang-btn").forEach((btn) => {
+    const isSelected = btn.getAttribute("data-welcome-lang") === langCode;
+    btn.classList.toggle("selected", isSelected);
+    btn.setAttribute("aria-pressed", String(isSelected));
+  });
+}
+
+function selectWelcomeLanguage(langCode) {
+  const select = document.getElementById("langSelect");
+  if (select) select.value = langCode;
+  switchLanguage(langCode);
+}
+
+function chooseWelcomePath(pathMode) {
+  closeWelcomeModal();
+  if (pathMode === "direct") {
+    if (typeof toggleIntakeMode === "function") {
+      toggleIntakeMode("direct");
+    }
+    const directEl = document.getElementById("directIntakeSection") || document.getElementById("directSchemeSelect");
+    if (directEl) directEl.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else {
+    if (typeof toggleIntakeMode === "function") {
+      toggleIntakeMode("family");
+    }
+    const famInput = document.getElementById("familyIdInput");
+    if (famInput) {
+      famInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      famInput.focus();
+    }
+  }
 }

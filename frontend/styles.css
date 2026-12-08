@@ -8,6 +8,11 @@
   --up-red: #B91C1C;
   --up-saffron: #FF9933;
   --up-bg: #F8FAFC;
+  --up-surface: #FFFFFF;
+  --up-border: #E2E8F0;
+  --up-shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --up-shadow-float: 0 14px 32px -6px rgba(29, 10, 105, 0.28);
+  --up-radius-card: 14px;
   --font-base: 15px;
 }
 
@@ -44,38 +49,56 @@ body {
 
 /* GIGW 3.0 Utility Bar */
 .gigw-utility-bar {
-  background-color: #EBEAEA;
-  border-bottom: 1px solid #D1D5DB;
+  background-color: #F1F5F9;
+  border-bottom: 1px solid #CBD5E1;
   font-size: 0.8rem;
-  color: #374151;
+  color: #334155;
 }
 
 /* Official UP Masthead */
 .up-masthead {
-  background-color: #FFFFFF;
+  background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
   border-bottom: 3px solid var(--up-blue);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
 }
 
 /* =========================================================================
-   WCAG AAA High Contrast Mode (Zero Unreadable Combinations)
+   Eye-Friendly WCAG AAA High Contrast Mode (Calm Slate-Charcoal + Warm Gold)
    ========================================================================= */
 body.high-contrast {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
+  background-color: #0B1120 !important;
+  color: #F8FAFC !important;
 }
 
-/* All surfaces: Masthead, Utility Bar, Nav, Cards, Badges, Dropzones, Tables, Footers */
-body.high-contrast,
 body.high-contrast main,
-body.high-contrast header,
-body.high-contrast footer,
-body.high-contrast aside,
-body.high-contrast nav,
 body.high-contrast section,
 body.high-contrast .gigw-utility-bar,
+body.high-contrast footer {
+  background-color: #0B1120 !important;
+  color: #F8FAFC !important;
+  border-color: #334155 !important;
+}
+
 body.high-contrast .up-masthead,
+body.high-contrast nav,
 body.high-contrast .bg-white,
+body.high-contrast .slide-over-drawer,
+body.high-contrast #sathiPopover,
+body.high-contrast .sathi-popover,
+body.high-contrast #welcomeModal > div,
+body.high-contrast #portalFilingKitCard,
+body.high-contrast #copyPasteAssistCard,
+body.high-contrast #sandboxPickerPanel {
+  background-color: #111827 !important;
+  background-image: none !important;
+  color: #F8FAFC !important;
+  border-color: #64748B !important;
+}
+
+body.high-contrast .up-masthead {
+  border-bottom: 2px solid #FDE047 !important;
+}
+
 body.high-contrast .bg-slate-50,
 body.high-contrast .bg-slate-100,
 body.high-contrast .bg-slate-200,
@@ -86,40 +109,27 @@ body.high-contrast .bg-indigo-50,
 body.high-contrast .bg-indigo-900,
 body.high-contrast .bg-blue-100,
 body.high-contrast .bg-blue-900,
-body.high-contrast .bg-emerald-700,
-body.high-contrast .bg-emerald-800,
-body.high-contrast .bg-red-700,
-body.high-contrast .bg-amber-700,
-body.high-contrast .bg-amber-800,
-body.high-contrast .bg-\[\#1D0A69\],
 body.high-contrast .bg-gradient-to-r,
-body.high-contrast .dropzone-container,
+body.high-contrast #portalLinkHeaderBar,
 body.high-contrast table,
+body.high-contrast thead,
+body.high-contrast tbody,
 body.high-contrast tr,
 body.high-contrast th,
 body.high-contrast td {
-  background-color: #000000 !important;
+  background-color: #1E293B !important;
   background-image: none !important;
-  color: #FFFFFF !important;
-  border-color: #FFD700 !important;
+  color: #F8FAFC !important;
+  border-color: #475569 !important;
 }
 
-/* Card & container borders */
-body.high-contrast .bg-white,
-body.high-contrast .bg-blue-100,
-body.high-contrast .bg-indigo-50,
-body.high-contrast .bg-emerald-700,
-body.high-contrast .bg-red-700,
-body.high-contrast .bg-amber-700,
-body.high-contrast .bg-\[\#1D0A69\],
-body.high-contrast .dropzone-container,
-body.high-contrast nav,
-body.high-contrast .slide-over-drawer,
-body.high-contrast .up-masthead {
-  border: 2px solid #FFD700 !important;
+body.high-contrast #highContrastBtn,
+body.high-contrast #highContrastBtn * {
+  background-color: #FDE047 !important;
+  color: #0B1120 !important;
+  border-color: #FDE047 !important;
 }
 
-/* Headings & Text: Pure white on black */
 body.high-contrast h1,
 body.high-contrast h2,
 body.high-contrast h3,
@@ -131,28 +141,61 @@ body.high-contrast label,
 body.high-contrast th,
 body.high-contrast td,
 body.high-contrast code,
-body.high-contrast [class*="text-slate-"],
-body.high-contrast [class*="text-gray-"],
 body.high-contrast .text-\[\#1D0A69\],
+body.high-contrast #portalHeading,
 body.high-contrast .text-blue-900,
 body.high-contrast .text-emerald-950,
 body.high-contrast .text-red-950 {
-  color: #FFFFFF !important;
+  color: #F8FAFC !important;
 }
 
-/* SVG Icon & Crest Inversion */
-body.high-contrast svg {
-  color: #FFD700 !important;
+body.high-contrast [class*="text-slate-"],
+body.high-contrast [class*="text-gray-"],
+body.high-contrast .text-blue-200,
+body.high-contrast .text-indigo-100,
+body.high-contrast .text-indigo-200,
+body.high-contrast #portalSubheading,
+body.high-contrast #govTagline {
+  color: #CBD5E1 !important;
 }
+
+body.high-contrast .text-emerald-700,
+body.high-contrast .text-emerald-800,
+body.high-contrast .text-emerald-900,
+body.high-contrast #familyVerifiedBadge,
+body.high-contrast #badgeMaskStatus {
+  color: #4ADE80 !important;
+  border-color: #4ADE80 !important;
+}
+
+body.high-contrast .text-red-600,
+body.high-contrast .text-red-700,
+body.high-contrast .text-red-800,
+body.high-contrast #familyErrorContainer,
+body.high-contrast #auditErrorContainer {
+  color: #FCA5A5 !important;
+  border-color: #F87171 !important;
+}
+
+body.high-contrast input::placeholder,
+body.high-contrast textarea::placeholder {
+  color: #94A3B8 !important;
+  opacity: 1 !important;
+}
+
+body.high-contrast :focus-visible {
+  outline: 2px solid #38BDF8 !important;
+  outline-offset: 2px !important;
+}
+
 body.high-contrast .up-crest circle,
 body.high-contrast .up-crest path,
 body.high-contrast .up-crest line,
 body.high-contrast .up-crest polygon {
-  stroke: #FFD700 !important;
-  fill: #000000 !important;
+  stroke: #FDE047 !important;
+  fill: #111827 !important;
 }
 
-/* Accent labels, links, active targets -> Bright Yellow (#FFD700) on black */
 body.high-contrast a,
 body.high-contrast .accent-label,
 body.high-contrast .text-amber-800,
@@ -163,35 +206,33 @@ body.high-contrast .text-blue-700,
 body.high-contrast .dropzone-container span.underline,
 body.high-contrast #targetSchemeBanner,
 body.high-contrast #modeBadge {
-  color: #FFD700 !important;
+  color: #FDE047 !important;
 }
 
-/* Stepper items in High Contrast */
 body.high-contrast .step-item {
-  background-color: #000000 !important;
-  border: 2px solid #333333 !important;
+  background-color: #111827 !important;
+  border: 1.5px solid #475569 !important;
 }
 body.high-contrast .step-item.active {
-  border-color: #FFD700 !important;
-  background-color: #111111 !important;
+  border: 2px solid #FDE047 !important;
+  background-color: #1E293B !important;
 }
 body.high-contrast .step-item.active .step-circle {
-  background-color: #000000 !important;
-  color: #FFD700 !important;
-  border: 2px solid #FFD700 !important;
+  background-color: #FDE047 !important;
+  color: #0B1120 !important;
+  border: 2px solid #FDE047 !important;
 }
 body.high-contrast .step-item.completed .step-circle {
-  background-color: #000000 !important;
+  background-color: #06281A !important;
   color: #4ADE80 !important;
   border: 2px solid #4ADE80 !important;
 }
 body.high-contrast .step-item.inactive .step-circle {
-  background-color: #000000 !important;
-  color: #888888 !important;
-  border: 2px solid #888888 !important;
+  background-color: #1E293B !important;
+  color: #94A3B8 !important;
+  border: 1.5px solid #64748B !important;
 }
 
-/* Buttons and Inputs: #000000 background, 2px solid #00FFFF border, #00FFFF text */
 body.high-contrast button,
 body.high-contrast .gov-btn,
 body.high-contrast input[type="text"],
@@ -199,27 +240,51 @@ body.high-contrast input[type="file"],
 body.high-contrast select,
 body.high-contrast textarea,
 body.high-contrast [role="button"] {
-  background-color: #000000 !important;
-  color: #00FFFF !important;
-  border: 2px solid #00FFFF !important;
+  background-color: #1E293B !important;
+  color: #F8FAFC !important;
+  border: 1.5px solid #38BDF8 !important;
+}
+
+body.high-contrast #lookupFamilyBtn,
+body.high-contrast #lookupFamilyBtn *,
+body.high-contrast #runAuditBtn,
+body.high-contrast #runAuditBtn *,
+body.high-contrast #fileAppBtn,
+body.high-contrast #fileAppBtn *,
+body.high-contrast #sendChatBtn,
+body.high-contrast #sendChatBtn *,
+body.high-contrast #openDrawerBtn,
+body.high-contrast #openDrawerBtn * {
+  background-color: #FDE047 !important;
+  color: #0B1120 !important;
+  border-color: #FDE047 !important;
 }
 
 body.high-contrast button:hover,
+body.high-contrast button:hover *,
 body.high-contrast .gov-btn:hover,
-body.high-contrast [role="button"]:hover {
-  background-color: #00FFFF !important;
-  color: #000000 !important;
+body.high-contrast .gov-btn:hover *,
+body.high-contrast [role="button"]:hover,
+body.high-contrast [role="button"]:hover * {
+  background-color: #38BDF8 !important;
+  color: #0B1120 !important;
+  border-color: #38BDF8 !important;
 }
 
-/* Alert Boxes in High Contrast */
+body.high-contrast .bg-indigo-100 {
+  background-color: #0F172A !important;
+  color: #FDE047 !important;
+  border: 1px solid #FDE047 !important;
+}
+
 body.high-contrast .bg-red-50,
 body.high-contrast .bg-red-100,
 body.high-contrast .border-red-200,
 body.high-contrast .border-red-400,
 body.high-contrast #scoreBannerCard.border-red-400 {
-  background-color: #000000 !important;
-  border: 2px solid #FF6B6B !important;
-  color: #FFFFFF !important;
+  background-color: #2A0D12 !important;
+  border: 2px solid #F87171 !important;
+  color: #FECACA !important;
 }
 
 body.high-contrast .bg-emerald-50,
@@ -229,9 +294,9 @@ body.high-contrast .border-emerald-300,
 body.high-contrast .border-emerald-500,
 body.high-contrast #scoreBannerCard.border-emerald-500,
 body.high-contrast #receiptResultCard {
-  background-color: #000000 !important;
+  background-color: #06281A !important;
   border: 2px solid #4ADE80 !important;
-  color: #FFFFFF !important;
+  color: #BBF7D0 !important;
 }
 
 body.high-contrast .bg-amber-50,
@@ -240,31 +305,25 @@ body.high-contrast .border-amber-200,
 body.high-contrast .border-amber-300,
 body.high-contrast #vernacularAudioBox,
 body.high-contrast #step3LockedBanner {
-  background-color: #000000 !important;
-  border: 2px solid #FFD700 !important;
-  color: #FFFFFF !important;
+  background-color: #261A06 !important;
+  border: 2px solid #FACC15 !important;
+  color: #FEF08A !important;
 }
 
-/* Table borders and rows */
-body.high-contrast thead,
-body.high-contrast tbody,
-body.high-contrast tr,
-body.high-contrast th,
-body.high-contrast td {
-  border: 1px solid #FFD700 !important;
-}
-
-/* Telemetry code blocks in drawer */
 body.high-contrast pre {
-  background-color: #0D0D0D !important;
-  color: #00FFFF !important;
-  border: 1px solid #00FFFF !important;
+  background-color: #0F172A !important;
+  color: #38BDF8 !important;
+  border: 1px solid #475569 !important;
 }
 
-/* Dropzone Hover & Active states */
+body.high-contrast .dropzone-container {
+  background-color: #111827 !important;
+  color: #F8FAFC !important;
+  border: 2px dashed #64748B !important;
+}
 body.high-contrast .dropzone-container.dragover {
-  background-color: #111111 !important;
-  border-color: #00FFFF !important;
+  background-color: #1E293B !important;
+  border-color: #38BDF8 !important;
 }
 
 /* RTL Support for Urdu / Kashmiri / Sindhi */
@@ -285,21 +344,28 @@ body.high-contrast .dropzone-container.dragover {
 }
 
 body.high-contrast #sathiFab,
+body.high-contrast #sathiFab *,
+body.high-contrast .sathi-fab,
+body.high-contrast .sathi-fab * {
+  background-color: #FDE047 !important;
+  color: #0B1120 !important;
+  border-color: #FEF08A !important;
+}
+body.high-contrast #sathiFab,
 body.high-contrast .sathi-fab {
-  background-color: #FFD700 !important;
-  color: #000000 !important;
-  border: 2px solid #FFFFFF !important;
+  border: 2px solid #FEF08A !important;
 }
 
 body.high-contrast #sathiPopover,
 body.high-contrast .sathi-popover,
+body.high-contrast #welcomeModal > div,
 body.high-contrast #portalFilingKitCard,
 body.high-contrast #copyPasteAssistCard,
 body.high-contrast #portalLinkHeaderBar,
 body.high-contrast #sandboxPickerPanel {
-  background-color: #000000 !important;
-  color: #FFFFFF !important;
-  border: 2px solid #FFD700 !important;
+  background-color: #111827 !important;
+  color: #F8FAFC !important;
+  border: 2px solid #FDE047 !important;
 }
 
 body.high-contrast #sathiPopover > div:first-child {

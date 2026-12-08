@@ -35,7 +35,7 @@
         </div>
 
         <!-- WCAG High Contrast Toggle -->
-        <button id="highContrastBtn" class="px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1.5">
+        <button id="highContrastBtn" aria-pressed="false" class="px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1.5">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3a9 9 0 100 18V3z"/></svg>
           <span id="contrastLabel" data-i18n="contrastLabel">High Contrast</span>
         </button>
@@ -51,7 +51,11 @@
         </div>
 
         <!-- Trimmed Language Switcher: 5 fully localized languages -->
-        <div class="relative">
+        <div class="relative flex items-center space-x-1.5">
+          <button id="openWelcomeBtn" type="button" onclick="openWelcomeModal()" class="px-2 py-1 bg-indigo-50 border border-indigo-200 rounded shadow-sm hover:bg-indigo-100 font-semibold text-[#1D0A69] flex items-center space-x-1" title="Welcome & Language Setup">
+            <span aria-hidden="true">🧭</span>
+            <span data-i18n="btnWelcomeGuide">Guide</span>
+          </button>
           <select id="langSelect" class="bg-white border border-slate-300 rounded px-2.5 py-1 shadow-sm font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-900" aria-label="Select Language">
             <option value="en" selected>English</option>
             <option value="hi">हिन्दी (Hindi)</option>
@@ -868,6 +872,61 @@
             <div>• <b>UP Statutory Certificate Rule:</b> Income &amp; Caste valid 3.0 yrs from issue</div>
           </div>
         </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- First-Visit Citizen Welcome & Language Onboarding Modal -->
+  <div id="welcomeModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+    <div class="welcome-modal-card bg-white border-t-4 border-[#1D0A69] rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden">
+      <!-- Top Government-style Header -->
+      <div class="bg-[#1D0A69] text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-10 h-10 rounded-full bg-white text-[#1D0A69] flex items-center justify-center font-extrabold text-sm shadow">UP</div>
+          <div>
+            <h2 id="welcomeModalTitle" class="text-base sm:text-lg font-extrabold" data-i18n="welcomeTitle">Welcome to e-Sathi UP Welfare Portal</h2>
+            <p class="text-xs text-indigo-200" data-i18n="welcomeSubtitle">Check scheme eligibility &amp; verify documents before submission so your application is not rejected.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeWelcomeModal()" class="text-indigo-200 hover:text-white text-xl font-bold px-2 py-1 rounded" aria-label="Close Welcome Guide">✕</button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Step 1: Choose Language -->
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5" data-i18n="welcomeLangStep">1. Choose Your Preferred Language / अपनी भाषा चुनें</p>
+          <div id="welcomeLangGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <button type="button" onclick="selectWelcomeLanguage('en')" data-welcome-lang="en" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">English</button>
+            <button type="button" onclick="selectWelcomeLanguage('hi')" data-welcome-lang="hi" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">हिन्दी<br><span class="text-[10px] font-normal text-slate-500">Hindi</span></button>
+            <button type="button" onclick="selectWelcomeLanguage('ur')" data-welcome-lang="ur" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">اردو<br><span class="text-[10px] font-normal text-slate-500">Urdu (RTL)</span></button>
+            <button type="button" onclick="selectWelcomeLanguage('bho')" data-welcome-lang="bho" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">भोजपुरी<br><span class="text-[10px] font-normal text-slate-500">Bhojpuri</span></button>
+            <button type="button" onclick="selectWelcomeLanguage('awa')" data-welcome-lang="awa" class="welcome-lang-btn px-3 py-2.5 rounded-lg border-2 border-slate-200 bg-slate-50 hover:border-[#1D0A69] text-center font-bold text-xs transition">अवधी<br><span class="text-[10px] font-normal text-slate-500">Awadhi</span></button>
+          </div>
+        </div>
+
+        <!-- Step 2: How would you like to start? -->
+        <div>
+          <p class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5" data-i18n="welcomePathStep">2. How would you like to begin?</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <button type="button" onclick="chooseWelcomePath('family')" class="welcome-path-card text-left p-4 rounded-xl border-2 border-[#1D0A69]/25 bg-indigo-50/60 hover:bg-indigo-50 hover:border-[#1D0A69] transition group">
+              <div class="flex items-center space-x-2.5 mb-1.5">
+                <span class="text-lg">🏠</span>
+                <span class="font-extrabold text-sm text-[#1D0A69]" data-i18n="welcomeFamilyTitle">Verify with Family ID</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed" data-i18n="welcomeFamilyDesc">Enter your UP Family ID to automatically see which schemes your family members qualify for.</p>
+              <span class="inline-block mt-2.5 text-xs font-bold text-[#1D0A69] group-hover:underline" data-i18n="welcomeStartArrow">Start Here →</span>
+            </button>
+
+            <button type="button" onclick="chooseWelcomePath('direct')" class="welcome-path-card text-left p-4 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-emerald-50/60 hover:border-emerald-700 transition group">
+              <div class="flex items-center space-x-2.5 mb-1.5">
+                <span class="text-lg">📄</span>
+                <span class="font-extrabold text-sm text-slate-800" data-i18n="welcomeDirectTitle">Check My Documents Directly</span>
+              </div>
+              <p class="text-xs text-slate-600 leading-relaxed" data-i18n="welcomeDirectDesc">Don't have a Family ID handy? Pick a scheme and upload your documents directly for instant checking.</p>
+              <span class="inline-block mt-2.5 text-xs font-bold text-emerald-700 group-hover:underline" data-i18n="welcomeUploadArrow">Upload Documents →</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
