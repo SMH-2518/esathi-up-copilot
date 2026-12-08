@@ -91,6 +91,21 @@ pip install -r requirements.txt
 ```
 Optionally copy `.env.example` to `.env` and add your `GEMINI_API_KEY` (or `GROQ_API_KEY`) for live OCR and translation fallbacks.
 
+#### Configure chatbot failover
+
+Set the following in the backend's local `.env` or the Render service's **Environment** settings. Replace the placeholders with your own credentials and omit providers you do not use. Restart the backend after editing the settings.
+
+```dotenv
+CHAT_PROVIDER_ORDER=groq,gemini,mistral
+GROQ_CHAT_API_KEYS=your-groq-key-1,your-groq-key-2
+GEMINI_CHAT_API_KEYS=your-gemini-chat-key
+MISTRAL_CHAT_API_KEYS=your-mistral-key
+```
+
+Both chat endpoints try one key from each configured provider in order, then additional keys. They reuse the current conversation context on each attempt. After a rate limit, the backend observes `Retry-After` when provided. A rejected key is temporarily skipped, and a connection error or provider outage briefly pauses that provider. Keys on the same project can share a quota. For independent capacity, configure another provider or a separately provisioned quota.
+
+Set `GROQ_CHAT_MODEL`, `GEMINI_CHAT_MODEL` or `MISTRAL_CHAT_MODEL` to choose a model your account can access. Existing `GROQ_API_KEY` and `GEMINI_CHAT_API_KEY` settings still work. Use a separate Gemini project for chat to preserve the OCR quota. If every provider is unavailable, the citizen chat continues with the local scheme catalogue. Its reply shows the provider that actually answered or the catalogue fallback.
+
 ### 2. Run Pytest Verification
 ```bash
 pytest -v

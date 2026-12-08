@@ -1123,7 +1123,7 @@ async def chat_with_sathi(req: ChatRequest, request: Request):
         turn = Turn(message=req.query[:1000], target_lang=req.target_lang, family_id=fid, manual_mode=True,
                     member_id=(req.copilot_context.active_member or "") if req.copilot_context else "")
         data = await asyncio.to_thread(turn_reply, turn, request, vernacular)
-        ans = {"reply": data["reply"], "provider": "Family ID sandbox"}
+        ans = {"reply": data["reply"], "provider": data.get("chat_provider", "Family ID sandbox")}
     elif req.copilot_context is not None:
         ans = await asyncio.to_thread(
             vernacular.guided_chat, req.query, req.copilot_context, history, req.target_lang, action,

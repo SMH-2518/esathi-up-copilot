@@ -417,27 +417,24 @@ def test_sathi_chat_obc_scholarship_payout_timeline_never_uses_stale_refusal():
     assert "scholarship.up.gov.in" in reply or "pfms.nic.in" in reply
 
 
-def test_sathi_chat_routes_first_to_llama_3_1_8b_instant():
-    import src.vernacular_client as vc_mod
-
+def test_sathi_chat_routes_first_to_groq_text_model(monkeypatch):
+    monkeypatch.setenv("CHAT_PROVIDER_ORDER", "groq")
+    monkeypatch.delenv("GROQ_CHAT_MODEL", raising=False)
     vc = VernacularClient(gemini_api_key="fake-gem", groq_api_key="fake-groq")
     vc._gemini_client = MagicMock()
     vc._gemini_client.models.generate_content.side_effect = RuntimeError("400 FAILED_PRECONDITION: User location is not supported.")
-    vc_mod._GEMINI_CHAT_GEO_BLOCKED = False
 
     groq_chat_resp = MagicMock()
     groq_chat_resp.status_code = 200
     groq_chat_resp.json.return_value = {
         "choices": [{"message": {"content": "OBC Scholarship PFMS DBT payout takes 2-4 months after verification. Track at scholarship.up.gov.in."}}]
     }
-    with patch("src.vernacular_client.os.getenv", side_effect=lambda k, d="": "" if k == "OCR_PRIMARY_PROVIDER" else d), \
-         patch("src.vernacular_client.requests.post", return_value=groq_chat_resp) as mock_post:
+    with patch("src.chat_providers.requests.post", return_value=groq_chat_resp) as mock_post:
         text, provider = vc._call_llm_text("Explain OBC scholarship timeline")
     assert "scholarship.up.gov.in" in (text or "")
-    assert "llama-3.1-8b-instant" in provider
-    assert mock_post.call_args.kwargs["json"]["model"] == "llama-3.1-8b-instant"
+    assert "openai/gpt-oss-20b" in provider
+    assert mock_post.call_args.kwargs["json"]["model"] == "openai/gpt-oss-20b"
     vc._gemini_client.models.generate_content.assert_not_called()
-    vc_mod._GEMINI_CHAT_GEO_BLOCKED = False
 
 
 def test_audit_reports_unreadable_uploaded_slot():
