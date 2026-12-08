@@ -136,6 +136,49 @@ def test_pdf_receipt_refuses_non_ready_and_renders_dynamic_name():
     assert "Varanasi" in pdf_text
     assert "Ramesh Kumar" not in pdf_text
 
+    def echo_confirmation(text, target_lang):
+        return {"translated_text": text}
+
+    with patch.object(server.vernacular, "process_vernacular_advisory", side_effect=echo_confirmation):
+        packages = [client.post("/api/file", json={"audit_id": pass_id}).json() for _ in range(2)]
+    for package in packages:
+        assert re.fullmatch(r"UP-\d{4}-EDIST-\d{10}-[0-9A-F]{6}", package["tracking_id"])
+        assert package["status"] == "PRE_AUDIT_PACKAGE_FINALIZED"
+        assert "Not Directly Submitted to Live Govt Portal" in package["confirmation_text"]
+    assert packages[0]["tracking_id"] != packages[1]["tracking_id"]
+
+
+def test_full_session_cache_evicts_only_on_save(monkeypatch):
+    from collections import OrderedDict
+
+    monkeypatch.setattr(server, "AUDIT_SESSIONS", OrderedDict())
+    monkeypatch.setattr(server, "AUDIT_SESSION_MAX_ITEMS", 2)
+    first, second = server._save_audit_session({}), server._save_audit_session({})
+    server._get_valid_audit_session(first)
+    server._get_valid_audit_session(second)
+    third = server._save_audit_session({})
+    assert list(server.AUDIT_SESSIONS) == [second, third]
+
+
+@pytest.mark.parametrize("mode", [{"RENDER": "true"}, {"ESATHI_ENV": "production"}])
+def test_production_qr_requires_dedicated_key(monkeypatch, mode):
+    from src.verify_token import compute_verify_signature, verify_signature
+
+    for key in ("VERIFY_HMAC_SECRET", "ESATHI_ENV", "RENDER"):
+        monkeypatch.delenv(key, raising=False)
+    args = ("tracking-id", "scheme", 100, "APPLICATION_READY")
+    local = compute_verify_signature(*args)
+    assert verify_signature(*args, local)
+    for key, value in mode.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("GEMINI_API_KEY", "unrelated-test-key")
+    with pytest.raises(RuntimeError, match="VERIFY_HMAC_SECRET"):
+        compute_verify_signature(*args)
+    assert not verify_signature(*args, local)
+    monkeypatch.setenv("VERIFY_HMAC_SECRET", "dedicated-test-key")
+    signed = compute_verify_signature(*args)
+    assert signed != local and verify_signature(*args, signed)
+
 
 def test_explain_fine_print_parses_dict_audit_and_multiturn_history():
     vc = VernacularClient(gemini_api_key="", groq_api_key="")
@@ -355,7 +398,9 @@ def test_ocr_scan_endpoint_runs_in_memory():
     assert resp.status_code == 200
     data = resp.json()
     assert data["success"] is True
-    assert data["engine"] == "Tesseract-OCR (eng+hin)"
+    from src.local_ocr import ENGINE_NAME, RAPIDOCR_ENGINE_NAME, is_tesseract_available
+    expected_engine = ENGINE_NAME if is_tesseract_available() else RAPIDOCR_ENGINE_NAME
+    assert data["engine"] == expected_engine
     assert isinstance(data["available"], bool)
     assert data["telemetry"]["under_100kb"] is True
 

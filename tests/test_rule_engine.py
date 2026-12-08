@@ -204,11 +204,15 @@ def test_pdf_receipt_refusal_on_rejection_risk(base_id_doc, clean_income_doc):
     # Receipt MUST raise ValueError when overall_status != "APPLICATION_READY"
     with pytest.raises(ValueError) as excinfo:
         generate_edistrict_receipt_pdf(app_data, "UP Scheme", res_flawed)
-    assert "Cannot generate an official e-District Acknowledgement Receipt" in str(excinfo.value)
+    assert "Cannot generate a sandbox pre-audit receipt" in str(excinfo.value)
 
     # When clean and APPLICATION_READY, receipt generation succeeds
     res_clean = audit_citizen_application(id_doc=base_id_doc, income_doc=clean_income_doc)
-    receipt_pdf = generate_edistrict_receipt_pdf(app_data, "UP Scheme", res_clean)
+    import pymupdf
+    applicant = "Meera Audit Test"
+    receipt_pdf = generate_edistrict_receipt_pdf({"full_name": applicant}, "UP Scheme", res_clean)
+    with pymupdf.open(stream=receipt_pdf, filetype="pdf") as receipt:
+        assert applicant in " ".join(page.get_text() for page in receipt)
     assert receipt_pdf.startswith(b"%PDF")
 
 

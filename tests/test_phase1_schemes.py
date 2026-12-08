@@ -38,11 +38,8 @@ def _make_sample_image(width: int = 800, height: int = 600, noise: bool = True) 
     return buf.getvalue()
 
 
-def test_manifest_ingestion_quarantine_and_online_direct():
-    manifest_path = ROOT / "templates" / "forms" / "manifest.json"
-    assert manifest_path.exists()
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-
+def test_manifest_ingestion_quarantine_and_online_direct(ingested_manifest):
+    manifest = ingested_manifest
     assert manifest["total_schemes"] == 11
     schemes = manifest["schemes"]
     assert len(schemes) == 11

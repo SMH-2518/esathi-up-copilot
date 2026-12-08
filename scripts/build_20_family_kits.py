@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 from datetime import date, timedelta
 import json
+import zipfile
 from pathlib import Path
 import re
 import shutil
@@ -358,8 +359,27 @@ def _build_member_fields(
     bank_short = reg_bank or bank_name.split(",")[0].strip()
     bank_header = f"{bank_short.upper()} — {reg_branch or district}"
 
+    married = (member.get("is_widow") or member.get("deceased_spouse_name")
+               or str(member.get("marital_status", "")).lower() in {"married", "widowed", "widow"}
+               or member.get("relationship") in {"Wife", "Daughter-in-Law"})
+    kinship = ("W/O" if married else "D/O") if gender.lower() == "female" else "S/O"
+    certificate = f"UP-INC-{last4}"
     return {
         "full_name": name,
+        "kinship_line": f"{kinship} {father_or_guardian}",
+        "name_native": member.get("name_hi") or name,
+        "family_line": f"Family ID: {household['family_id']}",
+        "declaration": (f"This specimen certifies that {name}, {kinship} {father_or_guardian}, "
+                        f"of {ward}, {tehsil}, District {district}, Uttar Pradesh, "
+                        f"has an annual family income of INR {income:,}."),
+        "reference": f"SPECIMEN-{last4}",
+        "cert_number": certificate,
+        "qr_reference": f"Sample certificate: {certificate}",
+        "district_state": f"{district}, Uttar Pradesh",
+        "issuer": f"Tehsildar, {tehsil}",
+        "footer_office": f"Tehsildar, {tehsil}",
+        "footer_district": f"District {district}, UP",
+        "bank_branch": f"{reg_branch or district} | Savings / DBT",
         "father_name": father_or_guardian,
         "mother_name": female_parent,
         "deceased_name": deceased_spouse.replace("Late ", "").replace(" (Husband)", ""),
@@ -410,56 +430,30 @@ def _clean_previous_kits() -> None:
             shutil.rmtree(item)
 
 
-def _clean_erase_region(img: np.ndarray, box: List[int]) -> np.ndarray:
-    """Use paper-median + subtle Gaussian grain + 3px feathered edge blend for erase boxes >2500 px."""
-    x0, y0, x1, y1 = [int(v) for v in box]
-    h, w = img.shape[:2]
-    x0, y0 = max(0, x0), max(0, y0)
-    x1, y1 = min(w, x1), min(h, y1)
-    bw, bh = x1 - x0, y1 - y0
-    if bw <= 0 or bh <= 0:
-        return img
-    if bw * bh <= 2500:
-        return inpaint_region(img, [x0, y0, x1, y1])
+def _replace_ink(img, box, value, font_path, bold=False):
+    """Clear glyphs inside a calibrated value cell, retaining the underlying paper."""
+    x0, y0, x1, y1 = box
+    roi = img[y0:y1, x0:x1]
+    gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+    light_ink = np.median(gray) < 120
+    mode = cv2.THRESH_BINARY if light_ink else cv2.THRESH_BINARY_INV
+    _, mask = cv2.threshold(gray, 0, 255, mode | cv2.THRESH_OTSU)
+    mask = cv2.dilate(mask, np.ones((3, 3), np.uint8))
+    roi[:] = cv2.inpaint(roi, mask, 3, cv2.INPAINT_TELEA)
+    return stamp_text_harfbuzz(img, box, str(value), font_path,
+                              color_hex="#FFFFFF" if light_ink else "#18202C", bold=bold)
 
-    pad = 6
-    samples: List[np.ndarray] = []
-    if y0 - pad >= 0:
-        samples.append(img[max(0, y0 - pad) : y0, x0:x1].reshape(-1, 3))
-    if y1 + pad <= h:
-        samples.append(img[y1 : min(h, y1 + pad), x0:x1].reshape(-1, 3))
-    if x0 - pad >= 0:
-        samples.append(img[y0:y1, max(0, x0 - pad) : x0].reshape(-1, 3))
-    if x1 + pad <= w:
-        samples.append(img[y0:y1, x1 : min(w, x1 + pad)].reshape(-1, 3))
 
-    if samples:
-        ring = np.concatenate(samples, axis=0)
-        med = np.median(ring, axis=0)
-    else:
-        med = np.array([242.0, 242.0, 240.0])
-
-    rng = np.random.default_rng(abs((x0 * 31 + y0 * 17 + bw)) % 100000)
-    grain = rng.normal(0.0, 2.0, (bh, bw, 3))
-    patch = np.clip(med.reshape(1, 1, 3) + grain, 0, 255).astype(np.float32)
-
-    # 3px feathered edge blend around erase box so patch merges invisibly with paper
-    alpha = np.ones((bh, bw), dtype=np.float32)
-    feather = min(3, bw // 3, bh // 3)
-    if feather >= 1:
-        for f_i in range(feather):
-            w_edge = (f_i + 1) / float(feather + 1)
-            alpha[f_i, :] = np.minimum(alpha[f_i, :], w_edge)
-            alpha[bh - 1 - f_i, :] = np.minimum(alpha[bh - 1 - f_i, :], w_edge)
-            alpha[:, f_i] = np.minimum(alpha[:, f_i], w_edge)
-            alpha[:, bw - 1 - f_i] = np.minimum(alpha[:, bw - 1 - f_i], w_edge)
-    alpha3 = alpha[..., None]
-
-    out = img.copy()
-    orig_roi = out[y0:y1, x0:x1].astype(np.float32)
-    blended = orig_roi * (1.0 - alpha3) + patch * alpha3
-    out[y0:y1, x0:x1] = np.clip(blended, 0, 255).astype(np.uint8)
-    return out
+def _personalize(source, zones, fields, qr_payload, font_path):
+    img = source.copy()
+    for box in zones.get("redact_boxes", []):
+        img = inpaint_region(img, box)
+    if zones.get("qr_box"):
+        img = stamp_demo_qr(img, zones["qr_box"], qr_payload)
+    for key, box in zones.get("boxes", {}).items():
+        if fields.get(key):
+            _replace_ink(img, box, fields[key], font_path, bold=key in {"full_name", "annual_income"})
+    return stamp_corner_specimen_tag(img)
 
 
 def build_all_kits(refresh_zones: bool = False, only_families: Optional[List[str]] = None) -> Dict[str, Any]:
@@ -468,20 +462,7 @@ def build_all_kits(refresh_zones: bool = False, only_families: Optional[List[str
     zones = build_or_load_zones(templates, refresh=refresh_zones)
     font_path = find_font()
 
-    # Pre-inpaint one blank canvas per available template key to keep 350+ docs ultra-fast
-    blank_canvases: Dict[str, Any] = {}
-    for tpl_key, tpl_path in templates.items():
-        img = cv2.imread(str(tpl_path))
-        if img is None:
-            continue
-        z = zones.get(tpl_key, {})
-        for rbox in z.get("redact_boxes", []):
-            img = _clean_erase_region(img, rbox)
-        if z.get("qr_box"):
-            img = _clean_erase_region(img, z["qr_box"])
-        for _, box in z.get("boxes", {}).items():
-            img = _clean_erase_region(img, box)
-        blank_canvases[tpl_key] = img
+    canvases = {key: cv2.imread(str(path)) for key, path in templates.items()}
 
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     households = registry["households"]
@@ -533,7 +514,7 @@ def build_all_kits(refresh_zones: bool = False, only_families: Optional[List[str
             skipped: List[Dict[str, str]] = []
 
             for out_filename, tpl_key in doc_plan:
-                base_canvas = blank_canvases.get(tpl_key)
+                base_canvas = canvases.get(tpl_key)
                 if base_canvas is None:
                     skipped.append({
                         "filename": out_filename,
@@ -548,27 +529,8 @@ def build_all_kits(refresh_zones: bool = False, only_families: Optional[List[str
                     })
                     continue
 
-                img = base_canvas.copy()
-                z = zones.get(tpl_key, {})
-
-                if z.get("qr_box"):
-                    img = stamp_demo_qr(
-                        img,
-                        z["qr_box"],
-                        f"SPECIMEN-DEMO-ONLY|{fid}|{m_slug}",
-                    )
-
-                for field_key, box in z.get("boxes", {}).items():
-                    val = fields.get(field_key)
-                    if not val:
-                        continue
-                    is_bold = field_key in ("full_name", "id_placeholder", "annual_income", "institution_header", "bank_header")
-                    roi_slice = img[max(0, box[1]):min(img.shape[0], box[3]), max(0, box[0]):min(img.shape[1], box[2])]
-                    roi_lum = float(roi_slice.mean()) if roi_slice.size else 255.0
-                    ink_hex = "#FFFFFF" if roi_lum < 120.0 else "#0F172A"
-                    img = stamp_text_harfbuzz(img, box, str(val), font_path, color_hex=ink_hex, bold=is_bold)
-
-                img = stamp_corner_specimen_tag(img)
+                img = _personalize(base_canvas, zones.get(tpl_key, {}), fields,
+                                   f"SPECIMEN-DEMO-ONLY|{fid}|{m_slug}", font_path)
                 out_file = mem_dir / out_filename
                 cv2.imwrite(str(out_file), img, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
                 generated.append(str(out_file.relative_to(fam_dir).as_posix()))
@@ -655,12 +617,85 @@ def run_ocr_sanity_check() -> List[Dict[str, Any]]:
     return report
 
 
+def build_frontend_specimens(archive: Path):
+    """Rebuild the compact jury kits from the seven clean synthetic source scans."""
+    from tempfile import TemporaryDirectory
+    from scripts.generate_demo_kits import _render_crs_vital_certificate
+
+    root = ROOT / "frontend/specimens"
+    zones = json.loads(ZONES_PATH.read_text(encoding="utf-8"))
+    with zipfile.ZipFile(archive) as source:
+        images = {}
+        for path in source.namelist():
+            key = LOCAL_TEMPLATE_MAP.get(Path(path).name)
+            if key:
+                images[key] = cv2.imdecode(np.frombuffer(source.read(path), np.uint8), cv2.IMREAD_COLOR)
+    fields_by_file = {
+        "01_identity_card.jpg": "identity_card", "02_income_cert_VALID.jpg": "income_cert_valid",
+        "03_caste_cert.jpg": "caste_cert", "04_marksheet.jpg": "marksheet",
+        "05_fee_receipt.jpg": "fee_receipt", "06_bank_passbook.jpg": "bank_passbook",
+    }
+    prepared = {}
+    for filename, key in fields_by_file.items():
+        img = images[key].copy()
+        if key == "identity_card":
+            z = zones[key]
+            x0, y0, x1, y1 = z["boxes"]["id_placeholder"]
+            img[y0:y1, x0:x1] = 0
+            stamp_text_harfbuzz(img, [x0, y0, x1, y1], "[Aadhaar Redacted]", find_font(), "#FFFFFF")
+            x0, y0, x1, y1 = z["qr_box"]
+            img[y0:y1, x0:x1] = 0
+        prepared[("ramesh_valid", filename)] = img
+        if key == "income_cert_valid":
+            prepared[("ramesh_blurry", "02_income_cert_BLURRY.jpg")] = cv2.GaussianBlur(img, (0, 0), 9)
+        else:
+            prepared[("ramesh_blurry", filename)] = img
+
+    registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))["households"]
+    hh = next(h for h in registry if h["family_id"] == "UP-FID-2026-410285")
+    idx, member = next((i, m) for i, m in enumerate(hh["members"], 1) if m["name"] == "Sunita Devi")
+    fields = _build_member_fields(hh, member, idx)
+    for filename, key in [("01_identity_card.jpg", "identity_card"), ("02_income_cert.jpg", "income_cert_valid"),
+                          ("06_bank_passbook.jpg", "bank_passbook")]:
+        prepared[("sunita_widow", filename)] = _personalize(
+            images[key], zones[key], fields, "SPECIMEN-DEMO-ONLY|SUNITA", find_font())
+    with TemporaryDirectory() as temp:
+        death = _render_crs_vital_certificate(
+            Path(temp) / "death.png", form_no="FORM-6", event_kind="Death", title_hi="मृत्यु प्रमाण पत्र",
+            reg_no="SPECIMEN-4102", subject_name=fields["deceased_name"], gender="Male",
+            event_date=fields["date_of_death"], place_of_event=hh["tehsil"], district=hh["district"],
+            mother_or_spouse_label="Surviving spouse", mother_or_spouse_val=member["name"],
+            father_label="Record type", father_val="Synthetic demonstration record",
+            issuing_authority="Sample registrar, Varanasi")
+        prepared[("sunita_widow", "04_death_cert_form6.jpg")] = cv2.imread(str(death))
+
+    resized = {}
+    for key, img in prepared.items():
+        h, w = img.shape[:2]
+        scale = min(1, 960 / max(w, h))
+        resized[key] = cv2.resize(img, (round(w * scale), round(h * scale)), interpolation=cv2.INTER_AREA)
+    for quality in range(88, 39, -3):
+        encoded = {key: cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, quality,
+                   cv2.IMWRITE_JPEG_OPTIMIZE, 1])[1].tobytes() for key, img in resized.items()}
+        if sum(map(len, encoded.values())) <= 1_200_000:
+            for (folder, filename), payload in encoded.items():
+                (root / folder).mkdir(exist_ok=True)
+                (root / folder / filename).write_bytes(payload)
+            return
+    raise ValueError("Specimens exceed the 1.2 MB budget")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build 20 nested UP family demo kits with zero fake HTML fallbacks.")
     parser.add_argument("--refresh-zones", action="store_true")
     parser.add_argument("--skip-ocr-check", action="store_true")
     parser.add_argument("--families", nargs="*", default=None, help="Optional subset of Family IDs to regenerate cleanly.")
+    parser.add_argument("--frontend-specimens", type=Path, metavar="SOURCE_ZIP",
+                        help="Rebuild only the three frontend specimen folders from Dummy Data.zip")
     args = parser.parse_args()
+    if args.frontend_specimens:
+        build_frontend_specimens(args.frontend_specimens)
+        return 0
 
     summary = build_all_kits(refresh_zones=args.refresh_zones, only_families=args.families)
     print(json.dumps(summary, indent=2, ensure_ascii=False))

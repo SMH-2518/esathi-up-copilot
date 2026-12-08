@@ -2,19 +2,14 @@
 
 import base64
 import io
-import os
 import re
-import shutil
 import time
 from typing import Any, Dict, List, Set, Tuple, Union
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-try:
-    import pytesseract
-except Exception:
-    pytesseract = None
+from src.local_ocr import local_text_boxes
 
 
 def _bytes_to_cv2(image_bytes: bytes, max_dim: int = 1400) -> np.ndarray:
@@ -201,6 +196,34 @@ def detect_blur(image_bytes: bytes, threshold: float = 60.0) -> Tuple[float, boo
     return float(info["global_blur_score"]), bool(info["is_blurry"])
 
 
+def _identity_number_boxes(words):
+    # RapidOCR often merges a label and number into one detected text line.
+    uid = re.compile(r"(?<!\d)\d{4}[\s-]*\d{4}[\s-]*\d{4}(?!\d)")
+    boxes = [box for text, box in words if uid.search(text)]
+    # A word-based engine can return three separate groups in reading order.
+    for i in range(len(words) - 2):
+        group = words[i:i + 3]
+        if not all(re.fullmatch(r"\d{4}", text.strip()) for text, _ in group):
+            continue
+        bounds = [box for _, box in group]
+        top = max(box[1] for box in bounds)
+        bottom = min(box[3] for box in bounds)
+        height = max(box[3] - box[1] for box in bounds)
+        if bottom - top < height / 2:
+            continue
+        if all(-4 <= right[0] - left[2] <= 3 * height for left, right in zip(bounds, bounds[1:])):
+            boxes.append((bounds[0][0], min(b[1] for b in bounds),
+                          bounds[-1][2], max(b[3] for b in bounds)))
+    # Preserve masking of partial UID/VID tokens on explicitly labelled lines.
+    for label, (x0, y0, x1, y1) in words:
+        if label.lower().strip(" :[]()") not in {"uid", "vid", "uidai", "aadhaar"}:
+            continue
+        for text, box in words:
+            if box[0] >= x1 and min(y1, box[3]) > max(y0, box[1]) and len(re.sub(r"\D", "", text)) >= 4:
+                boxes.append(box)
+    return list(dict.fromkeys(boxes))
+
+
 def redact_pii_before_ocr(
     img_or_bytes: Union[np.ndarray, bytes],
     slot_key: str = "",
@@ -250,133 +273,12 @@ def redact_pii_before_ocr(
         except Exception:
             pass
 
-    # 2. Local single-threaded Tesseract word-box detection for 12-digit / 4-4-4 / UID / VID numeric tokens
-    tess_cmd = None
-    try:
-        from src.local_ocr import _resolve_tesseract_cmd
-        tess_cmd = _resolve_tesseract_cmd()
-    except Exception:
-        tess_cmd = shutil.which("tesseract")
+    words, engine_name = local_text_boxes(work_img)
+    sensitive_boxes.extend(_identity_number_boxes(words))
 
-    tess_available = bool(pytesseract is not None and tess_cmd)
-    engine_name = "local_opencv_tesseract" if tess_available else "local_opencv_qr"
-    if tess_available:
-        pytesseract.pytesseract.tesseract_cmd = tess_cmd
-        prev_omp = os.environ.get("OMP_THREAD_LIMIT")
-        os.environ["OMP_THREAD_LIMIT"] = "1"
-        try:
-            ds_scale = min(1.0, 680.0 / float(max(h, w)))
-            if ds_scale < 1.0:
-                small = cv2.resize(
-                    work_img,
-                    (max(1, int(w * ds_scale)), max(1, int(h * ds_scale))),
-                    interpolation=cv2.INTER_AREA,
-                )
-            else:
-                small = work_img
-            gray_s = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
-            inv_scale = 1.0 / ds_scale
-            data = pytesseract.image_to_data(
-                gray_s,
-                lang="eng",
-                config="--oem 1 --psm 6 -c tessedit_do_invert=0",
-                output_type=pytesseract.Output.DICT,
-            )
-            words: List[Dict[str, Any]] = []
-            for i, raw_tok in enumerate(data.get("text", [])):
-                tok = (raw_tok or "").strip()
-                if not tok:
-                    continue
-                bx0 = int(data["left"][i] * inv_scale)
-                by0 = int(data["top"][i] * inv_scale)
-                bx1 = int((data["left"][i] + data["width"][i]) * inv_scale)
-                by1 = int((data["top"][i] + data["height"][i]) * inv_scale)
-                words.append({
-                    "text": tok,
-                    "x0": bx0,
-                    "y0": by0,
-                    "x1": bx1,
-                    "y1": by1,
-                    "yc": (by0 + by1) / 2.0,
-                    "bh": max(8, by1 - by0),
-                })
-
-            # 2a. Contiguous 12-digit token
-            for wd in words:
-                clean_digits = re.sub(r"[\s\-:]+", "", wd["text"])
-                if re.fullmatch(r"\d{12}", clean_digits):
-                    sensitive_boxes.append((wd["x0"], wd["y0"], wd["x1"], wd["y1"]))
-
-            # 2b. Consecutive 4-4-4 grouped 4-digit numeric sequences on the same visual line
-            four_tokens = [wd for wd in words if re.fullmatch(r"\d{4}", wd["text"])]
-            used_idx: Set[int] = set()
-            for i in range(len(four_tokens)):
-                if i in used_idx:
-                    continue
-                a = four_tokens[i]
-                line_group = [a]
-                for j in range(i + 1, len(four_tokens)):
-                    b = four_tokens[j]
-                    if abs(b["yc"] - a["yc"]) <= max(20, int(a["bh"] * 1.1)):
-                        line_group.append(b)
-                line_group.sort(key=lambda t: t["x0"])
-                if len(line_group) >= 3:
-                    for start in range(len(line_group) - 2):
-                        t1, t2, t3 = line_group[start], line_group[start + 1], line_group[start + 2]
-                        gap1 = t2["x0"] - t1["x1"]
-                        gap2 = t3["x0"] - t2["x1"]
-                        max_gap = max(60, int(t1["bh"] * 3.5))
-                        if -6 <= gap1 <= max_gap and -6 <= gap2 <= max_gap:
-                            sensitive_boxes.append((
-                                min(t1["x0"], t2["x0"], t3["x0"]),
-                                min(t1["y0"], t2["y0"], t3["y0"]),
-                                max(t1["x1"], t2["x1"], t3["x1"]),
-                                max(t1["y1"], t2["y1"], t3["y1"]),
-                            ))
-                            used_idx.add(i)
-                            break
-
-            # 2c. Explicit UID / VID / [Aadhaar Redacted] line numeric tokens
-            for wd in words:
-                low_tok = wd["text"].lower().strip(":[]()")
-                if low_tok in {"uid", "vid", "uidai"} or "aadhaar" in low_tok:
-                    for cand in words:
-                        if cand is wd:
-                            continue
-                        if abs(cand["yc"] - wd["yc"]) <= max(18, int(wd["bh"] * 1.1)):
-                            digits_only = re.sub(r"\D", "", cand["text"])
-                            if len(digits_only) >= 4:
-                                sensitive_boxes.append((cand["x0"], cand["y0"], cand["x1"], cand["y1"]))
-
-            del gray_s
-            if small is not work_img:
-                del small
-        except Exception:
-            pass
-        finally:
-            if prev_omp is None:
-                os.environ.pop("OMP_THREAD_LIMIT", None)
-            else:
-                os.environ["OMP_THREAD_LIMIT"] = prev_omp
-
-    # 3. Physically paint solid black rectangles + 4px padding + crisp EDGE REDACTED micro-label
-    for (x0, y0, x1, y1) in sensitive_boxes:
-        bx0 = max(0, int(x0) - 4)
-        by0 = max(0, int(y0) - 4)
-        bx1 = min(w, int(x1) + 4)
-        by1 = min(h, int(y1) + 4)
-        cv2.rectangle(work_img, (bx0, by0), (bx1, by1), (0, 0, 0), -1)
-        lbl_y = max(14, by0 - 4) if by0 >= 18 else min(h - 6, by0 + 16)
-        cv2.putText(
-            work_img,
-            "EDGE REDACTED",
-            (bx0 + 3, lbl_y),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.42,
-            (0, 230, 255),
-            1,
-            cv2.LINE_AA,
-        )
+    for x0, y0, x1, y1 in sensitive_boxes:
+        cv2.rectangle(work_img, (max(0, x0 - 4), max(0, y0 - 4)),
+                      (min(w - 1, x1 + 4), min(h - 1, y1 + 4)), (0, 0, 0), -1)
 
     # Encode JPEG bytes destined strictly for Vision OCR (<=1200px, q=82)
     redacted_jpeg_bytes = _cv2_to_bytes(work_img, format=".jpg", quality=82)

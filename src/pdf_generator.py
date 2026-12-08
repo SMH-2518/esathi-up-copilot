@@ -920,12 +920,12 @@ def generate_edistrict_receipt_pdf(
     family_id: Optional[str] = None,
 ) -> bytes:
     """
-    Generate an official Uttar Pradesh e-District Acknowledgement Receipt (Pawati Raseed) via HarfBuzz fitz.Story.
+    Generate a sandbox pre-audit receipt with the applicant name and verification QR.
     STRICT POLICY: Refuses to generate a receipt unless audit_result.overall_status == 'APPLICATION_READY'.
     """
     if audit_result.overall_status != "APPLICATION_READY":
         raise ValueError(
-            f"Cannot generate an official e-District Acknowledgement Receipt: Application status is '{audit_result.overall_status}' "
+            f"Cannot generate a sandbox pre-audit receipt: Application status is '{audit_result.overall_status}' "
             f"(Readiness Score: {audit_result.readiness_score}/100). All discrepancies must be resolved first."
         )
 
@@ -935,7 +935,6 @@ def generate_edistrict_receipt_pdf(
     actual_tracking_id = tracking_id or applicant_data.get("tracking_id") or f"UP-EDIST-{datetime.now().strftime('%Y%m%d%H%M%S')}"
     actual_family_id = family_id or applicant_data.get("family_id") or summary.get("family_id") or "Not Linked"
     district = applicant_data.get("district") or summary.get("district") or "UP"
-    csc_label = f"Jan Seva Kendra, {district}"
 
     qr_data = build_verify_url(
         tracking_id=actual_tracking_id,
@@ -947,9 +946,8 @@ def generate_edistrict_receipt_pdf(
 
     body = (
         "<div class='hdr-wrap' style='border-bottom-color:#92400E;'>"
-        "<div class='gov-title' style='color:#92400E;'>e-DISTRICT MISSION MODE PROJECT</div>"
-        "<div class='gov-sub' style='color:#1E3A8A;'>GOVERNMENT OF UTTAR PRADESH - REVENUE &amp; SOCIAL WELFARE</div>"
-        "<div class='gov-sub' style='color:#15803D;'>OFFICIAL ACKNOWLEDGEMENT RECEIPT (PAWATI RASEED)</div>"
+        "<div class='gov-title'>e-Sathi Pre-Audit Package Receipt</div>"
+        "<div class='gov-sub'>Sandbox assisted filing ready. Submit separately on the government portal.</div>"
         "</div>"
         "<table>"
         f"<tr><td class='lbl'>Acknowledgement No:</td><td class='val'>{_esc(actual_tracking_id)}</td>"
@@ -957,21 +955,13 @@ def generate_edistrict_receipt_pdf(
         f"<tr><td class='lbl'>Applicant Name:</td><td class='val'>{_esc(name)}</td>"
         f"<td class='lbl'>UP Family ID:</td><td class='val'>{_esc(actual_family_id)}</td></tr>"
         f"<tr><td class='lbl'>Welfare Scheme:</td><td class='val'>{_esc(scheme_name)}</td>"
-        f"<td class='lbl'>Service Category:</td><td class='val'>Direct Benefit Transfer (DBT)</td></tr>"
+        f"<td class='lbl'>District:</td><td class='val'>{_esc(district)}</td></tr>"
         f"<tr><td class='lbl'>Application Status:</td><td class='val badge-ok'>{_esc(audit_result.overall_status)}</td>"
         f"<td class='lbl'>Readiness Score:</td><td class='val'>{_esc(audit_result.readiness_score)} / 100</td></tr>"
-        "<tr><td class='lbl'>Application Fee:</td><td class='val'>Rs. 0.00 (Exempt)</td>"
-        "<td class='lbl'>Payment Mode:</td><td class='val'>CSC / Govt Waiver</td></tr>"
-        "<tr><td class='lbl'>Delivery SLA:</td><td class='val'>15 Working Days (Janhit)</td>"
-        f"<td class='lbl'>Authorized Portal:</td><td class='val'>{_esc(csc_label)}</td></tr>"
         "</table>"
         "<table class='footer-tbl'><tr>"
         "<td style='width:20%; text-align:center;'><img src='qr.png' width='76' height='76'/></td>"
-        "<td style='width:46%;'><b>Official e-District Verification QR Code</b><br/>"
-        "Scan to verify tracking status live on the UP e-District Portal.<br/>"
-        "<b>Helpline:</b> 1800-180-6127 / CM Helpline: 1076</td>"
-        "<td style='width:34%;'><b>Digitally Verified By:</b><br/>Directorate of e-Governance<br/>"
-        "Government of Uttar Pradesh<br/><i>Computer Generated Receipt</i></td>"
+        "<td><b>e-Sathi verification QR code</b><br/>Scan to verify the pre-audit record.</td>"
         "</tr></table>"
     )
     return _render_html_to_pdf_bytes(body, extra_files={"qr.png": qr_png}, rtl=_has_rtl_chars(name, scheme_name))

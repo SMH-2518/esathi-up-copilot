@@ -6,6 +6,8 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      - key: VERIFY_HMAC_SECRET
+        generateValue: true
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY

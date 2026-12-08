@@ -28,6 +28,7 @@ import shutil
 import time
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
+import secrets
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
@@ -113,7 +114,7 @@ if (FRONTEND_DIR / "styles.css").exists() or (FRONTEND_DIR / "app.js").exists():
 
 
 def _prune_audit_sessions() -> None:
-    """Evict expired (>30 min) or excess (>100) in-memory audit sessions."""
+    """Evict expired in-memory audit sessions."""
     now = time.time()
     expired_keys = [
         k for k, v in AUDIT_SESSIONS.items()
@@ -121,13 +122,13 @@ def _prune_audit_sessions() -> None:
     ]
     for k in expired_keys:
         AUDIT_SESSIONS.pop(k, None)
-    while len(AUDIT_SESSIONS) >= AUDIT_SESSION_MAX_ITEMS:
-        AUDIT_SESSIONS.popitem(last=False)
 
 
 def _save_audit_session(payload: Dict[str, Any]) -> str:
     """Store an audit session in RAM under a UUID key."""
     _prune_audit_sessions()
+    while len(AUDIT_SESSIONS) >= AUDIT_SESSION_MAX_ITEMS:
+        AUDIT_SESSIONS.popitem(last=False)
     audit_id = str(uuid.uuid4())
     payload["created_at"] = time.time()
     AUDIT_SESSIONS[audit_id] = payload
@@ -1076,18 +1077,13 @@ async def file_application_on_edistrict(req: FileApplicationRequest):
         )
 
     now = datetime.now()
-    tracking_id = f"UP-2026-EDIST-{now.strftime('%m%d%H%M%S')}"
+    tracking_id = f"UP-{now:%Y}-EDIST-{now:%m%d%H%M%S}-{secrets.token_hex(3).upper()}"
     session["tracking_id"] = tracking_id
     if req.scheme_name:
         session["scheme_name"] = req.scheme_name
 
-    scheme_name = session["scheme_name"]
-    citizen_name = session["applicant_data"].get("full_name") or "Applicant"
-
     confirmation_en = (
-        f"Congratulations {citizen_name}! Your application for {scheme_name} has been successfully submitted "
-        f"to the Government of Uttar Pradesh e-District Portal. Your official tracking number is {tracking_id}. "
-        f"You can now download your signed Application Form and Acknowledgement Receipt."
+        "Pre-Audit Package Finalized (Sandbox Assisted Filing Ready — Not Directly Submitted to Live Govt Portal)"
     )
     adv = vernacular.process_vernacular_advisory(confirmation_en, target_lang=req.target_lang)
     audio_data_url = None
@@ -1105,7 +1101,7 @@ async def file_application_on_edistrict(req: FileApplicationRequest):
         "audio_data_url": audio_data_url,
         "mt_provider": adv.get("mt_provider"),
         "tts_provider": adv.get("tts_provider"),
-        "status": "SUBMITTED_SUCCESSFULLY",
+        "status": "PRE_AUDIT_PACKAGE_FINALIZED",
     }
 
 
