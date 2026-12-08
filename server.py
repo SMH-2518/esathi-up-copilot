@@ -43,6 +43,7 @@ from src.extractor import (
     DocumentExtractor,
     IdentityDocData,
     IncomeCertData,
+    _prepare_vision_jpeg,
 )
 from src.family_id import (
     REGISTRY_LABEL,
@@ -93,12 +94,13 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Global stateless clients & single-worker executor for 512MB RAM safety
+# Global stateless clients & bounded concurrency for 512MB RAM safety
+OCR_CONCURRENCY_LIMIT = 3
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GROQ_KEY = os.getenv("GROQ_API_KEY", "").strip()
 vernacular = VernacularClient(gemini_api_key=GEMINI_KEY, groq_api_key=GROQ_KEY)
 extractor = DocumentExtractor(api_key=GEMINI_KEY, groq_api_key=GROQ_KEY)
-_OCR_EXECUTOR = ThreadPoolExecutor(max_workers=1)
+_OCR_EXECUTOR = ThreadPoolExecutor(max_workers=OCR_CONCURRENCY_LIMIT)
 
 FRONTEND_DIR.mkdir(parents=True, exist_ok=True)
 if (FRONTEND_DIR / "styles.css").exists() or (FRONTEND_DIR / "app.js").exists():
@@ -517,9 +519,59 @@ async def run_document_audit(request: Request):
     orig_inc_kb = 0.0
     comp_inc_kb = 0.0
 
-    loop = asyncio.get_running_loop()
+    def _dispatch_ocr_sync(job: Dict[str, Any]) -> Any:
+        sl_id = job["sl_id"]
+        spec = job["spec"]
+        ocr_bytes = job["ocr_bytes"]
+        ocr_mime = job["ocr_mime"]
+        ex_type = spec.get("extractor_type")
+        is_req = bool(spec.get("required"))
+        if ex_type == "identity" and sl_id == "id_card":
+            return extractor.extract_identity_card(ocr_bytes, ocr_mime)
+        if ex_type == "income_cert" and sl_id == "income_cert":
+            return extractor.extract_income_certificate(ocr_bytes, ocr_mime)
+        if ex_type == "handwritten":
+            try:
+                return extractor.extract_handwritten_form(ocr_bytes, ocr_mime)
+            except Exception as err:
+                return {"error": str(err)}
+        if ex_type == "supporting":
+            try:
+                return extractor.extract_supporting_doc(ocr_bytes, ocr_mime)
+            except Exception as err:
+                return {"error": str(err)}
+        try:
+            return extractor.extract_slot(spec, ocr_bytes, ocr_mime)
+        except Exception as err:
+            if is_req and not job["blurry_flag"]:
+                raise err
+            return {"error": str(err)}
+
+    async def _run_ocr_jobs_concurrent(jobs: List[Dict[str, Any]]) -> List[Tuple[Dict[str, Any], Any]]:
+        ocr_sem = asyncio.Semaphore(OCR_CONCURRENCY_LIMIT)
+
+        async def _worker(job: Dict[str, Any]) -> Tuple[Dict[str, Any], Any]:
+            async with ocr_sem:
+                try:
+                    res_obj = await asyncio.to_thread(_dispatch_ocr_sync, job)
+                    return job, res_obj
+                except Exception as ocr_err:
+                    if job["blurry_flag"]:
+                        ex_type = job["spec"].get("extractor_type")
+                        sl_id = job["sl_id"]
+                        if ex_type == "identity" and sl_id == "id_card":
+                            return job, IdentityDocData()
+                        if ex_type == "income_cert" and sl_id == "income_cert":
+                            return job, IncomeCertData()
+                        return job, {"error": f"Blurry image failed OCR: {ocr_err}"}
+                    raise
+
+        return list(await asyncio.gather(*[_worker(j) for j in jobs]))
+
     preflight_ms = 0.0
+    edge_redaction_ms = 0.0
     ocr_ms = 0.0
+    ocr_jobs: List[Dict[str, Any]] = []
 
     # Order slots deterministically matching rules/up_schemes.json document_slots order
     ordered_slot_keys = sorted(
@@ -528,6 +580,7 @@ async def run_document_audit(request: Request):
     )
 
     async with _AUDIT_SEMAPHORE:
+        # Stage A: Strictly Sequential CPU / RAM Pre-Processing (one raw image in RAM at a time)
         for sl_id in ordered_slot_keys:
             raw_b, mime = uploaded_raw.pop(sl_id)
             t_pre0 = time.perf_counter()
@@ -578,10 +631,12 @@ async def run_document_audit(request: Request):
                 thumb_data_url = None
 
             comp_b, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
-            preflight_ms += (time.perf_counter() - t_pre0) * 1000.0
             raw_kb_actual = round(len(raw_b) / 1024.0, 2)
             slot_files[sl_id] = comp_b
             proc_mime = "image/jpeg" if processed_b.startswith(b"\xff\xd8") else ("image/png" if processed_b.startswith(b"\x89PNG") else mime)
+            ocr_jpeg_b, ocr_mime = _prepare_vision_jpeg(processed_b, proc_mime, max_width=1200, quality=82)
+            preflight_ms += (time.perf_counter() - t_pre0) * 1000.0
+
             is_req = bool(spec.get("required"))
             slot_metrics[sl_id] = {
                 "label": spec.get("label_en") or sl_id,
@@ -609,50 +664,33 @@ async def run_document_audit(request: Request):
                 income_blur_score, income_is_blurry, deskew_angle = blur_val, blurry_flag, angle
                 orig_inc_kb, comp_inc_kb = orig_kb, comp_kb
 
-            ex_type = spec.get("extractor_type")
-            res: Any = None
-            t_ocr0 = time.perf_counter()
-            try:
-                if ex_type == "identity" and sl_id == "id_card":
-                    res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_identity_card, processed_b, proc_mime)
-                elif ex_type == "income_cert" and sl_id == "income_cert":
-                    res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_income_certificate, processed_b, proc_mime)
-                elif ex_type == "handwritten":
-                    try:
-                        res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_handwritten_form, processed_b, proc_mime)
-                    except Exception as err:
-                        res = {"error": str(err)}
-                elif ex_type == "supporting":
-                    try:
-                        res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_supporting_doc, processed_b, proc_mime)
-                    except Exception as err:
-                        res = {"error": str(err)}
-                else:
-                    try:
-                        res = await loop.run_in_executor(_OCR_EXECUTOR, extractor.extract_slot, spec, processed_b, proc_mime)
-                    except Exception as err:
-                        if is_req and not blurry_flag:
-                            raise err
-                        res = {"error": str(err)}
-            except Exception as ocr_err:
-                if blurry_flag:
-                    # Blurry scans fail-closed deterministically via BLURRY_IMAGE rather than crashing HTTP 502
-                    if ex_type == "identity" and sl_id == "id_card":
-                        res = IdentityDocData()
-                    elif ex_type == "income_cert" and sl_id == "income_cert":
-                        res = IncomeCertData()
-                    else:
-                        res = {"error": f"Blurry image failed OCR: {ocr_err}"}
-                else:
-                    del raw_b, processed_b
-                    gc.collect()
-                    err_msg = str(ocr_err)
-                    if "blocked this network" in err_msg or "FAILED_PRECONDITION" in err_msg:
-                        raise HTTPException(status_code=502, detail=err_msg)
-                    raise HTTPException(status_code=502, detail=f"Document OCR failed: {err_msg}")
-            finally:
-                ocr_ms += (time.perf_counter() - t_ocr0) * 1000.0
+            ocr_jobs.append({
+                "sl_id": sl_id,
+                "spec": spec,
+                "ocr_bytes": ocr_jpeg_b,
+                "ocr_mime": ocr_mime,
+                "blurry_flag": blurry_flag,
+            })
 
+            del raw_b, processed_b
+            gc.collect()
+
+        # Stage B: Async Concurrent Vision OCR I/O bounded by Semaphore(3)
+        t_ocr0 = time.perf_counter()
+        try:
+            job_outputs = await _run_ocr_jobs_concurrent(ocr_jobs)
+        except Exception as ocr_err:
+            del ocr_jobs
+            gc.collect()
+            err_msg = str(ocr_err)
+            if "blocked this network" in err_msg or "FAILED_PRECONDITION" in err_msg:
+                raise HTTPException(status_code=502, detail=err_msg)
+            raise HTTPException(status_code=502, detail=f"Document OCR failed: {err_msg}")
+        finally:
+            ocr_ms = (time.perf_counter() - t_ocr0) * 1000.0
+
+        for job, res in job_outputs:
+            sl_id = job["sl_id"]
             extracted_models[sl_id] = res
             extracted_dicts[sl_id] = res.model_dump() if hasattr(res, "model_dump") else res
             if hasattr(res, "_local_ocr"):
@@ -660,8 +698,8 @@ async def run_document_audit(request: Request):
             if not ocr_provider and getattr(res, "_ocr_provider", ""):
                 ocr_provider = res._ocr_provider
 
-            del raw_b, processed_b
-            gc.collect()
+        del ocr_jobs, job_outputs
+        gc.collect()
 
     id_data: IdentityDocData = extracted_models["id_card"]
     inc_data: IncomeCertData = extracted_models.get("income_cert") or IncomeCertData(
@@ -808,7 +846,9 @@ async def run_document_audit(request: Request):
 
     pipeline_telemetry = {
         "preflight_ms": round(preflight_ms, 2),
+        "edge_redaction_ms": round(edge_redaction_ms, 2),
         "ocr_ms": round(ocr_ms, 2),
+        "ocr_concurrency": OCR_CONCURRENCY_LIMIT,
         "rules_ms": round(rules_ms, 2),
         "total_ms": round((time.perf_counter() - audit_t0) * 1000.0, 2),
         "ocr_provider": ocr_provider,

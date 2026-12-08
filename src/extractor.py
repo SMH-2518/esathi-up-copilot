@@ -59,6 +59,8 @@ def _prepare_vision_jpeg(image_bytes: bytes, mime_type: str = "image/jpeg", max_
     """Resize image cleanly in RAM to <=1200px wide JPEG q=82 to slash Vision tokens ~50%."""
     try:
         with Image.open(io.BytesIO(image_bytes)) as im:
+            if mime_type == "image/jpeg" and image_bytes.startswith(b"\xff\xd8") and im.width <= max_width and len(image_bytes) <= 220 * 1024:
+                return image_bytes, "image/jpeg"
             im_rgb = im.convert("RGB")
             if im_rgb.width > max_width:
                 new_h = max(1, int(im_rgb.height * (max_width / float(im_rgb.width))))
