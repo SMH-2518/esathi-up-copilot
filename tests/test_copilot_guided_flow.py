@@ -1,3 +1,4 @@
+import json
 from datetime import date
 from io import BytesIO
 from unittest.mock import Mock
@@ -385,12 +386,14 @@ def test_gate_uses_signed_member_scopes_and_manual_upload_path(client):
 def test_chat_can_continue_from_questions_to_upload_or_pack(client, monkeypatch):
     who = citizen()
     client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
-    monkeypatch.setattr(server.vernacular, "_call_llm_text", lambda *a: pytest.fail("Scheme navigation must use verified rules"))
     def ask(text):
         response = client.post("/api/copilot/message", json={**who, "manual_mode": True, "message": text})
         response.raise_for_status()
         return response.json()
-    assert ask("What documents do I need for old age pension?")["action"] == "answer"
+    with monkeypatch.context() as patch:
+        patch.setattr(server.vernacular, "_call_llm_text", lambda prompt: (None, "Unavailable"))
+        assert ask("What documents do I need for old age pension?")["action"] == "answer"
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", lambda *a: pytest.fail("Scheme navigation must use verified rules"))
     upload = ask("I want to upload my documents")
     assert (upload["action"], upload["scheme_id"], upload["member_id"]) == ("upload", PENSION, who["member_id"])
     assert upload["preview"]["track_b_needs_upload"][0]["missing_slots"]
@@ -479,8 +482,52 @@ def test_open_ended_chat_and_catalog_without_punctuation(client, monkeypatch):
     assert "daylight" in ask("I only have a photograph and the printing looks faint")["reply"]
     assert who["family_id"] not in calls[0] and "Ramesh Kumar" not in calls[0]
     docs = ask("what documents do I need for the OBC scholarship")
-    assert docs["action"] == "answer" and "Income" in docs["reply"] and len(calls) == 1
+    assert docs["action"] == "answer" and "Income" in docs["reply"] and len(calls) == 2
+    assert "Ramesh Kumar" not in calls[-1]
     assert "Income" in ask("Which documents does my son need for his scholarship?")["reply"]
+
+
+@pytest.mark.parametrize("online", [True, False])
+def test_vishwakarma_document_conversation(client, monkeypatch, online):
+    who = citizen("881942")
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    model = Mock(side_effect=[("Let’s get your papers together.", "Groq (test)"),
+                              ("Let’s get your papers together.", "Groq (test)"),
+                              ("Yes, a cancelled cheque is listed as an alternative to the passbook.", "Groq (test)"),
+                              ("The catalogue does not name the issuer.", "Groq (test)")]) if online else Mock(return_value=(None, "Unavailable"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    history = [{"role": "assistant", "content": "Welcome, Ram Prasad. UP-FID-2026-881942"}]
+    def ask(question):
+        response = client.post("/api/copilot/message", json={**who, "message": question, "history": history[-6:]})
+        response.raise_for_status()
+        result = response.json()
+        assert result["action"] == "answer"
+        history.extend([{"role": "user", "content": question}, {"role": "assistant", "content": result["reply"][:240]}])
+        return result
+
+    question = "what are the documents needed in Vishwakarma Shram Samman Yojana 2.0"
+    first = ask(question)
+    scheme = next(s for s in load_schemes_config() if s["scheme_id"] == "up_vishwakarma_2")
+    assert first["bullets"] == [s["label_en"] for s in scheme["document_slots"] if s["required"]]
+    assert first["chat_provider"] == ("Groq (test)" if online else "Local catalog fallback")
+    again = ask(question)
+    assert again["bullets"] == first["bullets"] and again["opening"] != first["opening"]
+    cheque = ask("Can I use a cancelled cheque instead of a passbook? My account is 1234 5678 9012.")
+    assert "cancelled cheque" in cheque["reply"].casefold() and not cheque["bullets"]
+    assert "trade" not in cheque["reply"].casefold()
+    assert "1234" not in model.call_args.args[0]
+    issuer = ask("Who issues the trade verification document?")
+    assert (scheme["official_portal_url"] in issuer["reply"] if not online else "issuer" in issuer["reply"])
+    assert "passbook" not in issuer["reply"].casefold()
+    assert model.call_count == 4
+    prompt = model.call_args.args[0]
+    evidence = json.loads(prompt[prompt.index('{"catalog_facts"'):])
+    assert evidence["focused_documents"] == ["Traditional/Modern Trade Verification Certificate"]
+    assert any(not slot["required"] for slot in evidence["catalog_facts"][0]["documents"])
+    assert who["family_id"] not in prompt and "Ram Prasad" not in prompt
+    if not online:
+        second = ask("What does the second document prove?")
+        assert "which trade you practise" in second["reply"] and not second["bullets"]
 
 
 @pytest.mark.parametrize("model_online", [True, False])

@@ -78,6 +78,19 @@ def _lang_style_instruction(target_lang: str) -> str:
     return info.name_en if info else target_lang
 
 
+_DOC_TERMS = re.compile(r"[\w\u0900-\u097f\u0600-\u06ff]+")
+_GENERIC_DOC_TERMS = set("and or up id required optional proof certificate document card the for की एवं या प्रमाण पत्र वैकल्पिक और کا یا سرٹیفکیٹ ثبوت".split())
+
+
+def _mentioned_documents(text, slots):
+    """Return only public catalogue labels for documents mentioned in a turn."""
+    tokens = set(_DOC_TERMS.findall(text.casefold())) - _GENERIC_DOC_TERMS
+    tokens = {token for token in tokens if len(token) > 1 and not token.isdecimal()}
+    return [slot for slot in slots if any(
+        tokens.intersection(_DOC_TERMS.findall(label.casefold())) for label in slot["labels"]
+    )]
+
+
 SchemeId = Annotated[str, Field(pattern=r"^up_[a-z0-9_]{1,48}$")]
 
 
@@ -428,7 +441,12 @@ class VernacularClient:
             "income": ("The annual income limit for {name} is ₹{limit:,}.","{name} के लिए वार्षिक आय सीमा ₹{limit:,} है।","{name} खातिर सालाना आय सीमा ₹{limit:,} बा।","{name} खातिर सालाना आय सीमा ₹{limit:,} है।","{name} کے لیے سالانہ آمدنی کی حد ₹{limit:,} ہے۔"),
             "valid": ("Income certificate validity", "आय प्रमाणपत्र की वैधता", "आय प्रमाणपत्र के मियाद", "आय प्रमाणपत्र की मियाद", "آمدنی کی سند کی میعاد"),
             "days": ("days from issue", "दिन, जारी होने से", "दिन, जारी भइला से", "दिन, जारी होय से", "دن، اجرا سے"),
-            "documents": ("For {name}, the required documents are {items}.", "{name} के लिए ये कागज़ चाहिए — {items}।", "{name} खातिर ई कागज चाहीं — {items}।", "{name} खातिर ई कागज चाही — {items}।", "{name} کے لیے یہ کاغذات درکار ہیں — {items}۔"),
+            "documents": ("Here’s what to have ready for {name}.", "{name} के लिए ये कागज़ तैयार रखें।", "{name} खातिर ई कागज तइयार रखीं।", "{name} खातिर ई कागज तैयार रखौ।", "{name} کے لیے یہ کاغذات تیار رکھیں۔"),
+            "revisit": ("Which item would you like help with? Here’s the checklist again.", "किस कागज़ के बारे में और जानना चाहेंगे? सूची फिर से देख लें।", "कवन कागज समझे में मदद चाहीं? सूची फेर देखीं।", "कउन कागज समझै मा मदद चाही? सूची फिर देखौ।", "آپ کو کس کاغذ کے بارے میں مدد چاہیے؟ فہرست دوبارہ دیکھیں۔"),
+            "listed": ("The checklist gives this entry for {name}: {items}.", "{name} की सूची में यह लिखा है: {items}।", "{name} के सूची में ई लिखल बा: {items}।", "{name} की सूची मा ई लिखा है: {items}।", "{name} کی فہرست میں یہ درج ہے: {items}۔"),
+            "bank_choice": ("For bank proof, you can use either {first} or {second}. You only need one of them.", "बैंक प्रमाण के लिए {first} या {second} में से कोई एक दे सकते हैं।", "बैंक के सबूत खातिर {first} भा {second} में से कवनो एक दे सकीं।", "बैंक के सबूत खातिर {first} या {second} मा से एक देइ सकत हैं।", "بینک کے ثبوت کے لیے آپ {first} یا {second} میں سے کوئی ایک دے سکتے ہیں۔"),
+            "trade_proof": ("The trade verification certificate shows which trade you practise. The scheme uses it to check that your trade is on its list.", "ट्रेड सत्यापन प्रमाण पत्र बताता है कि आप कौन-सा काम करते हैं। इससे जाँचा जाता है कि आपका काम योजना की सूची में है।", "ट्रेड सत्यापन के कागज बतावेला कि रउआ कवन काम करींले। एहसे जाँच होला कि ऊ काम योजना के सूची में बा।", "ट्रेड सत्यापन का कागज बतावत है कि आप कउन काम करत हैं। यहिसे जाँच होत है कि ऊ काम योजना की सूची मा है।", "پیشے کی تصدیق کا سرٹیفکیٹ بتاتا ہے کہ آپ کون سا کام کرتے ہیں۔ اس سے دیکھا جاتا ہے کہ آپ کا کام اسکیم کی فہرست میں شامل ہے۔"),
+            "unlisted_detail": ("The catalogue gives no further instructions for that detail. You can check with the scheme portal: {url}", "इस बारे में सूची में और निर्देश नहीं हैं। योजना पोर्टल पर जाँचें: {url}", "एह बारे में सूची में अउरी जानकारी नइखे। योजना पोर्टल पर देखीं: {url}", "यहिके बारे मा सूची मा अउर जानकारी नाहीं है। योजना पोर्टल पर देखौ: {url}", "اس بارے میں فہرست میں مزید ہدایات نہیں ہیں۔ اسکیم پورٹل پر دیکھیں: {url}"),
             "which": ("Which scheme do you mean? I can look up its documents, benefit or application details.", "आप किस योजना के बारे में पूछ रहे हैं? मैं उसके कागज़, लाभ या आवेदन की जानकारी दे सकता हूँ।", "कवन योजना के बात बा? ओकर कागज, लाभ भा आवेदन के बारे में बता सकीं।", "कउन योजना की बात है? हम ओकरे कागज, लाभ या आवेदन की जानकारी दे सकित हन।", "آپ کس اسکیم کے بارے میں پوچھ رہے ہیں؟ میں اس کے کاغذات، فائدے یا درخواست کی معلومات دے سکتا ہوں۔"),
             "portal": ("You can check {name} on the scheme portal: {url}", "{name} की जानकारी योजना पोर्टल पर देख सकते हैं: {url}", "{name} के जानकारी योजना पोर्टल पर देखीं: {url}", "{name} की जानकारी योजना पोर्टल मा देखौ: {url}", "آپ {name} کی تفصیل اسکیم کے پورٹل پر دیکھ سکتے ہیں: {url}"),
         }
@@ -478,40 +496,93 @@ class VernacularClient:
             scheme = default_scheme
         if re.search(r"old.age|vriddh|वृद्ध|बुढ़ापा|بزرگ", query, re.I):
             scheme = next(s for s in catalog if s["scheme_id"] == "up_old_age_pension")
-        asks_docs = re.search(r"documents?|papers?|uploads?|काग[ज़ज]|दस्तावेज|کاغذ|دستاویز",query,re.I)
+        asks_docs = re.search(r"documents?|papers?|uploads?|certificates?|काग[ज़ज]|दस्तावेज|प्रमाण\s?पत्र|کاغذ|دستاویز",query,re.I)
         asks_portal = re.search(r"where.*apply|official (?:site|portal)|portal link|कहाँ.*आवेदन|کہاں", query,re.I)
+        slots, focused, required_labels = [], [], []
+        checklist = repeated = False
         if scheme:
+            from src.copilot_turns import URDU
             name = scheme["scheme_name"] if lang == "en" else scheme["scheme_name_hi"]
             if lang == "ur":
-                from src.copilot_turns import URDU
                 name = URDU.get(scheme["scheme_id"], scheme["scheme_name"])
+            label_index = {"en": 0, "ur": 2}.get(lang, 1)
+            for slot in scheme["document_slots"]:
+                labels = [slot["label_en"], slot["label_hi"], URDU.get(slot["label_en"], slot["label_en"])]
+                slots.append({"id": slot["slot_id"], "label": labels[label_index],
+                              "labels": labels, "required": slot["required"]})
+            required = [s for s in slots if s["required"]]
+            required_labels = [s["label"] for s in required]
+            document_query = query.casefold()
+            if re.search(r"scholarship|yojana|pension|योजना|छात्रवृत्ति|پینشن|اسکیم", document_query):
+                scheme_words = set(_DOC_TERMS.findall(" ".join((scheme["scheme_name"], scheme["scheme_name_hi"], name)).casefold()))
+                document_query = " ".join(w for w in _DOC_TERMS.findall(document_query) if w not in scheme_words)
+            focused = _mentioned_documents(document_query, slots)
+            ordinal = re.search(r"\b(first|second|third|fourth|fifth|last) (?:one|item|document|paper|proof)\b", query, re.I)
+            if ordinal and required:
+                pos = {"first": 0, "second": 1, "third": 2, "fourth": 3, "fifth": 4, "last": -1}[ordinal[1].casefold()]
+                if pos < len(required):
+                    focused = [required[pos]]
+            if not focused and re.search(r"\b(it|that one|that document|this one)\b|उस काग|اس کاغذ", query, re.I):
+                for turn in reversed(history[-6:]):
+                    prior_docs = _mentioned_documents(turn.content, slots)
+                    if prior_docs:
+                        if len(prior_docs) == 1:
+                            focused = prior_docs
+                        break
+            checklist = bool(asks_docs and not focused and re.search(
+                r"\b(what|which|list|checklist|required|needed|need|bring)\b|कौन|कवन|कउन|चाहि|चाही|ज़रूरी|کون|چاہی", query, re.I
+            ) and not re.search(r"\b(why|where|instead|blurr\w*|faint|format|size)\b", query, re.I))
+            repeated = any(t.role == "user" and t.content.strip().casefold().rstrip(" .?!।؟") ==
+                           query.strip().casefold().rstrip(" .?!।؟") for t in history[-6:])
             rules = scheme["eligibility_rules"]
-            if scheme.get("income_cert_max_age_days") and re.search(r"validity|valid for|वैध|मियाद|میعاد", query,re.I):
+            if scheme.get("income_cert_max_age_days") and re.search(r"income|आय|آمدنی", query,re.I) and re.search(r"validity|valid for|वैध|मियाद|میعاد", query,re.I):
                 return [f"{words('valid')} · {scheme['income_cert_max_age_days']} {words('days')}"], "Local scheme rules"
-            if re.search(r"income|limit|cap|rural|urban|आय|सीमा|آمدنی|حد", query,re.I) and "max_annual_income_rural_inr" in rules and not asks_docs:
+            asks_limit = not asks_docs and (not focused or re.search(r"limit|cap|threshold|सीमा|حد", query, re.I))
+            if re.search(r"income|limit|cap|rural|urban|आय|सीमा|آمدنی|حد", query,re.I) and "max_annual_income_rural_inr" in rules and asks_limit:
                 return [f"{words(area)} · ₹{rules['max_annual_income_'+area+'_inr']:,}" for area in ("rural","urban")], "Local scheme rules"
-            if re.search(r"income|आय|آمدنی", query,re.I) and not asks_docs and rules.get("max_annual_income_inr") is not None:
+            if re.search(r"income|आय|آمدنی", query,re.I) and asks_limit and rules.get("max_annual_income_inr") is not None:
                 return [words("income").format(name=name, limit=rules["max_annual_income_inr"])], "Local scheme rules"
-            if asks_docs:
-                slots = [s for s in scheme["document_slots"] if s["required"]]
-                items = [s["label_en"] if lang == "en" else (URDU.get(s["label_en"], s["label_en"]) if lang == "ur" else s["label_hi"]) for s in slots]
-                return [words("documents").format(name=name,items=", ".join(items))], "Local scheme rules"
             if asks_portal:
                 return [words("portal").format(name=name,url=scheme["official_portal_url"])], "Local scheme rules"
         facts = [{k:s.get(k) for k in ("scheme_name","description","benefit_summary","disbursement_timeline","eligibility_rules","official_portal_url")}
                  for s in ([scheme] if scheme else candidates[:2])]
+        if scheme:
+            facts[0]["documents"] = [{"label": s["label"], "required": s["required"]} for s in slots]
+            facts[0]["income_certificate_validity_days"] = scheme.get("income_cert_max_age_days")
+        if checklist:
+            doc_instruction = "The app displays the complete required checklist immediately below your answer. Introduce it briefly without repeating the entries. If asked again, help the person understand or choose an item. "
+        else:
+            doc_instruction = "For a document follow-up, address the specific proof or alternative asked about. Distinguish required from optional. If the catalogue does not name an issuer, deadline or alternative, say so. "
+        public_question = re.sub(r"(?<!\w)(?:\d[ -]?){8,}\d(?!\w)|[\w.+-]+@[\w.-]+\.\w+|\bUP-(?:M|FID)-[\w-]+", "[redacted]", query, flags=re.I)
         prompt = (f"You are e-Sathi, a friendly UP welfare guide. Reply in {_lang_style_instruction(lang)}. "
                   "Answer the actual question first in one or two natural sentences. Acknowledge what the person is asking. "
                   "Ask one specific follow-up only if needed. Do not recite a menu, request numbers, or start every reply with a greeting. "
                   "Use only the supplied catalog facts for policy claims. Never infer family members, personal eligibility, approvals or payments. "
                   "Use the recent discussion to resolve follow-ups. When asked for confirmation, acknowledge the topic without repeating the previous answer. "
                   "Distinguish loans, subsidies, training and grants. Only the department can confirm a personal award. "
+                  "For uploads in this chat, the uploader accepts JPG, PNG and WebP images. Only the member's verified preview determines what is still missing. "
                   "If evidence is missing, say what you need. For unrelated questions briefly explain your scope. "
-                  + json.dumps({"catalog_facts":facts,"recent_discussion":discussion,"question":query[:600]},ensure_ascii=False))
+                  + doc_instruction
+                  + json.dumps({"catalog_facts":facts,"recent_discussion":discussion,"focused_documents":[s["label"] for s in focused],
+                                "repeated_question":repeated,"question":public_question[:600]},ensure_ascii=False))
         answer, provider = self._call_llm_text(prompt)
-        if answer:
-            return [answer.strip()[:900]], provider
-        fallback = "Local catalog fallback"
+        last_answer = next((t.content for t in reversed(history[-6:]) if t.role == "assistant"), "")
+        duplicate = bool(answer and (checklist or focused) and last_answer.strip().casefold().startswith(answer.strip().casefold()))
+        if answer and not duplicate:
+            return [answer.strip()[:900], *(required_labels if checklist else [])], provider
+        fallback = "Local scheme rules" if duplicate else "Local catalog fallback"
+        if checklist:
+            return [words("revisit" if repeated else "documents").format(name=name), *required_labels], fallback
+        if focused and not re.search(r"blurr|faint|unclear|hard to read|धुंधल|धुँधल|دھندل", query,re.I):
+            detail = words("listed").format(name=name, items="; ".join(s["label"] for s in focused))
+            if len(focused) == 1 and focused[0]["id"] == "trade_cert" and scheme.get("notified_trades"):
+                detail = words("trade_proof")
+            if re.search(r"\b(who|where|how (?:do|can) i (?:get|obtain)|issued?)\b|कहाँ|कौन जारी|کہاں", query, re.I):
+                detail += " " + words("unlisted_detail").format(url=scheme["official_portal_url"])
+            elif len(focused) == 1 and focused[0]["id"] == "bank_passbook" and " / " in focused[0]["label"]:
+                first, second = focused[0]["label"].split(" / ", 1)
+                detail = words("bank_choice").format(first=first, second=second)
+            return [detail], fallback
         confirms_topic = re.search(
             r"\b(?:talking about|discussing|referring to|speaking about)\b|(?:की|के) बात|کے بارے",
             query, re.I,
@@ -519,7 +590,7 @@ class VernacularClient:
         if (scheme and confirms_topic and re.search(topic_patterns["benefits"], query, re.I)
                 and any("benefits" in turn["topics"] for turn in discussion[-2:])):
             return [words("confirm_benefit").format(name=name)], fallback
-        if scheme and lang == "en":
+        if scheme and lang == "en" and not asks_docs and not focused:
             if re.search(r"when|how long|timeline|payment|disburse",query,re.I):
                 return [scheme["disbursement_timeline"]], fallback
             if re.search(r"benefit|how much|amount|what is|explain|tell me about",query,re.I):
@@ -527,7 +598,7 @@ class VernacularClient:
                 if re.search(r"\bclaim\b|\bcan I (?:get|receive)\b", query, re.I):
                     summary = f"{name} lists this support: {summary} The department confirms your individual award after verification."
                 return [summary], fallback
-        if asks_docs or asks_portal or candidates:
+        if not scheme and (asks_docs or asks_portal or candidates):
             return [words("which")] + [s["scheme_name" if lang=="en" else "scheme_name_hi"] for s in candidates[:3]], fallback
         if re.search(r"blurr|faint|unclear|hard to read|धुंधल|धुँधल|دھندل", query,re.I):
             return [("If the writing looks faint, place the document flat in daylight and take a new photo with all four corners visible. You can run the audit again with that photo.",
