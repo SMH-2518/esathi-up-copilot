@@ -15,6 +15,7 @@ from src.extractor import IdentityDocData, IncomeCertData
 from src.family_id import get_family_record, proactive_family_audit
 from src.rule_engine import audit_citizen_application, income_certificate_current, load_schemes_config
 from src.verify_token import build_verify_url
+from src.sandbox_auth import grant_for
 from src.pdf_generator import _generate_qr_code_bytes
 
 
@@ -129,6 +130,9 @@ def _evaluate(scheme, family, records, today):
 
 
 def _granted_scopes(request, family_id, member_id):
+    signed_scopes = grant_for(request, "digilocker", family_id, member_id)
+    if signed_scopes:
+        return signed_scopes
     grant = _grants.get(request.cookies.get(COOKIE, ""))
     if not grant or grant[0] <= monotonic() or grant[1:3] != (family_id, member_id):
         raise HTTPException(403, "Authorize the selected member's documents again.")

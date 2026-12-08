@@ -419,6 +419,34 @@ class VernacularClient:
             "is_rtl": is_rtl_language(target_lang),
         }
 
+    def civic_policy_facts(self, query, lang, history):
+        """Answer a policy question without sending household records to a text model."""
+        from src.rule_engine import load_schemes_config
+        languages = ("en", "hi", "bho", "awa", "ur")
+        glossary = {
+            "rural": ("Rural annual income limit", "ग्रामीण वार्षिक आय सीमा", "गाँव के सालाना आय सीमा", "गाँव की सालाना आय सीमा", "دیہی سالانہ آمدنی کی حد"),
+            "urban": ("Urban annual income limit", "शहरी वार्षिक आय सीमा", "शहर के सालाना आय सीमा", "शहर की सालाना आय सीमा", "شہری سالانہ آمدنی کی حد"),
+            "valid": ("Income certificate validity", "आय प्रमाणपत्र की वैधता", "आय प्रमाणपत्र के मियाद", "आय प्रमाणपत्र की मियाद", "آمدنی کی سند کی میعاد"),
+            "days": ("days from issue", "दिन, जारी होने से", "दिन, जारी भइला से", "दिन, जारी होय से", "دن، اجرا سے"),
+        }
+        words = lambda key: glossary[key][languages.index(lang)]
+        pension = next(s for s in load_schemes_config() if s["scheme_id"] == "up_old_age_pension")
+        if re.search(r"validity|how many days|valid for|वैध|मियाद|مدت|میعاد", query, re.I):
+            return [f"{words('valid')} · {pension['income_cert_max_age_days']} {words('days')}"]
+        if re.search(r"old.age|vriddh|वृद्ध|बुढ़ापा|بزرگ", query, re.I):
+            rules = pension["eligibility_rules"]
+            return [f"{words(area)} · ₹{rules['max_annual_income_'+area+'_inr']:,}" for area in ("rural","urban")]
+        # Only prior policy questions are useful to this model; omit household replies and IDs.
+        previous = [t.content for t in history if t.role == "user" and "?" in t.content and "UP-" not in t.content.upper()]
+        prompt = (f"Answer this UP welfare navigation question in {_lang_style_instruction(lang)}. "
+                  "Use at most two short plain sentences. Explain how to check official evidence. "
+                  "Do not invent thresholds, personal eligibility, filing or payments. "
+                  + json.dumps({"previous_questions":previous,"question":query[:600]},ensure_ascii=False))
+        answer, _ = self._call_llm_text(prompt)
+        if answer:
+            return [line.strip(" •-*")[:200] for line in answer.splitlines() if line.strip()][:2]
+        return []
+
     def guided_chat(self, query, context, history, target_lang, action):
         # IDs and full household profiles are unnecessary for conversational navigation.
         nav = context.model_dump(exclude={"family_id", "active_member"})

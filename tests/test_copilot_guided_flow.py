@@ -215,9 +215,9 @@ def test_civic_shell_keeps_operator_view_and_exposes_guided_controls(client):
                     "civicThread", "civicComposer", "civicMic", "civicTraceDialog", "stepSection3"):
         assert page.count(f'id="{element}"') == 1
     js = client.get("/static/civic.js").text
-    for path in ("/api/family/", "/api/copilot/digilocker-preview", "/api/copilot/fast-track-pack",
-                 "/api/audit", "/api/chat", "/api/copilot/pack-links/"):
+    for path in ("/api/copilot/message", "/api/copilot/fast-track-pack", "/api/audit", "/api/copilot/pack-links/"):
         assert path in js
+    assert '"radio"' not in js
     assert "resetVerificationState()" in js and "controller.abort()" in js
     assert client.get("/static/civic.css").status_code == 200
     assert client.get("/static/civic-i18n.js").status_code == 200
@@ -270,3 +270,73 @@ def test_local_ocr_reads_multiline_bilingual_certificate_and_labelled_ifsc():
     bank = _parse_local_ocr_regex("AccountHolderName/नाम\nMira Lal\nFSCCode/कोड\nBARBOVARANA", "bank_or_photo")
     assert (bank.account_holder_name, bank.bank_ifsc, bank.account_last4) == ("Mira Lal", "BARB0VARANA", None)
     assert _parse_local_ocr_regex("Unlabelled text BARBOVARANA", "bank_or_photo").bank_ifsc is None
+
+
+def sandbox_code(client, who, purpose, scopes, challenge=None):
+    payload = {"family_id": who["family_id"], "purpose": purpose}
+    if purpose == "digilocker":
+        payload["member_id"] = who["member_id"]
+    if challenge:
+        payload["code_challenge"] = challenge
+    init = client.post("/api/auth/sandbox-init", json=payload)
+    init.raise_for_status()
+    state = init.json()
+    approval = {k: state[k] for k in ("state", "challenge_nonce")}
+    approval.update(otp=state["sandbox_otp_hint"], consented_docs=scopes)
+    code = client.post("/api/auth/sandbox-init", json=approval)
+    code.raise_for_status()
+    return {"state": state["state"], **code.json(), "family_id": who["family_id"], "consented_docs": scopes}
+
+
+def test_stateless_exchange_binds_code_browser_family_scopes_and_verifier(client):
+    from src.sandbox_auth import digest
+    who = citizen()
+    body = sandbox_code(client, who, "family_otp", ["family_roster"], digest("a"*43))
+    path = "/api/auth/sandbox-exchange"
+    request = dict(body, code_verifier="a"*43)
+    for edit in ({"auth_code": body["auth_code"]+"x"}, {"state": "bad"}, {"code_verifier": "b"*43},
+                 {"family_id":"UP-FID-2026-881942"}, {"consented_docs":[]}, {"consented_docs":["income_cert"]}):
+        assert client.post(path, json=request | edit).status_code == 400
+    assert TestClient(server.app).post(path, json=request).status_code == 400
+    grant = client.post(path, json=request)
+    assert grant.status_code == 200 and grant.json()["authorized"] is True
+    assert grant.json()["verified_scopes"] == ["family_roster"]
+    assert client.post(path, json=request).status_code == 400
+
+
+def test_standalone_gateway_served_and_no_backend_sleep(client):
+    import ast
+    from pathlib import Path
+    page = client.get("/consent-gateway.html")
+    assert page.status_code == 200 and "OAuth 2.0 + PKCE" in page.text and "482910" in page.text
+    assert client.get("/static/consent-gateway.js").status_code == 200
+    for name in ("server.py", "src/sandbox_auth.py", "src/copilot_turns.py"):
+        tree = ast.parse((Path(server.ROOT)/name).read_text(encoding="utf-8"))
+        assert not any(isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "sleep" for n in ast.walk(tree))
+
+
+@pytest.mark.parametrize("lang", ["en","hi","ur","bho","awa"])
+def test_text_first_authorized_flow(client, lang):
+    who = citizen()
+    fid, mid = who["family_id"], who["member_id"]
+    def turn(message="", **context):
+        response = client.post("/api/copilot/message", json={"message":message, "target_lang":lang, **context})
+        response.raise_for_status()
+        data = response.json()
+        assert data["opening"] and data["prompt"] and 1 <= len(data["bullets"]) <= 4
+        return data
+    assert turn(fid)["action"] == "family_otp"
+    assert "family" not in turn("Verify",family_id=fid)
+    for purpose,scopes in (("family_otp",["family_roster"]),("digilocker",DIGITAL)):
+        code = sandbox_code(client, who, purpose, scopes)
+        grant = client.post("/api/auth/sandbox-exchange", json=code).json()
+        info = turn(family_id=fid, member_id=mid if purpose=="digilocker" else "",
+                    purpose=purpose, event="authorized", consent_token=grant["consent_token"])
+        if purpose == "family_otp":
+            assert info["action"] == "members" and len(info["family"]["members"]) == 4
+            assert turn("Harihar",family_id=fid)["action"] == "digilocker"
+        else:
+            assert info["action"] == "tracks"
+            assert info["preview"]["track_a_fast_track"][0]["scheme_id"] == PENSION
+    assert turn("1",family_id=fid,member_id=mid)["action"] == "pack"
+    assert client.post(PACK,json=dict(who,scheme_id=PENSION)).status_code == 200

@@ -1935,6 +1935,24 @@ function applyDarkMode(isDark, { persist = true } = {}) {
   }
 }
 
+// Overlap the typing indicator with this text request only.
+function minDelay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+async function pacedCopilotMessage(fetchMessage) {
+  const fetchPromise = fetchMessage().then(value => ({value}), error => ({error}));
+  const [outcome] = await Promise.all([fetchPromise, minDelay(750)]);
+  if (outcome.error) throw outcome.error;
+  return outcome.value;
+}
+
+function openConsentGateway(params, inline = false) {
+  const id = crypto.randomUUID();
+  const url = "/consent-gateway.html#" + new URLSearchParams({...params, request_id:id});
+  const popup = inline ? null : window.open(url, "esathiConsent", "popup,width=460,height=640,resizable=yes,scrollbars=yes");
+  return {id, url, popup};
+}
+
 // 2. Language Switcher & Full-UI Localization with RTL
 // History belongs to this page visit. Reloading preserves it; opening the site anew starts fresh.
 function rememberVisit() {
@@ -1989,7 +2007,6 @@ async function restoreVisit(visit) {
     document.getElementById("applicantBannerName").textContent = strings.directApplicantName;
     document.getElementById("directModeSelectors").classList.remove("hidden");
   }
-  switchStep([2, 3].includes(visit.step) ? visit.step : 1);
   if (visit.family && visit.family !== "DIRECT_MODE") {
     document.getElementById("familyIdInput").value = visit.family;
     try {
@@ -2008,6 +2025,9 @@ async function restoreVisit(visit) {
       }
     } catch (error) { console.warn("Household reload failed", error); }
   }
+  if (state.isDirectMode || state.selectedMember) state.unlockedStep = 2;
+  if (history.state?.view === "home") navigateTo("home", {push:false});
+  else switchStep(visit.step >= 2 && state.unlockedStep >= 2 ? 2 : 1, {push:false});
   if (!visit.audit || state.auditId !== visit.audit) return;
   try {
     const res = await fetch("/api/audit/resume", {
@@ -2032,7 +2052,11 @@ async function restoreVisit(visit) {
     renderConsistencyMatrix(state.auditResult.consistency_matrix || []);
     renderAuditScoreCard(state.auditResult);
     document.getElementById("auditResultsSection").classList.remove("hidden");
-    if (state.currentStep === 3) switchStep(3);
+    if (isAuditReady()) {
+      state.unlockedStep = 3;
+      updateStepTabsState();
+      if (visit.step === 3) switchStep(3, {push:false});
+    }
     if (saved.tracking_id) showFiledReceipt(saved);
     if (state.targetLang !== saved.language) translateExistingAudit(state.targetLang);
   } catch (error) { console.warn("Audit reload failed", error); }

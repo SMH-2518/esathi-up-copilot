@@ -7,10 +7,13 @@
     ["881942", "Ram Prasad", "Lucknow"], ["410285", "Harihar Ram", "Varanasi"],
     ["614720", "Mahendra Singh Yadav", "Jhansi · PM-KISAN"], ["307925", "Jaunpur", "Statutory boundary cases"],
   ];
-  const scopes = ["id_card", "caste_cert", "income_cert", "bank_passbook"];
-  const fresh = () => ({ fid:"", family:null, member:null, preview:null, scopes:[], option:null,
-    uploading:false, files:{}, result:null, links:null, turns:[], progress:0 });
+  const fresh = () => ({fid:"", family:null, member:null, preview:null, option:null,
+    uploading:false, files:{}, result:null, links:null, turns:[], progress:0, action:"none", page:0});
   let flow = fresh(), mode = "citizen", controller = new AbortController(), pending = false, recognition;
+  let gateway = null, typing = false;
+  const local = (...values) => values[CIVIC_LANGUAGES.indexOf(state.targetLang)] || values[0];
+  const gatewayLabel = () => local("Open Secure Consent Gateway (OTP / DigiLocker)","सुरक्षित सहमति विंडो खोलें (ओटीपी / डिजिलॉकर)","सुरक्षित सहमति विंडो खोलीं","सुरक्षित सहमति विंडो खोलौ","محفوظ رضامندی ونڈو کھولیں");
+  const checking = () => local("eSathi is checking…","ई-साथी जाँच कर रहा है…","ई-साथी जाँच करत बा…","ई-साथी जाँच करत अहै…","ای ساتھی جانچ کر رہا ہے…");
 
   function el(tag, text, cls) {
     const node = document.createElement(tag);
@@ -51,21 +54,6 @@
     if (description) section.append(el("p", description));
     return section;
   }
-  function options(label) {
-    const group = el("fieldset", null, "civic-options");
-    group.append(el("legend", label, "visually-hidden"));
-    return group;
-  }
-  function choice(group, name, value, title, sub, selected, fn, type = "radio") {
-    const label = el("label", null, "option-card");
-    const input = el("input");
-    input.type = type; input.name = name; input.value = value; input.checked = selected;
-    input.addEventListener("change", () => fn(input.checked));
-    const body = el("span");
-    body.append(el("strong", title));
-    if (sub) body.append(el("small", sub));
-    label.append(input, body); group.append(label);
-  }
   const eligible = () => [...(flow.preview?.track_a_fast_track || []), ...(flow.preview?.track_b_needs_upload || [])];
   const displayScheme = row => t(row.scheme_id) === row.scheme_id ? row.scheme_name : t(row.scheme_id);
   const step = () => flow.uploading ? 5 : flow.preview ? 4 : flow.member ? 3 : flow.family ? 2 : 1;
@@ -75,6 +63,7 @@
       uploading:flow.uploading, audit:flow.result?.audit_id }}, "");
   }
   function clearContext(keep = {}) {
+    closeGateway(); typing=false;
     controller.abort(); controller = new AbortController(); pending = false;
     $("civicThread").removeAttribute("aria-busy");
     if (recognition) { recognition.onresult = null; recognition.abort(); recognition = null; }
@@ -87,8 +76,6 @@
     flow = {...fresh(), ...keep};
     message(); remember();
   }
-  function selectFamily(fid) { clearContext({fid}); render(true); }
-  function selectMember(member) { clearContext({fid:flow.fid, family:flow.family, member}); render(true); }
   async function api(path, body, signal = controller.signal) {
     const init = { signal, credentials:"same-origin", cache:"no-store" };
     if (body instanceof FormData) { init.method = "POST"; init.body = body; }
@@ -102,89 +89,53 @@
   function run(task) {
     if (pending) return;
     const signal = controller.signal;
-    pending = true; message(t("wait")); $("civicThread").setAttribute("aria-busy","true");
+    pending = true; message(typing ? "" : t("wait")); $("civicThread").setAttribute("aria-busy","true");
     Promise.resolve().then(() => task(signal)).then(() => {
       if (!signal.aborted) { message(); remember(); render(true); }
     }).catch(err => { if (!signal.aborted) { render(); message(err.message, true); } })
       .finally(() => { if (!signal.aborted) { pending = false; $("civicThread").removeAttribute("aria-busy"); } });
   }
   function subject() { return {family_id:flow.fid, member_id:flow.member.member_id, consent_granted:true}; }
-  function familyCard() {
-    const node = card(t("welcome"), t("chooseFamily"));
-    const group = options(t("familyStage"));
-    showcases.forEach(([id, name, location]) => {
-      const fid = "UP-FID-2026-" + id;
-      choice(group,"household",fid,name,location + " · " + fid,flow.fid === fid,() => selectFamily(fid));
-    });
-    const form = el("form", null, "manual-id");
-    const label = el("label", t("manual")), input = el("input");
-    input.required = true; input.maxLength = 80; input.placeholder = "UP-FID-2026-…";
-    const submit = el("button",t("use"),"civic-secondary"); submit.type="submit";
-    form.addEventListener("submit", e => { e.preventDefault(); if (input.value.trim()) selectFamily(input.value.trim().toUpperCase()); });
-    label.append(input); form.append(label, submit); node.append(group, form);
+  function welcomeCard() {
+    const node=card(t("welcome"));
+    const examples=el("ul",null,"copilot-facts");
+    for (const [id,name] of showcases) examples.append(el("li",name+" · UP-FID-2026-"+id));
+    node.append(examples,el("p",local("Type a Family ID below to begin.","शुरू करने के लिए नीचे परिवार आईडी लिखें।","शुरू करे खातिर नीचे परिवार आईडी लिखीं।","शुरू करै खातिर नीचे परिवार आईडी लिखौ।","شروع کرنے کے لیے نیچے فیملی آئی ڈی لکھیں۔")));
     return node;
   }
-  function otpCard() {
-    const node = card(t("otp") + " · " + t("sandbox"), flow.fid + " — " + t("otpNote"));
-    node.append(button(t("verify"), () => run(async signal => {
-      flow.family = (await api("/api/family/"+encodeURIComponent(flow.fid), null, signal)).data;
-      announce(t("verified")+" · "+flow.family.household_head+" · "+flow.family.members.length+" · "+flow.family.total_benefit_unlocked_formatted);
-    }),"civic-primary"));
-    return node;
+  function closeGateway() {
+    if (gateway?.popup && !gateway.popup.closed) gateway.popup.close();
+    gateway=null;
   }
-  function memberCard() {
-    const node = card(t("who"), flow.family.household_head+" · "+flow.family.district);
-    const group = options(t("memberStage"));
-    flow.family.members.forEach(m => choice(group,"member",m.member_id,m.name,
-      m.relationship+" · "+m.age+" "+t("years")+" · [Aadhaar Redacted] · "+m.eligible_schemes.length+" "+t("schemes"),
-      false,() => selectMember(m)));
-    node.append(group); return node;
+  function launchGateway(inline=false) {
+    if (!["family_otp","digilocker"].includes(flow.action)) return;
+    closeGateway();
+    gateway=openConsentGateway({family_id:flow.fid, member_id:flow.member?.member_id || "",
+      purpose:flow.action, lang:state.targetLang},inline);
+    if (!gateway.popup) {
+      gateway.frame=el("iframe",null,"copilot-consent-frame");
+      gateway.frame.title=gatewayLabel(); gateway.frame.src=gateway.url;
+      render(true);
+    } else gateway.popup.focus();
   }
-  function consentCard() {
-    const node = card(t("consent")+" · "+t("sandbox"), "OAuth 2.0 + PKCE · "+t("consentNote"));
-    const group = options(t("consentStage"));
-    scopes.forEach(s => choice(group,"scope",s,t(s),"",flow.scopes.includes(s),checked => {
-      flow.scopes = checked ? [...flow.scopes,s] : flow.scopes.filter(v => v !== s);
-    },"checkbox"));
-    node.append(group,button(t("authorize"),() => run(async signal => {
-      flow.preview = await api("/api/copilot/digilocker-preview",{...subject(),consented_docs:flow.scopes},signal);
-      announce(t("results")+" · "+eligible().length+" "+t("schemes"));
-    }),"civic-primary"));
-    return node;
-  }
-  function missingLabel(row, id) {
-    const slot = state.schemesList.find(s => s.scheme_id === row.scheme_id)?.document_slots.find(s => s.slot_id === id);
-    const detail = row.missing_details?.find(s => s.slot_id === id);
-    const label = slot ? documentLabel(slot) : detail?.label || t(id);
-    return detail?.action === "renew_and_upload" ? label+" ("+t("renew")+")" : label;
-  }
-  function schemeCard() {
-    const node = card(t("results"), flow.member.name);
-    for (const [key, label] of [["track_a_fast_track","trackA"], ["track_b_needs_upload","trackB"]]) {
-      node.append(el("h4",t(label)));
-      const group = options(t(label));
-      for (const row of flow.preview[key]) {
-        choice(group,"scheme",row.scheme_id,displayScheme(row),row.missing_slots.map(id => missingLabel(row,id)).join(" · "),
-          flow.option?.scheme_id === row.scheme_id,() => {
-            clearContext({fid:flow.fid,family:flow.family,member:flow.member,preview:flow.preview,scopes:flow.scopes,option:row});
-            render(); document.querySelector('[name="scheme"]:checked')?.focus({preventScroll:true});
-          });
-      }
-      node.append(flow.preview[key].length ? group : el("p",t("empty")));
+  window.addEventListener("message",event => {
+    const data=event.data;
+    if (!gateway || event.origin!==window.location.origin ||
+        event.source!==(gateway.popup || gateway.frame?.contentWindow) ||
+        !data || data.request_id!==gateway.id || data.purpose!==flow.action) return;
+    if (data.type==="ESATHI_AUTH_DENIED") {
+      closeGateway(); render(); message(local("Authorization cancelled.","सहमति रद्द हुई।","मंजूरी रद्द भइल।","मंजूरी रद्द भई।","اجازت منسوخ ہو گئی۔")); return;
     }
-    if (flow.preview.blocked_statutory.length) {
-      const blocked = el("div",null,"status-block"); blocked.append(el("strong",t("blocked")));
-      flow.preview.blocked_statutory.forEach(r => blocked.append(el("p",r.reason)));
-      node.append(blocked);
-    }
-    if (flow.option && !flow.uploading && !flow.result) {
-      if (flow.option.missing_slots.length) node.append(button(t("proceed"),() => { flow.uploading=true; remember(); render(true); },"civic-primary"));
-      else node.append(button(t("generate"),() => run(async signal => {
-        flow.result = await api("/api/copilot/fast-track-pack",{...subject(),scheme_id:flow.option.scheme_id},signal);
-        await getLinks(signal); announce(t("ready"));
-      }),"civic-primary"));
-    }
-    return node;
+    if (data.type!=="ESATHI_AUTH_COMPLETE" || data.family_id!==flow.fid ||
+        (data.member_id || "")!==(flow.member?.member_id || "") || typeof data.consent_token!=="string") return;
+    const purpose=flow.action;
+    closeGateway();
+    sendTurn("",{event:"authorized",purpose,consent_token:data.consent_token});
+  });
+  function missingLabel(row,id) {
+    const slot=state.schemesList.find(s=>s.scheme_id===row.scheme_id)?.document_slots.find(s=>s.slot_id===id);
+    const label=slot ? documentLabel(slot) : row.missing_details?.find(s=>s.slot_id===id)?.label || t(id);
+    return row.missing_details?.find(s=>s.slot_id===id)?.action==="renew_and_upload" ? label+" ("+t("renew")+")" : label;
   }
   async function getLinks(signal) {
     flow.links = await api("/api/copilot/pack-links/"+encodeURIComponent(flow.result.audit_id),null,signal);
@@ -313,29 +264,28 @@
     $("benefitAmount").textContent=flow.family?.total_benefit_unlocked_formatted || "—";
     $("benefitNote").textContent=t(flow.family ? "estimate":"afterOtp");
     const thread=$("civicThread"), nodes=[];
-    if (!flow.fid) nodes.push(familyCard());
-    else {
-      const summary=el("div",null,"civic-actions");
-      summary.append(el("strong",flow.family?.household_head || flow.fid),button(t("changeFamily"),() => selectFamily("")));
-      if (flow.member) summary.append(el("strong",flow.member.name),button(t("changeMember"),() => selectMember(null)));
-      if (flow.preview) summary.append(button(t("changeConsent"),() => {
-        clearContext({fid:flow.fid,family:flow.family,member:flow.member,scopes:[...flow.scopes]}); render(true);
-      }));
-      nodes.push(summary);
-      if (!flow.family) nodes.push(otpCard());
-      else if (!flow.member) nodes.push(memberCard());
-      else if (!flow.preview) nodes.push(consentCard());
-      else {
-        nodes.push(schemeCard());
-        if (flow.uploading) nodes.push(uploader());
-        if (flow.result) nodes.push(resultCard());
-      }
-    }
+    $("civicVerification").textContent=flow.preview ? local("OTP & DigiLocker Verified","ओटीपी व डिजिलॉकर सत्यापित","ओटीपी आ डिजिलॉकर सत्यापित","ओटीपी अउर डिजिलॉकर सत्यापित","او ٹی پی اور ڈیجی لاکر کی تصدیق ہو گئی") : flow.family ? t("verified") : "";
+    if (!flow.turns.length) nodes.push(welcomeCard());
     for (const turn of flow.turns) {
-      const turnNode=turn.role==="user" ? el("p",turn.content,"user-turn") : card(t("assistant"),turn.content);
-      if (turn.action && turn.action!=="none") turnNode.append(button(t(({select_member:"memberStage",open_uploader:"upload",show_fast_track:"trackA"})[turn.action]),() => followHint(turn.action)));
-      nodes.push(turnNode);
+      if (turn.role==="user") { nodes.push(el("p",turn.content,"user-turn")); continue; }
+      const node=card(turn.opening);
+      const list=el("ul",null,"copilot-facts");
+      for (const fact of turn.bullets) list.append(el("li",fact));
+      node.append(list,el("p",turn.prompt)); nodes.push(node);
     }
+    if (["family_otp","digilocker"].includes(flow.action) && !typing) {
+      const actions=el("div",null,"civic-actions");
+      if (gateway?.frame) actions.append(gateway.frame);
+      else actions.append(button(gatewayLabel(),()=>launchGateway(),"civic-primary"));
+      nodes.push(actions);
+    }
+    if (flow.action==="pack" && !flow.result) nodes.push(button(t("generate"),()=>run(async signal=>{
+      flow.result=await api("/api/copilot/fast-track-pack",{...subject(),scheme_id:flow.option.scheme_id},signal);
+      await getLinks(signal); announce(t("ready"));
+    }),"civic-primary"));
+    if (flow.uploading) nodes.push(uploader());
+    if (flow.result) nodes.push(resultCard());
+    if (typing) { const bubble=el("p",checking(),"copilot-typing"); bubble.setAttribute("role","status"); nodes.push(bubble); }
     const pos=thread.scrollTop; thread.replaceChildren(...nodes); thread.scrollTop=pos; paintProgress();
     if (focus) {
       const last=nodes.at(-1); const heading=last?.querySelector("h3");
@@ -343,29 +293,48 @@
       if (last) thread.scrollTop+=last.getBoundingClientRect().top-thread.getBoundingClientRect().top-12;
     }
   }
-  function followHint(action) {
-    if (action==="select_member" && flow.family) { selectMember(null); return; }
-    if (action==="open_uploader" && flow.option?.missing_slots.length) { flow.uploading=true; remember(); }
-    render();
-    const groups=$("civicThread").querySelectorAll(".bot-card");
-    const title=[...groups].find(g => g.querySelector('input[type="file"]') && action==="open_uploader")
-      || [...groups].find(g => g.querySelector("fieldset, #guidedProgress")) || groups[0];
-    title?.querySelector("h3")?.focus();
+  function adoptReply(data) {
+    if (data.action!=="policy") {
+      if ((flow.member && flow.member.member_id!==data.member_id) || flow.fid!==data.family_id ||
+          ["digilocker","family_otp"].includes(data.action)) {
+        flow.files={}; flow.option=null; flow.result=null; flow.links=null; flow.uploading=false;
+        flow.preview=null; resetVerificationState();
+      }
+      flow.fid=data.family_id; flow.family=data.family || null;
+      flow.member=flow.family?.members.find(m=>m.member_id===data.member_id) || null;
+      flow.preview=data.preview || null; flow.page=data.page || 0; flow.action=data.action;
+      if (data.scheme_id) {
+        flow.files={}; flow.result=null; flow.links=null;
+        flow.option=eligible().find(r=>r.scheme_id===data.scheme_id); flow.uploading=data.action==="upload";
+      }
+    }
+    flow.turns.push({role:"assistant",opening:data.opening,bullets:data.bullets,prompt:data.prompt});
+  }
+  function sendTurn(query, extra={}) {
+    if (pending) return;
+    if (query && /\bUP-FID-/i.test(query) && flow.fid && !query.toUpperCase().includes(flow.fid)) clearContext();
+    // Explicitly switching members clears the previous person's audit and transcript once resolved.
+    const history=flow.turns.slice(-6).map(turn=>({role:turn.role,
+      content:(turn.content || [turn.opening,...turn.bullets,turn.prompt].join(" ")).slice(0,240)}));
+    if (query) flow.turns.push({role:"user",content:query});
+    if (["family_otp","digilocker"].includes(flow.action) && /^(haan|han|yes|verify|हाँ|हां|ہاں)$/iu.test(query.trim())) {
+      launchGateway(true); return;
+    }
+    closeGateway(); typing=true; render(true);
+    run(async signal=>{
+      try {
+        const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{message:query,target_lang:state.targetLang,history,
+          family_id:flow.fid,member_id:flow.member?.member_id || "",page:flow.page,...extra},signal));
+        if (flow.member && data.member_id && flow.member.member_id!==data.member_id) flow.turns=query ? [{role:"user",content:query}] : [];
+        adoptReply(data); announce(data.reply);
+      } finally { if (!signal.aborted) typing=false; }
+    });
   }
   function submitChat(e) {
     e.preventDefault();
     const input=$("civicQuery"), query=input.value.trim();
     if (!query || pending) return;
-    const history=flow.turns.slice(-6).map(({role,content}) => ({role,content}));
-    flow.turns.push({role:"user",content:query}); input.value=""; render(true);
-    run(async signal => {
-      const data=await api("/api/chat",{query,conversation_history:history,target_lang:state.targetLang,
-        scheme_id:flow.option?.scheme_id, copilot_context:{family_id:flow.fid || null,active_member:flow.member?.member_id,
-          digilocker_connected:!!flow.preview,track_a_ids:(flow.preview?.track_a_fast_track || []).map(r => r.scheme_id),
-          track_b_ids:(flow.preview?.track_b_needs_upload || []).map(r => r.scheme_id),
-          latest_audit_status:(flow.result?.audit_result || flow.result)?.overall_status || null}},signal);
-      flow.turns.push({role:"assistant",content:data.reply,action:data.suggested_action}); announce(data.reply);
-    });
+    input.value=""; sendTurn(query);
   }
   function mic() {
     const Recognizer=window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -403,6 +372,7 @@
     const visit=history.state?.civicVisit;
     $("citizenMode").onclick=() => { if (mode!=="citizen") setMode("citizen"); };
     $("operatorMode").onclick=() => { if (mode!=="operator") setMode("operator"); };
+    $("navHomeBtn").onclick=() => { if (mode!=="operator") setMode("operator"); navigateTo("home"); };
     $("civicComposer").onsubmit=submitChat; $("civicMic").onclick=mic;
     $("civicPolicy").onclick=openPolicySimulatorModal;
     $("civicTrace").onclick=() => { $("civicTraceBody").replaceChildren(); drawTrace($("civicTraceBody")); $("civicTraceDialog").showModal(); };
@@ -425,19 +395,15 @@
     fitWorkspace();
     if (mode==="citizen" && visit?.fid) {
       flow.fid=visit.fid; render();
-      if (visit.verified) run(async signal => {
-        flow.family=(await api("/api/family/"+encodeURIComponent(flow.fid),null,signal)).data;
-        flow.member=flow.family.members.find(m => m.member_id===visit.member) || null;
-        if (flow.member && visit.consented) {
-          const query=new URLSearchParams({family_id:flow.fid,member_id:flow.member.member_id});
-          flow.preview=await api("/api/copilot/consent-preview?"+query,null,signal);
-          flow.scopes=flow.preview.digilocker_layer.consented_docs;
-          flow.option=eligible().find(r => r.scheme_id===visit.scheme) || null;
-          flow.uploading=!!(visit.uploading && flow.option?.missing_slots.length);
-          if (visit.audit && flow.option) {
-            flow.result={...await api("/api/audit/resume",{audit_id:visit.audit},signal),audit_id:visit.audit};
-            if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
-          }
+      run(async signal => {
+        const data=await api("/api/copilot/message",{message:"",event:"restore",target_lang:state.targetLang,
+          family_id:visit.fid,member_id:visit.member || ""},signal);
+        adoptReply(data);
+        flow.option=eligible().find(r=>r.scheme_id===visit.scheme) || null;
+        if (flow.option) { flow.uploading=Boolean(visit.uploading); flow.action=flow.uploading ? "upload":"pack"; }
+        if (visit.audit && flow.option) {
+          flow.result={...await api("/api/audit/resume",{audit_id:visit.audit},signal),audit_id:visit.audit};
+          if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
         }
       });
     }

@@ -33,7 +33,7 @@ import secrets
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
@@ -72,6 +72,8 @@ from src.preprocessor import (
 )
 from src.rule_engine import audit_citizen_application, load_schemes_config
 from src.verify_token import verify_signature
+from src.sandbox_auth import router as sandbox_auth_router
+from src.copilot_turns import Turn, turn_reply
 from src.vernacular_client import CopilotContext, VernacularClient, suggested_action
 
 load_dotenv()
@@ -164,6 +166,19 @@ def _get_valid_audit_session(audit_id: Optional[str]) -> Dict[str, Any]:
 
 
 app.include_router(make_copilot_router(_save_audit_session, _get_valid_audit_session))
+app.include_router(sandbox_auth_router)
+
+
+@app.post("/api/copilot/message")
+def copilot_message(req: Turn, request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return turn_reply(req, request, vernacular)
+
+
+@app.get("/consent-gateway.html")
+async def consent_gateway():
+    return FileResponse(FRONTEND_DIR / "consent-gateway.html", media_type="text/html",
+                        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
 # Pydantic Request Models
@@ -226,6 +241,8 @@ async def health_check():
     return {
         "status": "ok",
         "service": "esathi-up-copilot",
+        "revision": os.getenv("RENDER_GIT_COMMIT", ""),
+        "deploy_id": os.getenv("RENDER_DEPLOY_ID") or None,
         "ocr_primary_provider": extractor.primary_provider,
         "gemini_models": list(GEMINI_VISION_MODELS),
         "groq_vision_models": list(GROQ_VISION_MODELS),

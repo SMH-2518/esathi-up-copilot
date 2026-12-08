@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>UP Family ID &amp; DigiLocker Consent Gateway</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#152238;font:16px/1.45 system-ui,sans-serif}
+    header{border-top:4px solid #e5822b;background:#0b3d91;color:white;padding:15px 20px}h1{font-size:1.1rem;margin:0}
+    main{max-width:29rem;margin:auto;padding:14px 18px}h2{font-size:1.05rem;margin:0 0 .5rem}
+    section{background:white;padding:14px;border:1px solid #d5dde8;border-radius:5px;margin-bottom:10px}
+    p{margin:.3rem 0 .6rem}label{display:block;margin:.4rem 0}input[type=password],input[type=text]{width:100%;padding:8px;font:inherit}
+    button{font:inherit;cursor:pointer;background:#0b3d91;color:white;padding:8px 12px;border:1px solid #0b3d91;border-radius:4px}
+    #deny{background:white;color:#0b3d91}#notice{color:#84200f}small{color:#40516b}button:disabled{opacity:.55}
+    :focus-visible{outline:3px solid #975000;outline-offset:2px}
+  </style>
+</head>
+<body>
+  <header><h1>UP Family ID &amp; DigiLocker Consent Gateway (OAuth 2.0 + PKCE • Sandbox Adapter)</h1></header>
+  <main><p id="subject"></p>
+    <form id="gateway">
+      <section><h2 id="otpHeading">1. Verify sandbox mobile OTP</h2>
+        <label id="familyLabel" hidden>Sandbox Family ID<input id="familyInput" type="text" placeholder="UP-FID-2026-410285" maxlength="80"></label>
+        <label for="otp" id="otpLabel">Mobile OTP</label><input type="password" id="otp" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" required>
+        <p><small id="hint">Sandbox test code: 482910. No SMS is sent.</small></p>
+      </section>
+      <section><h2 id="scopeHeading">2. Choose the records to share</h2><div id="scopes"></div></section>
+      <button type="submit" id="approve">Authorize &amp; Return to eSathi</button> <button type="button" id="deny">Deny</button>
+    </form>
+    <p id="notice" role="status" aria-live="polite"></p>
+  </main><script src="/static/consent-gateway.js"></script>
+</body></html>
