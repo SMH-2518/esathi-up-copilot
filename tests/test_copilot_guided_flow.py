@@ -315,6 +315,62 @@ def test_standalone_gateway_served_and_no_backend_sleep(client):
         assert not any(isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "sleep" for n in ast.walk(tree))
 
 
+def test_signing_configuration_and_service_unavailable(client, monkeypatch):
+    import secrets
+    names = ("VERIFY_HMAC_SECRET", "ESATHI_VERIFY_SECRET", "VERIFY_SIGNING_SECRET")
+    for key in names:
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("RENDER", "true")
+    who = citizen()
+    payload = {"family_id": who["family_id"], "purpose": "family_otp"}
+    missing = {"detail": "Signing secret not configured on server (set VERIFY_HMAC_SECRET)"}
+    assert client.get("/health").json()["verify_secret_configured"] is False
+    init = client.post("/api/auth/sandbox-init", json=payload)
+    assert (init.status_code, init.json()) == (503, missing)
+    for name in reversed(names):
+        value = secrets.token_hex(32)
+        monkeypatch.setenv(name, value)
+        health = client.get("/health")
+        assert health.json()["verify_secret_configured"] is True and value not in health.text
+        assert client.post("/api/auth/sandbox-init", json=payload).status_code == 200
+        proof = sandbox_code(client, who, "family_otp", ["family_roster"])
+        monkeypatch.delenv(name)
+        exchange = client.post("/api/auth/sandbox-exchange", json=proof)
+        assert (exchange.status_code, exchange.json()) == (503, missing)
+
+
+def test_gate_uses_signed_member_scopes_and_manual_upload_path(client):
+    who = citizen()
+    payload = {**who, "consented_docs": DIGITAL, "verified_session": True}
+    assert client.post(PREVIEW, json=payload).status_code == 403
+    code = sandbox_code(client, who, "family_otp", ["family_roster"])
+    client.post("/api/auth/sandbox-exchange", json=code).raise_for_status()
+    manual = client.post(PREVIEW, json=payload).json()
+    assert not manual["digilocker_layer"]["records"] and not manual["track_a_fast_track"]
+    turn = client.post("/api/copilot/message", json={
+        "family_id": who["family_id"], "member_id": who["member_id"], "manual_mode": True, "message": "1"
+    }).json()
+    assert turn["action"] == "upload" and turn["preview"]["track_b_needs_upload"]
+    code = sandbox_code(client, who, "digilocker", DIGITAL)
+    client.post("/api/auth/sandbox-exchange", json=code).raise_for_status()
+    assert client.post(PREVIEW, json=payload).json()["track_a_fast_track"]
+    assert client.post("/api/auth/sandbox-signout").status_code == 200
+    assert client.post(PREVIEW, json=payload).status_code == 403
+
+
+def test_two_screen_verification_shell(client):
+    page = client.get("/").text
+    gate = page.split('id="verificationGate"', 1)[1].split('id="verifiedWorkspace"', 1)[0]
+    for element in ("gateFamilyId", "gateIdentity", "gateSend", "gateOtp", "gateVerify",
+                    "gateConnect", "gateSkip", "gateContinue"):
+        assert f'id="{element}"' in gate
+    assert 'id="gateIdentity" readonly' in gate and "Continue to e-Sathi Copilot" in gate
+    assert 'id="verifiedWorkspace" hidden' in page and 'id="memberDirectory"' in page
+    chat = page.split('class="civic-chat"', 1)[1].split("</main>", 1)[0]
+    assert 'type="radio"' not in chat and "Demo citizen profiles" not in chat
+    assert all(f'id="{old}"' not in page for old in ("scrollToTopBtn", "navHomeBtn", "openWelcomeBtn", "civicStages"))
+
+
 @pytest.mark.parametrize("lang", ["en","hi","ur","bho","awa"])
 def test_text_first_authorized_flow(client, lang):
     who = citizen()

@@ -71,7 +71,7 @@ from src.preprocessor import (
     redact_pii_before_ocr,
 )
 from src.rule_engine import audit_citizen_application, load_schemes_config
-from src.verify_token import verify_signature
+from src.verify_token import MissingSigningSecret, verify_secret_configured, verify_signature
 from src.sandbox_auth import router as sandbox_auth_router
 from src.copilot_turns import Turn, turn_reply
 from src.vernacular_client import CopilotContext, VernacularClient, suggested_action
@@ -234,6 +234,11 @@ def _read_proc_mem_mb() -> Tuple[Optional[float], Optional[float]]:
         return None, None
 
 
+@app.exception_handler(MissingSigningSecret)
+async def signing_unavailable(request: Request, exc: MissingSigningSecret):
+    return JSONResponse({"detail": str(exc)}, status_code=503, headers={"Cache-Control": "no-store"})
+
+
 @app.get("/health")
 async def health_check():
     """Health check & non-sensitive runtime diagnostics for cloud deployment probes."""
@@ -241,6 +246,7 @@ async def health_check():
     return {
         "status": "ok",
         "service": "esathi-up-copilot",
+        "verify_secret_configured": verify_secret_configured(),
         "revision": os.getenv("RENDER_GIT_COMMIT", ""),
         "deploy_id": os.getenv("RENDER_DEPLOY_ID") or None,
         "ocr_primary_provider": extractor.primary_provider,

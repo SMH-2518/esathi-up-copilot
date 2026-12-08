@@ -13,13 +13,29 @@ from urllib.parse import urlencode
 _LOCAL_SIGNING_SECRET = secrets.token_hex(32)
 
 
+class MissingSigningSecret(RuntimeError):
+    pass
+
+
+def _configured_secret() -> str:
+    for name in ("VERIFY_HMAC_SECRET", "ESATHI_VERIFY_SECRET", "VERIFY_SIGNING_SECRET"):
+        value = os.getenv(name, "").strip()
+        if value:
+            return value
+    return ""
+
+
+def verify_secret_configured() -> bool:
+    return bool(_configured_secret())
+
+
 def _get_verify_secret() -> str:
-    configured = os.getenv("VERIFY_HMAC_SECRET", "").strip()
+    configured = _configured_secret()
     if configured:
         # Preserve signatures issued with an explicitly configured signing key.
         return hashlib.sha256(f"esathi-verify:{configured}".encode("utf-8")).hexdigest()
     if os.getenv("RENDER", "").lower() == "true" or os.getenv("ESATHI_ENV", "").lower() == "production":
-        raise RuntimeError("VERIFY_HMAC_SECRET is required for production receipt signing.")
+        raise MissingSigningSecret("Signing secret not configured on server (set VERIFY_HMAC_SECRET)")
     return _LOCAL_SIGNING_SECRET
 
 

@@ -8,7 +8,7 @@ import secrets
 import time
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.family_id import get_family_record
@@ -93,7 +93,11 @@ def set_cookie(response, request, name, value, ttl, path):
                         secure=request.url.scheme == "https", path=path)
 
 
-@router.post("/sandbox-init")
+async def require_signer():
+    _get_verify_secret()
+
+
+@router.post("/sandbox-init", dependencies=[Depends(require_signer)])
 async def sandbox_init(req: Start | Approve, request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
     if isinstance(req, Approve):
@@ -119,7 +123,7 @@ async def sandbox_init(req: Start | Approve, request: Request, response: Respons
     return {"mode": "sandbox", "state": state, "challenge_nonce": nonce, "sandbox_otp_hint": OTP}
 
 
-@router.post("/sandbox-exchange")
+@router.post("/sandbox-exchange", dependencies=[Depends(require_signer)])
 async def sandbox_exchange(req: Exchange, request: Request, response: Response):
     state, binding = transaction(request, req.state)
     code = unseal("code", req.auth_code)
@@ -132,9 +136,19 @@ async def sandbox_exchange(req: Exchange, request: Request, response: Response):
     response.delete_cookie(TX_COOKIE, path="/api/auth")
     if state["purpose"] == "family_otp":
         response.delete_cookie("esathi_digilocker", path="/api")
+        response.delete_cookie("copilot_consent", path="/api")
     response.headers["Cache-Control"] = "no-store"
     set_cookie(response, request, "esathi_" + state["purpose"], token, 600, "/api")
     return {"authorized": True, "consent_token": token, "verified_scopes": scopes}
+
+
+@router.post("/sandbox-signout")
+async def sandbox_signout(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    response.delete_cookie(TX_COOKIE, path="/api/auth")
+    for name in ("esathi_family_otp", "esathi_digilocker", "copilot_consent"):
+        response.delete_cookie(name, path="/api")
+    return {"signed_out": True}
 
 
 def grant_for(request, purpose, family_id, member_id=None, token=None):

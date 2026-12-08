@@ -793,3 +793,47 @@ body.dark-mode #schemeDetailCheckEligBtn {
 .animate-scale-in {
   animation: scaleIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+/* The verification gate and the signed-in citizen dossier share the civic palette. */
+body[data-workspace="citizen"] :is(#operatorFooter,#techDrawer) { display:none; }
+#verificationGate { max-width:1060px; margin:0 auto; display:grid; grid-template-columns:1fr 1.05fr; align-items:start; gap:clamp(1rem,3vw,2.2rem); }
+.gate-assurance,.gate-card { border:1px solid var(--c-line); background:var(--c-card); overflow:hidden; border-radius:.65rem; }
+.gate-heading { background:#0b3d91; color:white; padding:clamp(1.25rem,3vw,2.3rem); border-bottom:3px solid #e7a749; }
+.gate-heading p { margin:0; line-height:1.5; font-size:.89rem; }
+.gate-heading h2 { margin:.8rem 0 .7rem; font-size:clamp(1.85rem,3vw,2.7rem); line-height:1.07; font-weight:750; letter-spacing:-.025em; }
+.assurance-steps { list-style:none; padding:0 1.5rem; margin:.45rem 0; counter-reset:assurance; }
+.assurance-steps li { display:grid; grid-template-columns:1.75rem 1fr; gap:.15rem .65rem; padding:1rem 0; counter-increment:assurance; border-bottom:1px solid var(--c-line); }
+.assurance-steps li:last-child { border:0; }
+.assurance-steps li::before,.gate-number { width:1.65rem; height:1.65rem; border-radius:50%; display:grid; place-items:center; font-size:.81rem; font-weight:700; color:var(--c-navy); background:var(--c-tint); }
+.assurance-steps li::before { content:counter(assurance); grid-row:span 2; }
+.assurance-steps p,.gate-profiles,.gate-compliance,.citizen-notice,.gate-card small { font-size:.85rem; line-height:1.5; color:var(--c-muted); }
+.assurance-steps p { margin:0; }.gate-compliance { margin:0; padding:.85rem 1.5rem; background:var(--c-tint); font-size:.75rem; }
+.gate-card { padding:clamp(1rem,2.4vw,1.7rem); }
+.gate-card h2 { font-size:1.35rem; color:var(--c-navy); margin:0 0 .9rem; font-weight:750; }
+.gate-step { display:grid; grid-template-columns:1.75rem minmax(0,1fr); gap:.65rem; border-top:1px solid var(--c-line); padding:.82rem 0; }
+.gate-card label,.gate-card h3 { display:block; font-weight:650; font-size:1rem; margin:0; }.gate-card .small-label { font-size:.78rem; font-weight:500; margin-top:.45rem; }
+.gate-card input,.gate-card select { width:100%; padding:.42rem .65rem; border:1px solid var(--c-line); border-radius:.3rem; background:var(--c-card); color:var(--c-ink); margin:.3rem 0; font:inherit; }
+.gate-card input:read-only { background:var(--c-canvas); }
+.gate-primary,.gate-secondary { border-radius:.35rem; padding:.5rem .8rem; font-weight:650; font-size:.88rem; }
+.gate-primary { background:#0b3d91; color:white; width:100%; margin-top:.5rem; }
+.gate-secondary { color:var(--c-navy); background:var(--c-tint); border:1px solid var(--c-line); margin-top:.25rem; }
+.gate-link,.gate-profiles button { color:var(--c-navy); text-decoration:underline; text-underline-offset:.15em; background:transparent; border:0; font-size:.8rem; padding:.25rem 0; text-align:start; }
+.gate-link,.gate-success { display:block; }.gate-success { color:var(--c-green); font-size:.85rem; font-weight:650; margin-top:.35rem; }
+.gate-profiles { margin:.8rem 0 0; padding-top:.65rem; border-top:1px solid var(--c-line); display:flex; flex-wrap:wrap; align-items:baseline; gap:.05rem .65rem; }
+.gate-profiles span { width:100%; }.gate-profiles button { font-size:.75rem; }.gate-inline { display:flex; align-items:center; gap:.6rem; }.gate-inline input { max-width:9rem; }
+#gateOtpFields { padding-top:.45rem; }#gateStatus { color:var(--c-muted); font-size:.88rem; }#gateStatus.error { color:var(--c-red); }
+.citizen-notice { text-align:center; font-size:.74rem; margin:1.35rem .5rem 0; }
+#verifiedWorkspace { grid-template-columns:320px minmax(0,1fr); min-height:76vh; }
+#verifiedWorkspace .civic-chat { height:max(76vh,25rem); }
+#dossierName { font-size:1.25rem; font-weight:700; margin:0; }#dossierDistrict,.dossier-status { color:var(--c-muted); font-size:.85rem; }
+.dossier-status { list-style:none; padding:0; margin:.65rem 0; }
+.directory-title { margin:.9rem 0 .25rem; font-size:.95rem; font-weight:700; }
+#memberDirectory { list-style:none; padding:0; margin:0; }#memberDirectory button { display:block; width:100%; text-align:start; border:0; border-bottom:1px solid var(--c-line); background:transparent; padding:.5rem 0; color:var(--c-navy); }
+#memberDirectory small { display:block; color:var(--c-muted); font-size:.78rem; }
+@media(min-width:781px) {
+  body .gigw-utility-bar > div,body .gigw-utility-bar > div > div,body .gigw-utility-bar > div > div > div { flex-wrap:nowrap; white-space:nowrap; }
+  #railToggle span { display:none; }
+}
+@media(max-width:780px) {
+  #verificationGate,#verifiedWorkspace { grid-template-columns:minmax(0,1fr); }
+  .gate-heading { padding:1rem 1.2rem; }.assurance-steps li { padding:.65rem 0; }
+}

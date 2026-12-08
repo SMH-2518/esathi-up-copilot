@@ -7,8 +7,8 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- GIGW 3.0 & Custom Stylesheet -->
-  <link rel="stylesheet" href="/styles.css?v=12">
-  <link rel="stylesheet" href="/static/civic.css?v=1">
+  <link rel="stylesheet" href="/styles.css?v=13">
+  <link rel="stylesheet" href="/static/civic.css?v=2">
 </head>
 <body data-workspace="citizen" class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
@@ -35,7 +35,6 @@
       <!-- Portal Official Tagline -->
       <div class="flex items-center space-x-2 text-xs sm:text-sm font-medium text-slate-700">
         <a id="civicSkip" href="#civicWorkspace" data-i18n="skipToMain">Skip to Main Content</a>
-        <span data-civic="attribution">Government of Uttar Pradesh • Citizen Welfare Copilot (Prototype Sandbox)</span>
       </div>
 
       <!-- Accessibility Utilities & Language Switcher -->
@@ -51,7 +50,7 @@
         <!-- Sleek Dark Mode Toggle (preserves #highContrastBtn hook) -->
         <button id="highContrastBtn" aria-pressed="false" class="px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1.5">
           <span id="themeIcon" aria-hidden="true">🌙</span>
-          <span id="contrastLabel" data-i18n="contrastLabel">Dark Mode</span>
+          <span id="contrastLabel" data-i18n="contrastLabel">High Contrast</span>
         </button>
 
         <!-- Hands-Free Voice-Guided Mode ("Sathi Bolkar Madad" — default OFF) -->
@@ -66,10 +65,7 @@
 
         <!-- Trimmed Language Switcher: 5 fully localized languages -->
         <div class="relative flex items-center space-x-1.5">
-          <button id="openWelcomeBtn" type="button" onclick="openWelcomeModal()" class="px-2 py-1 bg-indigo-50 border border-indigo-200 rounded shadow-sm hover:bg-indigo-100 font-semibold text-[#1D0A69] flex items-center space-x-1" title="Welcome & Language Setup">
-            <span aria-hidden="true">🧭</span>
-            <span data-i18n="btnWelcomeGuide">Guide</span>
-          </button>
+          <label for="langSelect" data-gate="language">Language</label>
           <select id="langSelect" class="bg-white border border-slate-300 rounded px-2.5 py-1 shadow-sm font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-900" aria-label="Select Language">
             <option value="en" selected>English</option>
             <option value="hi">हिन्दी (Hindi)</option>
@@ -102,18 +98,11 @@
           <h1 id="portalHeading" data-i18n="portalHeading" class="text-lg sm:text-xl font-black text-[#1D0A69] tracking-tight leading-tight">
             UP Family ID Citizen Co-Pilot
           </h1>
-          <p id="portalSubheading" data-i18n="portalSubheading" class="text-xs text-slate-600 font-medium">
-            Department of Social Welfare &amp; Revenue • Simulated e-District Portal
-          </p>
         </div>
       </div>
 
       <!-- Institutional Badges & Slide-over Drawer Trigger -->
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" id="navHomeBtn" onclick="navigateTo('home')" class="px-3 py-1.5 bg-slate-100 text-[#1D0A69] border border-slate-300 rounded-lg shadow-sm text-xs font-bold hover:bg-indigo-50 flex items-center space-x-1.5 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-          <span data-i18n="navHomeLabel">Home</span>
-        </button>
         <span id="serverWarmupPill" class="hidden inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
           <span data-i18n="loadingServer">Waking backend server...</span>
         </span>
@@ -138,22 +127,66 @@
   </nav>
 
   <main id="civicWorkspace" tabindex="-1">
-    <header class="civic-intro"><h1 data-civic="title">Citizen Welfare Copilot</h1>
-      <p data-civic="intro">Find welfare schemes for your household and prepare your application.</p></header>
-    <div class="civic-layout">
-      <aside class="civic-rail" aria-labelledby="journeyLabel">
-        <button class="rail-toggle" type="button" id="railToggle" aria-controls="railBody" aria-expanded="true"><strong id="journeyLabel" data-civic="journey">Your application journey</strong><span aria-hidden="true">⌄</span></button>
-        <div id="railBody">
-          <ol id="civicStages"></ol><p id="civicVerification" role="status"></p>
-          <section class="benefit-panel"><h2 data-civic="benefit">Household benefit unlocked</h2><strong id="benefitAmount">—</strong><p id="benefitNote"></p></section>
-          <section class="privacy-panel"><h2 data-civic="privacy">DPDP privacy</h2><p data-civic="disk">0 bytes retained on disk • Edge PII masking</p></section>
+    <section id="verificationGate" aria-labelledby="gateTitle">
+      <div class="gate-assurance">
+        <div class="gate-heading"><p data-gate="portal">UP Citizen Identity &amp; DigiLocker Verification Portal</p>
+          <h2 id="gateTitle" data-gate="title">Unified Citizen Welfare Access</h2>
+          <p data-gate="sub">UP Family ID • e-KYC OTP • DigiLocker Consent</p></div>
+        <ol class="assurance-steps">
+          <li><strong data-gate="first">Verify UP Family ID &amp; Mobile OTP</strong><p data-gate="firstHelp">Retrieve the household roster, age, gender and masked identity status.</p></li>
+          <li><strong data-gate="second">Connect DigiLocker (OAuth 2.0 Consent)</strong><p data-gate="secondHelp">Authorize available e-District caste and income certificates for the selected member.</p></li>
+          <li><strong data-gate="third">Launch e-Sathi Copilot</strong><p data-gate="thirdHelp">Prepare official application packs for ready schemes. Upload missing papers such as a fee receipt, marksheet, passbook or Khatauni at the end.</p></li>
+        </ol>
+        <p class="gate-compliance" data-gate="compliance">DPDP Zero-Retention • Local Edge PII Masking • Deterministic Python Rules</p>
+      </div>
+      <div class="gate-card">
+        <h2 data-gate="verifyTitle">Verify your household</h2>
+        <form id="gateOtpForm">
+          <div class="gate-step"><div class="gate-number" aria-hidden="true">1</div><div>
+            <label for="gateFamilyId" data-gate="fid">UP Family ID</label>
+            <input id="gateFamilyId" required maxlength="40" autocomplete="off" placeholder="UP-FID-2026-881942" dir="ltr"></div></div>
+          <div class="gate-step"><div class="gate-number" aria-hidden="true">2</div><div>
+            <h3 data-gate="identity">Identity e-KYC &amp; Registered Mobile OTP</h3>
+            <label class="small-label" for="gateIdentity" data-gate="masked">Identity Reference (Masked e-KYC — [Aadhaar Redacted] Sandbox)</label>
+            <input id="gateIdentity" readonly placeholder="[Aadhaar Redacted]" aria-readonly="true">
+            <button type="button" class="gate-secondary" id="gateSend" data-gate="send">Send OTP</button>
+            <div id="gateOtpFields" hidden><label for="gateOtp" data-gate="otp">Six-digit OTP</label>
+              <div class="gate-inline"><input id="gateOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" dir="ltr" aria-describedby="gateHint">
+              <button type="submit" class="gate-secondary" id="gateVerify" data-gate="verify">Verify OTP</button></div>
+              <small id="gateHint"></small></div>
+            <span class="gate-success" id="gateVerified" hidden data-gate="verified">✓ Family ID &amp; OTP Verified</span></div></div>
+        </form>
+        <div class="gate-step"><div class="gate-number" aria-hidden="true">3</div><div>
+          <h3 data-gate="docs">DigiLocker connection (MeriPehchaan OAuth 2.0)</h3>
+          <div id="gateMemberField" hidden><label for="gateMember" class="small-label" data-gate="forMember">Member authorizing records</label><select id="gateMember"></select></div>
+          <button type="button" id="gateConnect" class="gate-secondary" data-gate="connect" disabled>Connect DigiLocker (OAuth 2.0)</button>
+          <span class="gate-success" id="gateConnected" hidden data-gate="connected">✓ DigiLocker Connected (Verified e-District Docs)</span>
+          <button type="button" class="gate-link" id="gateSkip" data-gate="skip" disabled>Skip DigiLocker for now (upload physical documents later)</button>
+          <div id="gateInline"></div></div></div>
+        <p id="gateStatus" role="status" aria-live="polite"></p>
+        <button type="button" id="gateContinue" class="gate-primary" data-gate="continue" disabled>Continue to e-Sathi Copilot →</button>
+        <div class="gate-profiles"><span data-gate="profiles">Demo citizen profiles:</span>
+          <button type="button" data-profile="881942">Ram Prasad · Lucknow</button>
+          <button type="button" data-profile="410285">Harihar Ram · Varanasi</button>
+          <button type="button" data-profile="614720">Mahendra Yadav · PM-KISAN</button>
+          <button type="button" data-profile="307925">Jaunpur Boundary Case</button></div>
+      </div>
+    </section>
+    <div class="civic-layout" id="verifiedWorkspace" hidden>
+      <aside class="civic-rail" aria-labelledby="dossierTitle">
+        <button class="rail-toggle" type="button" id="railToggle" aria-controls="railBody" aria-expanded="true"><strong id="dossierTitle" data-gate="dossier">Verified household</strong><span aria-hidden="true">⌄</span></button>
+        <div id="railBody"><h3 id="dossierName"></h3><p id="dossierDistrict"></p>
+          <ul class="dossier-status"><li data-gate="otpDone">Family ID &amp; OTP: Verified</li><li>e-KYC: [Aadhaar Redacted]</li><li id="dossierConnection"></li></ul>
+          <section class="benefit-panel"><h2 data-gate="annual">Annual household benefit</h2><strong id="benefitAmount">—</strong><p data-civic="estimate"></p></section>
+          <h3 class="directory-title" data-gate="directory">Household members</h3><ul id="memberDirectory"></ul>
           <div class="rail-tools"><button id="civicPolicy" type="button" data-i18n="policyButton">Policy Rules &amp; What-If Simulator</button>
-          <button id="civicTrace" type="button" data-i18n="btnTraceLabel">Technical Audit Trace</button></div>
+          <button id="civicTrace" type="button" data-gate="trace">Technical Audit Trace &amp; Edge Privacy</button>
+          <button id="gateSignOut" type="button" data-gate="signout">Sign Out / Switch Family</button></div>
         </div>
       </aside>
       <section class="civic-chat" aria-labelledby="assistantName">
         <header class="chat-head"><span class="assistant-mark" aria-hidden="true">स</span><div><h2 id="assistantName" data-civic="assistant">e-Sathi Assistant</h2><p data-civic="service">Household welfare guidance</p></div>
-          <span class="sandbox-tag" data-civic="sandbox">Prototype sandbox</span></header>
+        </header>
         <div id="civicThread" tabindex="-1"></div>
         <p id="civicStatus" class="civic-status" role="status" aria-live="polite"></p>
         <form id="civicComposer"><label class="visually-hidden" for="civicQuery" data-civic="ask">Ask e-Sathi</label>
@@ -164,6 +197,7 @@
       </section>
     </div>
     <dialog id="civicTraceDialog"><div class="trace-head"><h2 data-i18n="btnTraceLabel">Technical Audit Trace</h2><button type="button" id="closeCivicTrace" data-civic="close">Close</button></div><div id="civicTraceBody"></div></dialog>
+    <p class="citizen-notice" data-gate="notice">Prototype for assisted filing • Uses synthetic records • No submission to a live government portal</p>
   </main>
   <!-- 4. Main Citizen Content Container -->
   <main hidden tabindex="-1" id="citizenContentContainer" class="w-full flex-1">
@@ -1334,7 +1368,7 @@
   </aside>
 
   <!-- 6. Sleek Dark Institutional Footer (#0B0D14) -->
-  <footer class="bg-[#0B0D14] text-slate-400 text-xs py-8 px-4 sm:px-8 border-t border-slate-800 mt-auto">
+  <footer id="operatorFooter" class="bg-[#0B0D14] text-slate-400 text-xs py-8 px-4 sm:px-8 border-t border-slate-800 mt-auto">
     <div class="max-w-7xl mx-auto space-y-5">
       <div class="flex flex-wrap items-center justify-center gap-2.5 pb-4 border-b border-slate-800/80">
         <span class="px-3 py-1.5 rounded-md bg-slate-900 border border-slate-800 text-slate-200 font-bold text-[11px]">GIGW 3.0 Aligned</span>
@@ -1356,9 +1390,6 @@
   </footer>
 
   <!-- Floating Scroll-to-Top Button (Positioned cleanly above #sathiFab) -->
-  <button id="scrollToTopBtn" type="button" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="scroll-top-btn fixed bottom-24 right-6 z-40 w-10 h-10 rounded-full bg-[#15186B] hover:bg-[#1E238D] text-white shadow-lg border border-white/25 flex items-center justify-center transition" aria-label="Scroll to top" title="Scroll to top">
-    ↑
-  </button>
 
   <!-- Sticky Right-Edge Utility Rail (Desktop >= 1024px only, never overlaps #sathiFab) -->
   <div id="desktopUtilityRail" class="hidden lg:flex flex-col gap-1.5 fixed top-1/2 -translate-y-1/2 right-3 z-40 bg-slate-900/85 backdrop-blur-md border border-slate-700/80 rounded-xl p-1.5 shadow-xl text-white">
@@ -1619,8 +1650,8 @@
   </div>
 
   <!-- Frontend JavaScript -->
-  <script src="/app.js?v=12"></script>
-  <script src="/static/civic-i18n.js?v=1"></script>
-  <script src="/static/civic.js?v=2"></script>
+  <script src="/app.js?v=13"></script>
+  <script src="/static/civic-i18n.js?v=2"></script>
+  <script src="/static/civic.js?v=3"></script>
 </body>
 </html>
