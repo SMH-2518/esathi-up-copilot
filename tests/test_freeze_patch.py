@@ -170,8 +170,8 @@ def test_widow_pension_returns_all_four_slots_in_metrics_and_zip():
         "bank_passbook",
     ]
     assert "pipeline_telemetry" in body
-    assert body["pipeline_telemetry"]["pii_retained_bytes"] == 0
-    assert body["pipeline_telemetry"]["dpdp_compliant"] is True
+    assert body["pipeline_telemetry"]["retention_seconds"] == 600
+    assert body["pipeline_telemetry"]["raw_uploads_stored"] is False
 
     z_resp = client.get(f"/api/export/portal-pack/{body['audit_id']}")
     assert z_resp.status_code == 200

@@ -8,6 +8,13 @@ import pytest
 from scripts import ingest_forms
 
 
+@pytest.fixture(autouse=True)
+def isolated_audit_storage(tmp_path, monkeypatch):
+    # Application imports may load a developer's deployment URL from .env.
+    monkeypatch.setenv("DATABASE_URL", "")
+    monkeypatch.setenv("AUDIT_SQLITE_PATH", str(tmp_path / "audits.sqlite3"))
+
+
 @pytest.fixture
 def ingested_manifest(tmp_path, monkeypatch):
     source_root = Path(ingest_forms.ROOT)

@@ -16,7 +16,15 @@ from src.extractor import (
     GEMINI_VISION_MODELS,
     GROQ_VISION_MODELS,
     DocumentExtractor,
+    _parse_local_ocr_regex,
 )
+
+
+@pytest.mark.parametrize("name", ["Ramesh Kumar", "Sunita Devi"])
+def test_income_certificate_name_under_noisy_bilingual_label(name):
+    text = f"ApplicantName/3\n{name}\nFather/GuardianName\nAnother Person"
+    assert _parse_local_ocr_regex(text, "income_cert").applicant_name == name
+    assert _parse_local_ocr_regex(text.replace(name + "\n", ""), "income_cert").applicant_name == ""
 
 
 def _dummy_png() -> bytes:

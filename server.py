@@ -7,14 +7,14 @@ FastAPI application providing:
 4. Concurrent Hybrid OCR extraction (Gemini Vision -> Groq Failover -> Local Tesseract Regex)
    and deterministic symbolic audit (rules/up_schemes.json).
 5. Pure Gemini + Groq failover translation and Edge-TTS speech synthesis + Multi-turn Sathi.
-6. In-memory TTL audit sessions (AUDIT_SESSIONS) powering simulated e-District filing and dynamic PDFs.
+6. Encrypted, expiring audit results powering simulated e-District filing and dynamic PDFs.
 """
 
 from __future__ import annotations
 
 import asyncio
 import base64
-from collections import OrderedDict
+from contextlib import asynccontextmanager, suppress
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
 import gc
@@ -27,7 +27,7 @@ import re
 import shutil
 import time
 from typing import Any, Dict, List, Optional, Tuple
-import uuid
+import logging
 import secrets
 
 from dotenv import load_dotenv
@@ -50,6 +50,7 @@ from src.family_id import (
     REGISTRY_LABEL,
     list_demo_families,
     list_sandbox_samples,
+    operator_family_id,
     proactive_family_audit,
     simulate_citizen_eligibility,
 )
@@ -74,7 +75,8 @@ from src.rule_engine import audit_citizen_application, load_schemes_config
 from src.verify_token import MissingSigningSecret, verify_secret_configured, verify_signature
 from src.sandbox_auth import grant_for, router as sandbox_auth_router
 from src.copilot_turns import KIN_PATTERN, LANGS, Turn, turn_reply
-from src import chat_history
+from src import audit_store, chat_history
+from src.audit_store import get as _get_valid_audit_session, save as _save_audit_session
 from src.copilot_turns import PreviousTurn
 from src.vernacular_client import CopilotContext, VernacularClient, suggested_action
 
@@ -84,17 +86,34 @@ ROOT = Path(__file__).resolve().parent
 FRONTEND_DIR = ROOT / "frontend"
 DEMO_ASSETS_DIR = ROOT / "demo_assets"
 
-AUDIT_SESSION_TTL_SECONDS = 10 * 60
-AUDIT_SESSION_MAX_ITEMS = 3
-AUDIT_SESSIONS: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
-DIGITAL_SESSION_MAX_ITEMS = 128
-DIGITAL_AUDIT_SESSIONS: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
 _AUDIT_SEMAPHORE = asyncio.Semaphore(1)
+
+async def _clean_expired_audits(stopping):
+    while not stopping.is_set():
+        try:
+            await asyncio.to_thread(audit_store.purge_expired)
+        except HTTPException as exc:
+            logging.getLogger(__name__).warning("Audit expiry cleanup unavailable (%s)", exc.status_code)
+        with suppress(asyncio.TimeoutError):
+            await asyncio.wait_for(stopping.wait(), timeout=60)
+
+
+@asynccontextmanager
+async def _lifespan(app):
+    stopping = asyncio.Event()
+    cleanup = asyncio.create_task(_clean_expired_audits(stopping))
+    try:
+        yield
+    finally:
+        stopping.set()
+        await cleanup
+
 
 app = FastAPI(
     title="e-Sathi Zero-Rejection Co-Pilot | UP Family ID Portal",
     description="Government of Uttar Pradesh Document-First Citizen Services Assistant",
     version="3.0.0",
+    lifespan=_lifespan,
 )
 
 _raw_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
@@ -123,51 +142,7 @@ if (FRONTEND_DIR / "styles.css").exists() or (FRONTEND_DIR / "app.js").exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 
-def _prune_audit_sessions() -> None:
-    """Evict expired in-memory audit sessions."""
-    now = time.time()
-    for sessions in (AUDIT_SESSIONS, DIGITAL_AUDIT_SESSIONS):
-        expired = [key for key, value in sessions.items() if now - value.get("created_at", 0) > AUDIT_SESSION_TTL_SECONDS]
-        for key in expired:
-            sessions.pop(key, None)
-
-
-def _save_audit_session(payload: Dict[str, Any]) -> str:
-    """Bound small digital record sessions independently from uploaded image packets."""
-    _prune_audit_sessions()
-    if payload.get("digital_records") and not payload.get("slot_files"):
-        while len(DIGITAL_AUDIT_SESSIONS) >= DIGITAL_SESSION_MAX_ITEMS:
-            DIGITAL_AUDIT_SESSIONS.popitem(last=False)
-        return _store_session(DIGITAL_AUDIT_SESSIONS, payload)
-    while len(AUDIT_SESSIONS) >= AUDIT_SESSION_MAX_ITEMS:
-        AUDIT_SESSIONS.popitem(last=False)
-    return _store_session(AUDIT_SESSIONS, payload)
-
-
-def _store_session(sessions, payload):
-    audit_id = str(uuid.uuid4())
-    payload["created_at"] = time.time()
-    sessions[audit_id] = payload
-    return audit_id
-
-
-def _lookup_audit_session(audit_id):
-    _prune_audit_sessions()
-    return AUDIT_SESSIONS.get(audit_id) or DIGITAL_AUDIT_SESSIONS.get(audit_id)
-
-
-def _get_valid_audit_session(audit_id: Optional[str]) -> Dict[str, Any]:
-    """Retrieve a valid, non-expired audit session or raise HTTP 400."""
-    session = _lookup_audit_session(audit_id)
-    if session is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid or expired audit_id. Please run a document audit in Step 2 first.",
-        )
-    return session
-
-
-app.include_router(make_copilot_router(_save_audit_session, _get_valid_audit_session))
+app.include_router(make_copilot_router())
 app.include_router(sandbox_auth_router)
 app.include_router(chat_history.router)
 
@@ -343,7 +318,7 @@ async def verify_audit_badge(
       <tr><td class="lbl">Audit Status</td><td><b>{safe_status}</b></td></tr>
       <tr><td class="lbl">Readiness Score</td><td><b>{safe_score} / 100</b></td></tr>
       <tr><td class="lbl">HMAC-SHA256 Digest</td><td><code>{safe_sig}</code></td></tr>
-      <tr><td class="lbl">DPDP Retention</td><td><b>0 Bytes PII Stored / Stateless</b></td></tr>
+      <tr><td class="lbl">QR Verification</td><td><b>Stateless signature check</b></td></tr>
     </table>
     <div class="note">
       Zero personal citizen names, Aadhaar digits, or documents are encoded in or stored by this verification endpoint.
@@ -480,7 +455,7 @@ async def lookup_family_id(family_id: str):
     """Proactively audit all household members under UP Family ID against rules/up_schemes.json."""
     clean_id = family_id.strip()
     try:
-        audit_data = proactive_family_audit(clean_id)
+        audit_data = proactive_family_audit(operator_family_id(clean_id))
         return {
             "success": True,
             "registry_label": REGISTRY_LABEL,
@@ -988,25 +963,6 @@ async def run_document_audit(request: Request):
         "render_mode": m_entry.get("render_mode", "exact_order_replica"),
     }
 
-    # Store audited session + in-RAM processed files (zero disk writes)
-    audit_id = _save_audit_session({
-        "audit_result": audit_res,
-        "translated_checks": translated_checks,
-        "copy_paste_fields": copy_paste_fields,
-        "language": lang_str,
-        "applicant_data": applicant_data_payload,
-        "family_id": fam_str,
-        "scheme_id": resolved_scheme_id,
-        "target_scheme_id": resolved_scheme_id,
-        "scheme_name": resolved_scheme_name,
-        "department": resolved_department,
-        "scheme_meta": scheme_meta,
-        "extracted_slots": extracted_models,
-        "slot_files": slot_files,
-        "digital_records": digital_records,
-        "tracking_id": None,
-    })
-
     preprocessor_metrics = {
         "id_blur_score": round(id_blur_score, 1),
         "id_is_blurry": id_is_blurry,
@@ -1033,8 +989,8 @@ async def run_document_audit(request: Request):
         "rules_ms": round(rules_ms, 2),
         "total_ms": round((time.perf_counter() - audit_t0) * 1000.0, 2),
         "ocr_provider": ocr_provider,
-        "pii_retained_bytes": 0,
-        "dpdp_compliant": True,
+        "retention_seconds": audit_store.TTL_SECONDS,
+        "raw_uploads_stored": False,
     }
 
     edge_redaction_stats = {
@@ -1060,11 +1016,26 @@ async def run_document_audit(request: Request):
         "provider_rate_card": "Gemini Flash-Lite ($0.075/1M in, $0.30/1M out @ INR 86/USD)",
     }
 
-    if member_id:
-        # Retain small proof previews with the same TTL as the user's guided review.
-        session = _get_valid_audit_session(audit_id)
-        session.update(pipeline_telemetry=pipeline_telemetry, edge_redaction_stats=edge_redaction_stats,
-                       unit_economics=unit_economics)
+    audit_id = await asyncio.to_thread(_save_audit_session, {
+        "audit_result": audit_res,
+        "translated_checks": translated_checks,
+        "copy_paste_fields": copy_paste_fields,
+        "language": lang_str,
+        "applicant_data": applicant_data_payload,
+        "family_id": fam_str,
+        "scheme_id": resolved_scheme_id,
+        "target_scheme_id": resolved_scheme_id,
+        "scheme_name": resolved_scheme_name,
+        "department": resolved_department,
+        "scheme_meta": scheme_meta,
+        "extracted_slots": extracted_models,
+        "slot_files": slot_files,
+        "digital_records": digital_records,
+        "tracking_id": None,
+        "pipeline_telemetry": pipeline_telemetry,
+        "unit_economics": unit_economics,
+        "edge_redaction_stats": edge_redaction_stats if member_id else None,
+    })
 
     return {
         "success": True,
@@ -1109,13 +1080,14 @@ class ResumeAuditRequest(BaseModel):
 
 
 @app.post("/api/audit/resume")
-async def resume_document_audit(req: ResumeAuditRequest):
+def resume_document_audit(req: ResumeAuditRequest):
     """Restore the review from the existing expiring audit session after a reload."""
     session = _get_valid_audit_session(req.audit_id)
     audit = session["audit_result"].model_dump()
     audit["document_checks"] = session.get("translated_checks", audit["document_checks"])
     return JSONResponse({
         "audit_result": audit,
+        "expires_at": session["expires_at"],
         "pipeline_telemetry": session.get("pipeline_telemetry"),
         "edge_redaction_stats": session.get("edge_redaction_stats"),
         "unit_economics": session.get("unit_economics"),
@@ -1132,7 +1104,7 @@ async def chat_with_sathi(req: ChatRequest, request: Request):
     """Grounded multi-turn Sathi assistant with real audit_result & conversation_history."""
     active_audit = req.audit_result
     active_scheme = req.selected_scheme or ({"scheme_id": req.scheme_id} if req.scheme_id else None)
-    sess = _lookup_audit_session(req.audit_id) if req.audit_id else None
+    sess = await asyncio.to_thread(audit_store.lookup, req.audit_id) if req.audit_id else None
     if sess:
         active_audit = sess["audit_result"]
         if not active_scheme and sess.get("scheme_id"):
@@ -1209,27 +1181,27 @@ async def transcribe_audio(
 
 
 @app.post("/api/file")
-async def file_application_on_edistrict(req: FileApplicationRequest):
-    """Simulated e-District 1-Click Filing backed by real AUDIT_SESSIONS."""
-    session = _get_valid_audit_session(req.audit_id)
-    audit_res = session["audit_result"]
+def file_application_on_edistrict(req: FileApplicationRequest):
+    """Simulated e-District 1-Click Filing backed by retained audit results."""
+    with audit_store.edit(req.audit_id) as session:
+        audit_res = session["audit_result"]
 
-    if audit_res.overall_status != "APPLICATION_READY":
-        raise HTTPException(
-            status_code=400,
-            detail=f"Cannot file application: Current audit status is '{audit_res.overall_status}'. Discrepancies must be resolved first.",
-        )
+        if audit_res.overall_status != "APPLICATION_READY":
+            raise HTTPException(
+                status_code=400,
+                detail=f"Cannot file application: Current audit status is '{audit_res.overall_status}'. Discrepancies must be resolved first.",
+            )
 
-    now = datetime.now()
-    tracking_id = f"UP-{now:%Y}-EDIST-{now:%m%d%H%M%S}-{secrets.token_hex(3).upper()}"
-    session["tracking_id"] = tracking_id
-    if req.scheme_name:
-        session["scheme_name"] = req.scheme_name
+        now = datetime.now()
+        tracking_id = f"UP-{now:%Y}-EDIST-{now:%m%d%H%M%S}-{secrets.token_hex(3).upper()}"
+        session["tracking_id"] = tracking_id
+        if req.scheme_name:
+            session["scheme_name"] = req.scheme_name
 
     confirmation_en = (
         "Pre-Audit Package Finalized (Sandbox Assisted Filing Ready — Not Directly Submitted to Live Govt Portal)"
     )
-    adv = await asyncio.to_thread(vernacular.process_vernacular_advisory, confirmation_en, target_lang=req.target_lang)
+    adv = vernacular.process_vernacular_advisory(confirmation_en, target_lang=req.target_lang)
     audio_data_url = None
     if adv.get("audio_bytes"):
         mime = adv.get("audio_mime") or adv.get("mime_type") or "audio/mpeg"
@@ -1251,11 +1223,11 @@ async def file_application_on_edistrict(req: FileApplicationRequest):
 
 @app.get("/api/pdf/application")
 @app.post("/api/pdf/application")
-async def download_scheme_application_pdf(
+def download_scheme_application_pdf(
     audit_id: str = Query(..., description="Real audit session UUID from /api/audit"),
     tracking_id: Optional[str] = Query(None),
 ):
-    """Download Pre-Filled UP Welfare Scheme Application Form PDF from real AUDIT_SESSIONS."""
+    """Download Pre-Filled UP Welfare Scheme Application Form PDF from a retained audit result."""
     session = _get_valid_audit_session(audit_id)
     audit_res = session["audit_result"]
     if audit_res.overall_status != "APPLICATION_READY":
@@ -1281,15 +1253,16 @@ async def download_scheme_application_pdf(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=UP_Application_{actual_tracking_id}.pdf"},
+        headers={"Content-Disposition": f"attachment; filename=UP_Application_{actual_tracking_id}.pdf",
+                 "Cache-Control": "private, no-store"},
     )
 
 
 @app.get("/api/export/portal-pack/{audit_id}")
 @app.post("/api/export/portal-pack/{audit_id}")
-async def export_portal_pack_zip(audit_id: str):
+def export_portal_pack_zip(audit_id: str):
     """Stream an in-memory Portal-Ready Attachments ZIP formatted strictly to UP portal specs."""
-    session = _get_valid_audit_session(audit_id)
+    session = _get_valid_audit_session(audit_id, attachments=True)
     audit_res = session["audit_result"]
     if audit_res.overall_status != "APPLICATION_READY":
         raise HTTPException(
@@ -1307,18 +1280,19 @@ async def export_portal_pack_zip(audit_id: str):
         content=zip_bytes,
         media_type="application/zip",
         headers={
-            "Content-Disposition": f"attachment; filename=eSathi_Portal_Pack_{scheme_slug}_{audit_id[:8]}.zip"
+            "Content-Disposition": f"attachment; filename=eSathi_Portal_Pack_{scheme_slug}_{audit_id[:8]}.zip",
+            "Cache-Control": "private, no-store",
         },
     )
 
 
 @app.get("/api/pdf/receipt")
 @app.post("/api/pdf/receipt")
-async def download_edistrict_receipt_pdf(
+def download_edistrict_receipt_pdf(
     audit_id: str = Query(..., description="Real audit session UUID from /api/audit"),
     tracking_id: Optional[str] = Query(None),
 ):
-    """Download UP e-District Acknowledgement Receipt PDF from real AUDIT_SESSIONS."""
+    """Download UP e-District Acknowledgement Receipt PDF from a retained audit result."""
     session = _get_valid_audit_session(audit_id)
     audit_res = session["audit_result"]
     if audit_res.overall_status != "APPLICATION_READY":
@@ -1339,7 +1313,8 @@ async def download_edistrict_receipt_pdf(
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=UP_Receipt_{actual_tracking_id}.pdf"},
+        headers={"Content-Disposition": f"attachment; filename=UP_Receipt_{actual_tracking_id}.pdf",
+                 "Cache-Control": "private, no-store"},
     )
 
 

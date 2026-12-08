@@ -1,29 +1,25 @@
 """Opt-in text conversations, scoped to a verified member and a private recovery code."""
 
-from contextlib import closing, contextmanager
 from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import re
 import secrets
-import sqlite3
 import time
-from threading import Lock
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from cryptography.fernet import Fernet
 from pydantic import BaseModel, Field
 
+from src.database import transaction
 from src.family_id import get_family_record
 from src.chat_titles import summarize_chat
 from src.sandbox_auth import grant_for, set_cookie
 
 router = APIRouter(prefix="/api/copilot")
 LIMIT = 50
-_schema_lock = Lock()
-_initialized = set()
 _schema = "CREATE TABLE IF NOT EXISTS esathi_chats (chat_key TEXT PRIMARY KEY, exchanges TEXT NOT NULL)"
 LIBRARY_COOKIE = "esathi_chat_library"
 
@@ -51,46 +47,25 @@ def chat_key(fid, mid, code):
     return sha256(f"{fid}/{mid}/{code}".encode()).hexdigest()
 
 
-@contextmanager
+def _initialize(conn, postgres):
+    conn.execute(_schema)
+    if postgres:
+        conn.execute("ALTER TABLE esathi_chats ADD COLUMN IF NOT EXISTS summary_title TEXT")
+    elif "summary_title" not in {row[1] for row in conn.execute("PRAGMA table_info(esathi_chats)")}:
+        conn.execute("ALTER TABLE esathi_chats ADD COLUMN summary_title TEXT")
+    conn.execute("""CREATE TABLE IF NOT EXISTS esathi_chat_links (
+        owner TEXT NOT NULL, chat_key TEXT NOT NULL, sealed_code TEXT NOT NULL,
+        title TEXT NOT NULL, updated BIGINT NOT NULL, PRIMARY KEY (owner, chat_key))""")
+    conn.execute("CREATE INDEX IF NOT EXISTS esathi_links_chat ON esathi_chat_links(chat_key)")
+
+
 def database(write=False):
-    url = os.getenv("DATABASE_URL", "").strip()
-    try:
-        if url:
-            import psycopg
-            conn = psycopg.connect(url, connect_timeout=4)
-            target = sha256(url.encode()).digest()
-        else:
-            if os.getenv("RENDER", "").lower() == "true" or os.getenv("ESATHI_ENV") == "production":
-                raise HTTPException(503, "Saved chats need a configured PostgreSQL database.")
-            target = Path(os.getenv("CHAT_SQLITE_PATH") or Path(__file__).resolve().parents[1] / ".chat-data" / "history.sqlite3")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            conn = sqlite3.connect(target, timeout=4)
-        with closing(conn):
-            with _schema_lock:
-                if target not in _initialized:
-                    if url:
-                        conn.execute("SELECT pg_advisory_xact_lock(703946115)")
-                    conn.execute(_schema)
-                    if url:
-                        conn.execute("ALTER TABLE esathi_chats ADD COLUMN IF NOT EXISTS summary_title TEXT")
-                    elif "summary_title" not in {row[1] for row in conn.execute("PRAGMA table_info(esathi_chats)")}:
-                        conn.execute("ALTER TABLE esathi_chats ADD COLUMN summary_title TEXT")
-                    conn.execute("""CREATE TABLE IF NOT EXISTS esathi_chat_links (
-                        owner TEXT NOT NULL, chat_key TEXT NOT NULL, sealed_code TEXT NOT NULL,
-                        title TEXT NOT NULL, updated BIGINT NOT NULL, PRIMARY KEY (owner, chat_key))""")
-                    conn.execute("CREATE INDEX IF NOT EXISTS esathi_links_chat ON esathi_chat_links(chat_key)")
-                    conn.commit()
-                    _initialized.add(target)
-            if write and not url:
-                conn.execute("BEGIN IMMEDIATE")
-            def execute(sql, parameters):
-                return conn.execute(sql.replace("?", "%s") if url else sql, parameters)
-            yield execute, (" FOR UPDATE" if write and url else "")
-            conn.commit()
-    except HTTPException:
-        raise
-    except Exception:
-        raise HTTPException(503, "Saved chat history is temporarily unavailable.") from None
+    if not os.getenv("DATABASE_URL", "").strip() and (
+        os.getenv("RENDER", "").lower() == "true" or os.getenv("ESATHI_ENV") == "production"
+    ):
+        raise HTTPException(503, "Saved chats need a configured PostgreSQL database.")
+    path = os.getenv("CHAT_SQLITE_PATH") or Path(__file__).resolve().parents[1] / ".chat-data" / "history.sqlite3"
+    return transaction(path, _initialize, "Saved chat history is temporarily unavailable.", write=write)
 
 
 def read_chat(key):

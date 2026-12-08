@@ -12,6 +12,7 @@ from src.family_id import get_family_record, proactive_family_audit
 from src.guided_copilot import _evaluate, _records
 from src.rule_engine import load_schemes_config
 from src.sandbox_auth import grant_for
+from src.vernacular_client import policy_subject
 
 LANGS = ("en", "hi", "bho", "awa", "ur")
 NEXT_STEP = re.compile(
@@ -134,6 +135,7 @@ class Turn(BaseModel):
     family_id: str = Field("", max_length=80)
     member_id: str = Field("", max_length=80)
     scheme_id: str = Field("", max_length=80)
+    topic_scheme_id: str = Field("", max_length=80)
     event: Literal["turn", "authorized", "restore"] = "turn"
     purpose: Literal["family_otp", "digilocker"] | None = None
     consent_token: str | None = Field(None, max_length=2400)
@@ -233,12 +235,14 @@ def turn_reply(req, request, vernacular):
                     return say(tr("digital_help"))
                 # Free prose is an ordinary conversation turn. Only the local
                 # router resolves people. The text service sees public scheme facts.
-                scheme = next((s for s in registry if s["scheme_id"] == req.scheme_id), None)
-                default_scheme = None
-                if not scheme and member and len(member["eligible_schemes"]) == 1:
-                    default_scheme = next((s for s in registry if s["scheme_id"] == member["eligible_schemes"][0]["scheme_id"]), None)
-                answer, provider = vernacular.civic_policy_facts(query, lang, req.history, scheme=scheme, default_scheme=default_scheme)
-                return say(answer[0], answer[1:], provider=provider)
+                default_id = req.scheme_id
+                if not default_id and member and len(member["eligible_schemes"]) == 1:
+                    default_id = member["eligible_schemes"][0]["scheme_id"]
+                by_id = {s["scheme_id"]: s for s in registry}
+                resolved = policy_subject(registry, query, req.history, by_id.get(req.topic_scheme_id), by_id.get(default_id))
+                answer, provider = vernacular.civic_policy_facts(query, lang, req.history, resolved=resolved)
+                topic, _ = resolved
+                return {**say(answer[0], answer[1:], provider=provider), "topic_scheme_id": topic["scheme_id"] if topic else ""}
     if not member:
         page = ((req.page + int(query == "+")) % ((len(roster)+3)//4)) if roster else 0
         rel = {"self":("स्वयं","خود"),"son":("पुत्र","بیٹا"),"daughter":("पुत्री","بیٹی"),"mother":("माता","والدہ"),

@@ -10,7 +10,7 @@ import fitz
 import pytest
 
 import server
-from src import guided_copilot as guided, pdf_generator
+from src import audit_store, guided_copilot as guided, pdf_generator
 from src.rule_engine import load_schemes_config
 
 PREVIEW = "/api/copilot/digilocker-preview"
@@ -141,7 +141,8 @@ def test_ready_pack_runs_real_audit_and_exports_signed_receipt(client, monkeypat
             assert len(raw) <= slot["max_kb"] * 1024
             with fitz.open(stream=raw, filetype="pdf") as doc:
                 assert "Simulated issuer data" in doc[0].get_text()
-    server.DIGITAL_AUDIT_SESSIONS.pop(result["audit_id"])
+    with audit_store._database(write=True) as (execute, _):
+        execute("DELETE FROM esathi_audit_results")
     assert "Pre-Submission Audit Verified" in client.get(links["verify"]).text
     assert "Verification Signature Invalid" in client.get(links["verify"].replace("score=100", "score=10")).text
 
@@ -151,29 +152,24 @@ def test_issuer_disagreement_prevents_session_creation(client, monkeypatch):
     preview(client, who, DIGITAL)
     cert = guided.FIXTURES["issuer_records"][who["member_id"]]["income_cert"]
     monkeypatch.setitem(cert, "applicant_name", "Different Applicant")
-    before = set(server.DIGITAL_AUDIT_SESSIONS)
+    save = Mock(wraps=audit_store.save)
+    monkeypatch.setattr(audit_store, "save", save)
     result = client.post(PACK, json=dict(who, scheme_id=PENSION))
     assert result.status_code == 409
     assert result.json()["detail"]["missing_slots"] == ["income_cert"]
-    assert set(server.DIGITAL_AUDIT_SESSIONS) == before
+    save.assert_not_called()
 
 
-def test_digital_sessions_share_ttl_but_have_a_separate_capacity(client, monkeypatch):
-    from collections import OrderedDict
-    monkeypatch.setattr(server, "AUDIT_SESSIONS", OrderedDict())
-    monkeypatch.setattr(server, "DIGITAL_AUDIT_SESSIONS", OrderedDict())
-    monkeypatch.setattr(server, "AUDIT_SESSION_MAX_ITEMS", 1)
-    monkeypatch.setattr(server, "DIGITAL_SESSION_MAX_ITEMS", 4)
-    upload_id = server._save_audit_session({"slot_files": {"id_card": b"scan"}})
+def test_all_fast_track_reviews_remain_available_until_expiry(client, monkeypatch):
     who = citizen()
     preview(client, who, DIGITAL)
-    ids = [client.post(PACK, json=dict(who, scheme_id=PENSION)).json()["audit_id"] for _ in range(4)]
-    assert all(server._get_valid_audit_session(i)["member_id"] == who["member_id"] for i in ids)
-    client.post(PACK, json=dict(who, scheme_id=PENSION)).raise_for_status()
-    assert server._lookup_audit_session(ids[0]) is None
-    assert server._get_valid_audit_session(upload_id)["slot_files"]
-    server.DIGITAL_AUDIT_SESSIONS[ids[1]]["created_at"] -= server.AUDIT_SESSION_TTL_SECONDS + 1
-    assert client.get("/api/pdf/application", params={"audit_id": ids[1]}).status_code == 400
+    ids = [client.post(PACK, json=dict(who, scheme_id=PENSION)).json()["audit_id"] for _ in range(5)]
+    for aid in ids:
+        result = client.post("/api/audit/resume", json={"audit_id": aid}).json()
+        assert result["audit_result"]["overall_status"] == "APPLICATION_READY"
+        assert result["pipeline_telemetry"]["retention_seconds"] == 600
+    monkeypatch.setattr(audit_store, "now", lambda: result["expires_at"] + 1)
+    assert client.get("/api/pdf/application", params={"audit_id": ids[-1]}).status_code == 400
 
 
 @pytest.mark.parametrize(("query", "action"), [
@@ -636,6 +632,26 @@ def test_vishwakarma_document_conversation(client, monkeypatch, online):
     if not online:
         second = ask("What does the second document prove?")
         assert "which trade you practise" in second["reply"] and not second["bullets"]
+
+
+def test_document_followup_uses_conversation_scheme_over_uploader(client, monkeypatch):
+    who = citizen("881942")
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    model = Mock(return_value=(None, "Unavailable"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    base = {**who, "scheme_id": "up_vishwakarma_2"}
+    question = "What documents do I need for Old Age Pension?"
+    first = client.post("/api/copilot/message", json={**base, "message": question}).json()
+    assert first["topic_scheme_id"] == PENSION
+    followup = "Can I use a cancelled cheque instead of a passbook?"
+    for context in [{"topic_scheme_id": first["topic_scheme_id"]},
+                    {"history": [{"role": "user", "content": question}]}]:
+        reply = client.post("/api/copilot/message", json={**base, **context, "message": followup}).json()
+        assert reply["topic_scheme_id"] == PENSION
+        assert "NPCI/Aadhaar-Seeded Bank Passbook" in reply["reply"]
+        prompt = model.call_args.args[0]
+        evidence = json.loads(prompt[prompt.index('{"catalog_facts"'):])
+        assert evidence["focused_documents"] == ["NPCI/Aadhaar-Seeded Bank Passbook"]
 
 
 @pytest.mark.parametrize("model_online", [True, False])

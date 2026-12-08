@@ -1,5 +1,6 @@
 """Consent-scoped, in-memory adapter for the UP DPI sandbox fixtures."""
 from collections import OrderedDict
+import asyncio
 import base64
 from datetime import date
 import json
@@ -11,6 +12,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from src import audit_store
 from src.extractor import IdentityDocData, IncomeCertData
 from src.family_id import get_family_record, proactive_family_audit
 from src.rule_engine import audit_citizen_application, income_certificate_current, load_schemes_config
@@ -159,21 +161,21 @@ def guided_upload_evidence(request, family_id, member_id, scheme_id, required, p
     return family, records
 
 
-def make_copilot_router(save_session, get_session):
+def make_copilot_router():
     router = APIRouter(prefix="/api/copilot")
     # These async routes do not yield while reading/updating the small per-worker grant store.
     grants = _grants
 
     @router.get("/pack-links/{audit_id}")
-    async def pack_links(audit_id: str, request: Request, response: Response):
-        session = get_session(audit_id)
-        audit = session["audit_result"]
-        if audit.overall_status != "APPLICATION_READY":
-            raise HTTPException(409, "Resolve the audit findings first.")
-        base = str(request.base_url).rstrip("/")
-        tracking = session.get("tracking_id") or f"UP-{date.today().year}-EDIST-{secrets.token_hex(6).upper()}"
-        url = build_verify_url(tracking, session["scheme_name"], audit.readiness_score, audit.overall_status, base)
-        session.update(tracking_id=tracking, verify_base_url=base)
+    def pack_links(audit_id: str, request: Request, response: Response):
+        with audit_store.edit(audit_id) as session:
+            audit = session["audit_result"]
+            if audit.overall_status != "APPLICATION_READY":
+                raise HTTPException(409, "Resolve the audit findings first.")
+            base = str(request.base_url).rstrip("/")
+            tracking = session.get("tracking_id") or f"UP-{date.today().year}-EDIST-{secrets.token_hex(6).upper()}"
+            url = build_verify_url(tracking, session["scheme_name"], audit.readiness_score, audit.overall_status, base)
+            session.update(tracking_id=tracking, verify_base_url=base)
         response.headers["Cache-Control"] = "no-store"
         return {"application": f"/api/pdf/application?audit_id={audit_id}",
                 "receipt": f"/api/pdf/receipt?audit_id={audit_id}", "portal_pack": f"/api/export/portal-pack/{audit_id}",
@@ -255,26 +257,28 @@ def make_copilot_router(save_session, get_session):
         tracking = f"UP-{today.year}-EDIST-{secrets.token_hex(6).upper()}"
         base = str(request.base_url).rstrip("/")
         verify_url = build_verify_url(tracking, scheme["scheme_name"], audit.readiness_score, audit.overall_status, base)
-        audit_id = save_session({
+        payload = {
             "family_id": req.family_id, "member_id": req.member_id, "tracking_id": tracking,
             "scheme_id": req.scheme_id, "target_scheme_id": req.scheme_id, "verify_base_url": base,
             "scheme_name": scheme["scheme_name"], "department": scheme["department"],
             "applicant_data": {**fields["id_card"], "residence_area": family["residence_area"],
                                "tehsil": family.get("tehsil"), "village_or_ward": family.get("village_or_ward")},
             "audit_result": audit, "extracted_slots": fields, "digital_records": used,
-        })
+        }
         response.headers["Cache-Control"] = "no-store"
+        telemetry = {"total_ms": round((perf_counter() - started) * 1000, 2),
+                     "rules_ms": round(rules_ms, 2), "issuer_record_count": len(used),
+                     "ocr_calls": 0, "ocr_ms": 0, "llm_calls": 0, "retention_seconds": audit_store.TTL_SECONDS}
+        economics = {"modeled_estimate": True, "prompt_tokens": 0, "completion_tokens": 0,
+                     "total_tokens": 0, "estimated_api_cost_inr": 0}
+        payload.update(pipeline_telemetry=telemetry, unit_economics=economics)
+        audit_id = await asyncio.to_thread(audit_store.save, payload)
         result = {"mode": "sandbox", "audit_id": audit_id, "overall_status": audit.overall_status,
                 "readiness_score": audit.readiness_score, "consistency_matrix": audit.consistency_matrix,
-                "pipeline_telemetry": {"total_ms": round((perf_counter() - started) * 1000, 2),
-                                       "rules_ms": round(rules_ms, 2), "issuer_record_count": len(used),
-                                       "ocr_calls": 0, "ocr_ms": 0, "llm_calls": 0},
-                "unit_economics": {"modeled_estimate": True, "prompt_tokens": 0, "completion_tokens": 0,
-                                   "total_tokens": 0, "estimated_api_cost_inr": 0},
+                "pipeline_telemetry": telemetry, "unit_economics": economics,
                 "links": {"application": f"/api/pdf/application?audit_id={audit_id}",
                           "portal_pack": f"/api/export/portal-pack/{audit_id}",
                           "receipt": f"/api/pdf/receipt?audit_id={audit_id}", "verify": verify_url}}
-        get_session(audit_id).update(pipeline_telemetry=result["pipeline_telemetry"], unit_economics=result["unit_economics"])
         return result
 
     return router

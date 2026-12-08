@@ -94,6 +94,39 @@ def _mentioned_documents(text, slots):
 SchemeId = Annotated[str, Field(pattern=r"^up_[a-z0-9_]{1,48}$")]
 
 
+def policy_subject(catalog, query, history, topic=None, default=None):
+    """Prefer the citizen's named scheme, then their conversation, then the form."""
+    from src.copilot_turns import URDU
+    ignored = set("up the a scheme yojana my for of what is can do योजना की के".split())
+
+    def matches(text):
+        words = set(_DOC_TERMS.findall(text.casefold())) - ignored
+        scores = []
+        for row in catalog:
+            labels = " ".join((row["scheme_id"].replace("_", " "), row["scheme_name"],
+                               row["scheme_name_hi"], URDU.get(row["scheme_id"], "")))
+            score = len(words.intersection(_DOC_TERMS.findall(labels.casefold())))
+            if row["scheme_id"] == "up_old_age_pension" and re.search(r"old.age|vriddh|वृद्ध|बुढ़ापा|بزرگ", text, re.I):
+                score += 2
+            scores.append((score, row))
+        best = max((score for score, _ in scores), default=0)
+        return [row for score, row in scores if score == best and best]
+
+    candidates = matches(query)
+    if len(candidates) == 1:
+        return candidates[0], candidates
+    if not topic:
+        for turn in reversed(history[-6:]):
+            if turn.role == "user":
+                prior = matches(turn.content)
+                if prior:
+                    topic = prior[0] if len(prior) == 1 else None
+                    break
+    if candidates:
+        return (topic if topic in candidates else None), candidates
+    return topic or default, []
+
+
 class CopilotContext(BaseModel):
     family_id: Optional[str] = Field(None, max_length=80)
     active_member: Optional[str] = Field(None, max_length=80)
@@ -429,7 +462,7 @@ class VernacularClient:
             "is_rtl": is_rtl_language(target_lang),
         }
 
-    def civic_policy_facts(self, query, lang, history, *, scheme=None, default_scheme=None):
+    def civic_policy_facts(self, query, lang, history, *, scheme=None, resolved=None):
         """Answer free-form questions with public catalog data; never decide personal eligibility here."""
         from src.rule_engine import load_schemes_config
         languages = ("en", "hi", "bho", "awa", "ur")
@@ -445,6 +478,7 @@ class VernacularClient:
             "revisit": ("Which item would you like help with? Here’s the checklist again.", "किस कागज़ के बारे में और जानना चाहेंगे? सूची फिर से देख लें।", "कवन कागज समझे में मदद चाहीं? सूची फेर देखीं।", "कउन कागज समझै मा मदद चाही? सूची फिर देखौ।", "آپ کو کس کاغذ کے بارے میں مدد چاہیے؟ فہرست دوبارہ دیکھیں۔"),
             "listed": ("The checklist gives this entry for {name}: {items}.", "{name} की सूची में यह लिखा है: {items}।", "{name} के सूची में ई लिखल बा: {items}।", "{name} की सूची मा ई लिखा है: {items}।", "{name} کی فہرست میں یہ درج ہے: {items}۔"),
             "bank_choice": ("For bank proof, you can use either {first} or {second}. You only need one of them.", "बैंक प्रमाण के लिए {first} या {second} में से कोई एक दे सकते हैं।", "बैंक के सबूत खातिर {first} भा {second} में से कवनो एक दे सकीं।", "बैंक के सबूत खातिर {first} या {second} मा से एक देइ सकत हैं।", "بینک کے ثبوت کے لیے آپ {first} یا {second} میں سے کوئی ایک دے سکتے ہیں۔"),
+            "cheque_unlisted": ("I can confirm {item} for {name}. Its catalogue doesn't list a cancelled cheque as a substitute.", "{name} के लिए {item} दर्ज है। रद्द चेक को विकल्प के रूप में सूचीबद्ध नहीं किया गया है।", "{name} खातिर {item} दर्ज बा। रद्द चेक विकल्प में ना लिखल बा।", "{name} खातिर {item} दर्ज है। रद्द चेक विकल्प मा नाहीं लिखा है।", "{name} کے لیے {item} درج ہے۔ منسوخ شدہ چیک کو اس کے متبادل کے طور پر درج نہیں کیا گیا۔"),
             "trade_proof": ("The trade verification certificate shows which trade you practise. The scheme uses it to check that your trade is on its list.", "ट्रेड सत्यापन प्रमाण पत्र बताता है कि आप कौन-सा काम करते हैं। इससे जाँचा जाता है कि आपका काम योजना की सूची में है।", "ट्रेड सत्यापन के कागज बतावेला कि रउआ कवन काम करींले। एहसे जाँच होला कि ऊ काम योजना के सूची में बा।", "ट्रेड सत्यापन का कागज बतावत है कि आप कउन काम करत हैं। यहिसे जाँच होत है कि ऊ काम योजना की सूची मा है।", "پیشے کی تصدیق کا سرٹیفکیٹ بتاتا ہے کہ آپ کون سا کام کرتے ہیں۔ اس سے دیکھا جاتا ہے کہ آپ کا کام اسکیم کی فہرست میں شامل ہے۔"),
             "unlisted_detail": ("The catalogue gives no further instructions for that detail. You can check with the scheme portal: {url}", "इस बारे में सूची में और निर्देश नहीं हैं। योजना पोर्टल पर जाँचें: {url}", "एह बारे में सूची में अउरी जानकारी नइखे। योजना पोर्टल पर देखीं: {url}", "यहिके बारे मा सूची मा अउर जानकारी नाहीं है। योजना पोर्टल पर देखौ: {url}", "اس بارے میں فہرست میں مزید ہدایات نہیں ہیں۔ اسکیم پورٹل پر دیکھیں: {url}"),
             "which": ("Which scheme do you mean? I can look up its documents, benefit or application details.", "आप किस योजना के बारे में पूछ रहे हैं? मैं उसके कागज़, लाभ या आवेदन की जानकारी दे सकता हूँ।", "कवन योजना के बात बा? ओकर कागज, लाभ भा आवेदन के बारे में बता सकीं।", "कउन योजना की बात है? हम ओकरे कागज, लाभ या आवेदन की जानकारी दे सकित हन।", "آپ کس اسکیم کے بارے میں پوچھ رہے ہیں؟ میں اس کے کاغذات، فائدے یا درخواست کی معلومات دے سکتا ہوں۔"),
@@ -474,28 +508,9 @@ class VernacularClient:
             )]
             if topics or names:
                 discussion.append({"role": turn.role, "topics": topics, "schemes": names})
-        terms = set(re.findall(r"[\w\u0900-\u097f]+", query.casefold())) - {"up","the","a","scheme","yojana","my","for","of","what","is","can","do","योजना","की","के"}
-        def relevance(s, tokens):
-            labels = " ".join((s["scheme_id"].replace("_"," "), s["scheme_name"], s["scheme_name_hi"])).casefold()
-            return len(tokens.intersection(re.findall(r"[\w\u0900-\u097f]+", labels)))
-        scored = [(relevance(s, terms), s) for s in catalog]
-        if not scheme and not any(score for score, _ in scored):
-            for turn in reversed(history[-6:]):
-                prior = set(re.findall(r"[\w\u0900-\u097f]+", turn.content.casefold())) - {"up","yojana","scheme","the","for","of","योजना"}
-                scores = [(relevance(s, prior), s) for s in catalog]
-                if max(score for score,_ in scores) >= 2:
-                    scored = scores
-                    break
-        best = max(score for score, _ in scored)
-        candidates = [s for score, s in scored if score == best and score]
-        if len(candidates) == 1:
-            scheme = candidates[0]
-        elif candidates and scheme not in candidates:
-            scheme = None
-        if not scheme and not candidates:
-            scheme = default_scheme
-        if re.search(r"old.age|vriddh|वृद्ध|बुढ़ापा|بزرگ", query, re.I):
-            scheme = next(s for s in catalog if s["scheme_id"] == "up_old_age_pension")
+        scheme, candidates = resolved or policy_subject(catalog, query, history, topic=scheme)
+        if candidates and not scheme:
+            return [words("which"), *(s["scheme_name" if lang=="en" else "scheme_name_hi"] for s in candidates[:3])], "Local scheme rules"
         asks_docs = re.search(r"documents?|papers?|uploads?|certificates?|काग[ज़ज]|दस्तावेज|प्रमाण\s?पत्र|کاغذ|دستاویز",query,re.I)
         asks_portal = re.search(r"where.*apply|official (?:site|portal)|portal link|कहाँ.*आवेदन|کہاں", query,re.I)
         slots, focused, required_labels = [], [], []
@@ -582,6 +597,10 @@ class VernacularClient:
             elif len(focused) == 1 and focused[0]["id"] == "bank_passbook" and " / " in focused[0]["label"]:
                 first, second = focused[0]["label"].split(" / ", 1)
                 detail = words("bank_choice").format(first=first, second=second)
+            elif (len(focused) == 1 and focused[0]["id"] == "bank_passbook"
+                  and re.search(r"cheque|\bcheck\b|चेक|چیک", query, re.I)
+                  and "cheque" not in focused[0]["labels"][0].casefold()):
+                detail = words("cheque_unlisted").format(name=name, item=focused[0]["label"])
             return [detail], fallback
         confirms_topic = re.search(
             r"\b(?:talking about|discussing|referring to|speaking about)\b|(?:की|के) बात|کے بارے",

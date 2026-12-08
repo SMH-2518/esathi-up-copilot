@@ -43,6 +43,9 @@ def test_registry_has_zero_hardcoded_schemes_and_matches_all_11_schemes():
         payload = resp.json()
         assert payload["success"] is True
         assert payload["registry_label"] == REGISTRY_LABEL
+        ration = client.get(f"/api/family/{hh['ration_card_no']}")
+        assert ration.status_code == 200
+        assert ration.json()["data"]["family_id"] == fid
         for m in payload["data"]["members"]:
             for es in m["eligible_schemes"]:
                 matched_scheme_ids.add(es["scheme_id"])
