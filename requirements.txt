@@ -10,6 +10,7 @@ rapidfuzz>=3.0.0
 requests>=2.31.0
 python-dotenv>=1.0.0
 psycopg[binary]>=3.2,<4
+cryptography>=42
 edge-tts>=6.1.0
 pytest>=8.0.0
 reportlab>=4.0.0

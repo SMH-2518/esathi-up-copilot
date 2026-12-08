@@ -62,6 +62,14 @@ body[data-workspace] .up-masthead { border:0; box-shadow:none; padding:1rem 1.25
 #civicThread { flex:1; overflow:auto; overscroll-behavior:contain; min-height:0; padding:1.25rem; scrollbar-gutter:stable; }
 #civicHistory { padding:.4rem 1rem; border-bottom:1px solid var(--c-line); max-height:40%; overflow:auto; }
 #civicHistory summary { cursor:pointer; }
+.chat-head { flex-wrap:wrap; }
+#chatContinue { margin-inline-start:auto; }
+#chatLibrary { padding:.85rem 1rem; border-bottom:1px solid var(--c-line); }
+#chatLibrary h2 { margin:0; font-size:1rem; }
+#chatLibrary p { margin:.45rem 0; color:var(--c-muted); font-size:.85rem; }
+#chatTitles { list-style:none; margin:.4rem 0; padding:0; max-height:12rem; overflow:auto; }
+#chatTitles button { width:100%; text-align:start; padding:.45rem .6rem; overflow-wrap:anywhere; border-radius:5px; }
+#chatTitles button[aria-current="true"] { color:var(--c-navy); background:var(--c-tint); font-weight:700; }
 #historyControls { border:0; margin:0; padding:.25rem 0; }
 #historyControls p { margin:.25rem 0; }
 #historyControls input { max-width:100%; }

@@ -31,6 +31,15 @@ function consentErrorMessage(status, detail, language) {
   return labels ? labels[CIVIC_LANGUAGES.indexOf(language)] || labels[0] : detail;
 }
 const CIVIC_COPY = {
+  previousChats:["Previous chats","पिछली चैट","पिछली बातचीत","पिछली बातचीत","پچھلی گفتگوئیں"],
+  noSavedChats:["Your saved chats will appear here.","आपकी सहेजी हुई चैट यहाँ दिखेंगी।","सहेजल बातचीत इहाँ दिखी।","सहेजी बातचीत हियाँ दिखिहैं।","آپ کی محفوظ گفتگوئیں یہاں دکھیں گی۔"],
+  newSavedChat:["New saved chat","नई सहेजी चैट","नया बातचीत सहेजीं","नई बातचीत सहेजौ","نئی محفوظ گفتگو"],
+  untitledChat:["Untitled chat","बिना शीर्षक की चैट","बिना नाँव के बातचीत","बिन नाँव की बातचीत","بے عنوان گفتگو"],
+  saveBeforeSwitch:["Save this conversation before switching chats?","चैट बदलने से पहले यह बातचीत सहेजें?","बातचीत बदले से पहिले एकरा के सहेजीं?","बातचीत बदलै से पहिले ई सहेजौ?","گفتگو بدلنے سے پہلے موجودہ گفتگو محفوظ کریں؟"],
+  enterHistoryCode:["Enter the recovery code for the chat you want to open","जिस चैट को खोलना है उसका रिकवरी कोड दर्ज करें","जे बातचीत खोले के बा ओकर रिकवरी कोड डालीं","जउन बातचीत खोलै का है ओकर रिकवरी कोड डालौ","جس گفتگو کو کھولنا ہے اس کا بازیابی کوڈ درج کریں"],
+  currentHistoryCode:["This chat’s private recovery code","इस चैट का निजी रिकवरी कोड","एह बातचीत के निजी रिकवरी कोड","ई बातचीत का निजी रिकवरी कोड","اس گفتگو کا نجی بازیابی کوڈ"],
+  continueSaved:["Continue saved chat","सहेजी हुई चैट जारी रखें","सहेजल बातचीत जारी रखीं","सहेजी बातचीत जारी रखौ","محفوظ گفتگو جاری رکھیں"],
+  verifyToResume:["Verify your Family ID and select the member whose chat you saved.","परिवार आईडी सत्यापित करें और वह सदस्य चुनें जिसकी चैट सहेजी थी।","परिवार आईडी जाँच कराईं आ जेकर बातचीत सहेजले रहीं ओह सदस्य के चुनीं।","परिवार आईडी जाँच करावौ अउर जेकर बातचीत सहेजे रहेव ओका चुनौ।","اپنی فیملی آئی ڈی کی تصدیق کریں اور وہ رکن منتخب کریں جس کی گفتگو محفوظ کی تھی۔"],
   historyTitle:["Chat history","चैट इतिहास","पिछली बातचीत","पिछली बातचीत","گفتگو کی تاریخ"],
   historyInfo:["Save the latest 50 questions and replies. Keep your private recovery code to continue after signing out or on another device.","पिछले 50 सवाल-जवाब सहेजें। साइन आउट के बाद या दूसरे डिवाइस पर जारी रखने के लिए अपना निजी कोड रखें।","पिछला 50 सवाल-जवाब सहेजीं। फेर से खोले खातिर आपन निजी कोड रखीं।","पिछले 50 सवाल-जवाब सहेजौ। फेर खोलै खातिर आपन निजी कोड रखौ।","آخری ۵۰ سوال جواب محفوظ کریں۔ سائن آؤٹ کے بعد یا دوسرے آلے پر جاری رکھنے کے لیے اپنا نجی کوڈ رکھیں۔"],
   historySave:["Save this chat","यह चैट सहेजें","ई बातचीत सहेजीं","ई बातचीत सहेजौ","گفتگو محفوظ کریں"],
