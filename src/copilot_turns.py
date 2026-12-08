@@ -154,15 +154,15 @@ def turn_reply(req, request, vernacular):
 
     family = get_family_record(fid) if fid else None
     relations = list(dict.fromkeys(KIN_ALIAS[m.group().casefold()] for m in KIN_PATTERN.finditer(query)))
-    def say(text, bullets=(), prompt=""):
-        return result(text, list(bullets), prompt, action="answer", member_id=req.member_id)
+    def say(text, bullets=(), prompt="", *, provider="Local rules"):
+        return result(text, list(bullets), prompt, action="answer", member_id=req.member_id, chat_provider=provider)
     roster_verified = bool(family and grant_for(request, "family_otp", fid))
     if not roster_verified and not typed and not relations and req.event == "turn" and re.search(
         r"income cap|certificate validity|old.age pension|आय सीमा|आय प्रमाणपत्र|آمدنی کی حد", query, re.I
     ):
-        public_answer = vernacular.civic_policy_facts(query, lang, [])
+        public_answer, provider = vernacular.civic_policy_facts(query, lang, [])
         if public_answer:
-            return say(public_answer[0], public_answer[1:])
+            return say(public_answer[0], public_answer[1:], provider=provider)
     if not family:
         return result(tr("unknown" if fid else "welcome"), [example], tr("enter"), family_id="")
 
@@ -220,10 +220,11 @@ def turn_reply(req, request, vernacular):
                 # Free prose is an ordinary conversation turn. Only the local
                 # router resolves people. The text service sees public scheme facts.
                 scheme = next((s for s in registry if s["scheme_id"] == req.scheme_id), None)
+                default_scheme = None
                 if not scheme and member and len(member["eligible_schemes"]) == 1:
-                    scheme = next((s for s in registry if s["scheme_id"] == member["eligible_schemes"][0]["scheme_id"]), None)
-                answer = vernacular.civic_policy_facts(query, lang, req.history, scheme=scheme)
-                return say(answer[0], answer[1:]) if answer else say(tr("clarify_question"))
+                    default_scheme = next((s for s in registry if s["scheme_id"] == member["eligible_schemes"][0]["scheme_id"]), None)
+                answer, provider = vernacular.civic_policy_facts(query, lang, req.history, scheme=scheme, default_scheme=default_scheme)
+                return say(answer[0], answer[1:], provider=provider)
     if not member:
         page = ((req.page + int(query == "+")) % ((len(roster)+3)//4)) if roster else 0
         rel = {"self":("स्वयं","خود"),"son":("पुत्र","بیٹا"),"daughter":("पुत्री","بیٹی"),"mother":("माता","والدہ"),
@@ -261,9 +262,9 @@ def turn_reply(req, request, vernacular):
         public_query = query
         for person in members:
             public_query = re.sub(r"(?<!\w)" + re.escape(person["name"]) + r"(?!\w)", "", public_query, flags=re.I)
-        answer = vernacular.civic_policy_facts(public_query, lang, [], scheme=context_scheme)
+        answer, provider = vernacular.civic_policy_facts(public_query, lang, [], scheme=context_scheme)
         if answer:
-            return result(answer[0], answer[1:], "", action="tracks", prose=True)
+            return result(answer[0], answer[1:], "", action="tracks", prose=True, chat_provider=provider)
     idx = int(query)-1 if query.isdecimal() and len(query)<4 else -1
     selected = choices[idx] if 0 <= idx < len(choices) else next((r for r in choices if
             query.casefold() in (r["scheme_id"], r["scheme_name"].casefold(), scheme_name(r).casefold())), None)

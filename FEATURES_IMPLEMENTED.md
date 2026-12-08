@@ -78,7 +78,7 @@ All eligibility math, date arithmetic (`date.today()`), and cross-document check
 - **Grounded Multi-Turn Context:**
   - Parses both `dict` and Pydantic `AuditResult` safely (`_field()`), injects the last 6 conversation turns, active `rules/up_schemes.json` rules, and actual Family ID / Direct Mode context—never leaking another user's cached reply.
 - **Honest 2-Tier Translation & TTS:**
-  - Uses Gemini / Groq (`llama-3.1-8b-instant` chat fallback) + **Edge-TTS** (`hi-IN-SwaraNeural`, `ur-PK-UzmaNeural`, `en-IN-NeerjaNeural`) or **Sarvam AI** (`SARVAM_API_KEY` when configured), exposing active providers in the UI and Technical Audit Trace.
+  - Text chat supports multiple Groq, Gemini and Mistral keys. It retries the same conversation with another configured provider or key after rate limits and service errors. The citizen conversation shows the active model or a local catalogue fallback. Speech uses **Edge-TTS** (`hi-IN-SwaraNeural`, `ur-PK-UzmaNeural`, `en-IN-NeerjaNeural`) or **Sarvam AI** (`SARVAM_API_KEY` when configured).
 
 ---
 

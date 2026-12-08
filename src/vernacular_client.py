@@ -6,6 +6,7 @@ import asyncio
 import concurrent.futures
 import io
 import json
+import logging
 import os
 from pathlib import Path
 import re
@@ -18,6 +19,7 @@ from google.genai import types
 from pydantic import BaseModel, Field
 import requests
 
+from src.chat_providers import ChatProviders, GROQ_URL, clean_completion
 from src.languages import DEFAULT_LANGUAGE_CODE, LANGUAGES_REGISTRY, is_rtl_language
 
 load_dotenv()
@@ -25,11 +27,9 @@ load_dotenv()
 PRIMARY_GEMINI_MODEL = "gemini-3.5-flash-lite"
 GEMINI_CHAT_MODELS = ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash")
 FALLBACK_GEMINI_MODELS = GEMINI_CHAT_MODELS
-GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
-GROQ_MODEL = "llama-3.1-8b-instant"
 GROQ_CHAT_MODELS = ("llama-3.1-8b-instant", "openai/gpt-oss-120b", "openai/gpt-oss-20b")
 _DEAD_GROQ_CHAT_MODELS: set[str] = set()
-_GEMINI_CHAT_GEO_BLOCKED = False
+logger = logging.getLogger(__name__)
 
 EDGE_TTS_VOICES: Dict[str, str] = {
     "hi": "hi-IN-SwaraNeural",
@@ -150,26 +150,24 @@ class VernacularClient:
                 return None
 
         self._gemini_client = gemini_client(self.gemini_api_key)
-        chat_key = os.getenv("GEMINI_CHAT_API_KEY", "").strip()
-        self._chat_gemini_client = gemini_client(chat_key) if chat_key != self.gemini_api_key else None
-        self.chat_gemini_model = os.getenv("GEMINI_CHAT_MODEL") or "gemini-2.5-flash-lite"
+        self.chat_providers = ChatProviders(self.groq_api_key, self.gemini_api_key, self.proxy_url)
 
     def _call_llm_text(self, prompt: str, json_mode: bool = False, *, translation: bool = False) -> Tuple[Optional[str], str]:
-        """Use fast Groq text for chat, with a separately provisioned Gemini fallback."""
-        client = self._gemini_client if translation else self._chat_gemini_client
+        """Route conversational text through the key pool and translations through their existing providers."""
+        if not translation:
+            return self.chat_providers.reply(prompt, json_mode)
 
         def _try_gemini_chat() -> Tuple[Optional[str], str]:
-            global _GEMINI_CHAT_GEO_BLOCKED
-            if client is None or (_GEMINI_CHAT_GEO_BLOCKED and not translation):
+            if self._gemini_client is None:
                 return None, "Unavailable"
             config = (
                 types.GenerateContentConfig(response_mime_type="application/json", temperature=0.1)
                 if json_mode
                 else types.GenerateContentConfig(temperature=0.2)
             )
-            for m in (GEMINI_CHAT_MODELS if translation else (self.chat_gemini_model,)):
+            for m in GEMINI_CHAT_MODELS:
                 try:
-                    resp = client.models.generate_content(
+                    resp = self._gemini_client.models.generate_content(
                         model=m,
                         contents=prompt,
                         config=config,
@@ -178,8 +176,6 @@ class VernacularClient:
                         return resp.text.strip(), f"Gemini ({m})"
                 except Exception as exc:
                     if "FAILED_PRECONDITION" in str(exc).upper():
-                        if not translation:
-                            _GEMINI_CHAT_GEO_BLOCKED = True
                         break
                     if _is_failover_err(exc):
                         continue
@@ -190,8 +186,7 @@ class VernacularClient:
             if not self.groq_api_key:
                 return None, "Unavailable"
             is_mock_key = self.groq_api_key.startswith("fake") or self.groq_api_key.startswith("bad")
-            pool = GROQ_CHAT_MODELS if translation else (GROQ_MODEL,)
-            models_to_try = [m for m in pool if is_mock_key or m not in _DEAD_GROQ_CHAT_MODELS]
+            models_to_try = [m for m in GROQ_CHAT_MODELS if is_mock_key or m not in _DEAD_GROQ_CHAT_MODELS]
             headers = {
                 "Authorization": f"Bearer {self.groq_api_key}",
                 "Content-Type": "application/json",
@@ -204,34 +199,36 @@ class VernacularClient:
                         "temperature": 0.1 if json_mode else 0.2,
                         "messages": [{"role": "user", "content": prompt}],
                     }
-                    if not translation:
-                        payload["max_completion_tokens"] = 240
                     if model_name.startswith("openai/gpt-oss"):
                         payload["max_completion_tokens"] = 1000
                         payload["reasoning_effort"] = "low"
                     if json_mode:
                         payload["response_format"] = {"type": "json_object"}
-                    resp = requests.post(GROQ_CHAT_URL, json=payload, headers=headers, timeout=25.0)
+                    resp = requests.post(GROQ_URL, json=payload, headers=headers, timeout=25.0)
                     if resp.status_code in (400, 404):
                         low = (resp.text or "").lower()
                         if any(t in low for t in ("model_not_found", "decommissioned", "does not exist", "not supported")):
+                            logger.warning("Groq model unavailable (model=%s, HTTP=%s)", model_name, resp.status_code)
                             if not is_mock_key:
                                 _DEAD_GROQ_CHAT_MODELS.add(model_name)
                             continue
                     resp.raise_for_status()
-                    text = resp.json()["choices"][0]["message"]["content"].strip()
-                    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
-                    if text.startswith("```"):
-                        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.IGNORECASE)
-                        text = re.sub(r"\s*```$", "", text).strip()
+                    text = clean_completion(resp.json()["choices"][0]["message"]["content"])
                     if text:
                         suffix = "Primary" if is_primary else "Failover"
                         return text, f"Groq ({model_name}) ({suffix})"
-                except Exception:
+                except requests.HTTPError as exc:
+                    status = exc.response.status_code if exc.response is not None else None
+                    logger.warning("Groq text request failed (model=%s, HTTP=%s)", model_name, status)
+                    if status == 401:
+                        break
+                    continue
+                except Exception as exc:
+                    logger.warning("Groq text request failed (model=%s, error=%s)", model_name, type(exc).__name__)
                     continue
             return None, "Unavailable"
 
-        if translation and os.getenv("OCR_PRIMARY_PROVIDER", "").strip().lower() != "groq":
+        if os.getenv("OCR_PRIMARY_PROVIDER", "").strip().lower() != "groq":
             txt, prov = _try_gemini_chat()
             return (txt, prov) if txt else _try_groq_chat()
         txt, prov = _try_groq_chat(is_primary=True)
@@ -419,11 +416,13 @@ class VernacularClient:
             "is_rtl": is_rtl_language(target_lang),
         }
 
-    def civic_policy_facts(self, query, lang, history, *, scheme=None):
+    def civic_policy_facts(self, query, lang, history, *, scheme=None, default_scheme=None):
         """Answer free-form questions with public catalog data; never decide personal eligibility here."""
         from src.rule_engine import load_schemes_config
         languages = ("en", "hi", "bho", "awa", "ur")
         glossary = {
+            "confirm_benefit": ("Yes. We were discussing the support offered by {name}. Are you asking which part you can receive, or how to apply?", "हाँ, हम {name} से मिलने वाली सहायता की बात कर रहे थे। आप लाभ के बारे में जानना चाहते हैं या आवेदन के बारे में?", "हँ, हमनी के {name} से मिले वाली मदद के बात करत रहीं। रउरा लाभ जाने के चाहत बानी कि आवेदन के तरीका?", "हाँ, हम {name} से मिलै वाली मदद की बात करत रहेन। आप लाभ जानै चाहत हैं या आवेदन का तरीका?", "جی، ہم {name} کے تحت ملنے والی مدد کی بات کر رہے تھے۔ آپ فائدے کی تفصیل جاننا چاہتے ہیں یا درخواست کا طریقہ؟"),
+            "offline": ("I can look up published scheme details while the chat model is unavailable. Which scheme or detail would you like to check?", "अभी चैट मॉडल उपलब्ध नहीं है। मैं योजना की प्रकाशित जानकारी देख सकता हूँ। किस योजना या जानकारी के बारे में पूछना चाहेंगे?", "अभी चैट मॉडल उपलब्ध नइखे। हम योजना के छपल जानकारी देख सकीले। कवन जानकारी चाहीं?", "अभी चैट मॉडल उपलब्ध नाहीं है। हम योजना की छपी जानकारी देख सकित हन। आप का जानै चाहत हैं?", "اس وقت چیٹ ماڈل دستیاب نہیں ہے۔ میں اسکیم کی شائع شدہ معلومات دیکھ سکتا ہوں۔ آپ کون سی تفصیل جاننا چاہتے ہیں؟"),
             "rural": ("Rural annual income limit", "ग्रामीण वार्षिक आय सीमा", "गाँव के सालाना आय सीमा", "गाँव की सालाना आय सीमा", "دیہی سالانہ آمدنی کی حد"),
             "urban": ("Urban annual income limit", "शहरी वार्षिक आय सीमा", "शहर के सालाना आय सीमा", "शहर की सालाना आय सीमा", "شہری سالانہ آمدنی کی حد"),
             "income": ("The annual income limit for {name} is ₹{limit:,}.","{name} के लिए वार्षिक आय सीमा ₹{limit:,} है।","{name} खातिर सालाना आय सीमा ₹{limit:,} बा।","{name} खातिर सालाना आय सीमा ₹{limit:,} है।","{name} کے لیے سالانہ آمدنی کی حد ₹{limit:,} ہے۔"),
@@ -435,6 +434,28 @@ class VernacularClient:
         }
         words = lambda key: glossary[key][languages.index(lang)]
         catalog = load_schemes_config()
+        # Previous bubbles can contain a verified roster or personal identifiers.
+        # Carry public topics and scheme names forward without sending the transcript.
+        topic_patterns = {
+            "benefits": r"benefit|claim|how much|amount|लाभ|कितन|فائد|رقم",
+            "loan": r"\bloan|repay|ऋण|कर्ज|قرض",
+            "subsidy or grant": r"subsid|grant|अनुदान|سبسڈی|امداد",
+            "toolkit": r"toolkit|टूलकिट|औजार|اوزار",
+            "training": r"training|प्रशिक्षण|تربیت",
+            "documents": r"document|certificate|upload|काग|प्रमाण|दस्तावेज|دستاویز",
+            "application": r"apply|application|आवेदन|درخواست",
+            "timing": r"when|timeline|how long|कब|مدت|کب",
+            "eligibility": r"eligib|qualif|income|पात्र|आय|اہلیت|آمدنی",
+        }
+        discussion = []
+        for turn in history[-6:]:
+            topics = [topic for topic, pattern in topic_patterns.items() if re.search(pattern, turn.content, re.I)]
+            content = turn.content.casefold()
+            names = [s["scheme_name"] for s in catalog if any(
+                label and label.casefold() in content for label in (s["scheme_name"], s["scheme_name_hi"])
+            )]
+            if topics or names:
+                discussion.append({"role": turn.role, "topics": topics, "schemes": names})
         terms = set(re.findall(r"[\w\u0900-\u097f]+", query.casefold())) - {"up","the","a","scheme","yojana","my","for","of","what","is","can","do","योजना","की","के"}
         def relevance(s, tokens):
             labels = " ".join((s["scheme_id"].replace("_"," "), s["scheme_name"], s["scheme_name_hi"])).casefold()
@@ -453,6 +474,8 @@ class VernacularClient:
             scheme = candidates[0]
         elif candidates and scheme not in candidates:
             scheme = None
+        if not scheme and not candidates:
+            scheme = default_scheme
         if re.search(r"old.age|vriddh|वृद्ध|बुढ़ापा|بزرگ", query, re.I):
             scheme = next(s for s in catalog if s["scheme_id"] == "up_old_age_pension")
         asks_docs = re.search(r"documents?|papers?|uploads?|काग[ज़ज]|दस्तावेज|کاغذ|دستاویز",query,re.I)
@@ -464,48 +487,61 @@ class VernacularClient:
                 name = URDU.get(scheme["scheme_id"], scheme["scheme_name"])
             rules = scheme["eligibility_rules"]
             if scheme.get("income_cert_max_age_days") and re.search(r"validity|valid for|वैध|मियाद|میعاد", query,re.I):
-                return [f"{words('valid')} · {scheme['income_cert_max_age_days']} {words('days')}"]
+                return [f"{words('valid')} · {scheme['income_cert_max_age_days']} {words('days')}"], "Local scheme rules"
             if re.search(r"income|limit|cap|rural|urban|आय|सीमा|آمدنی|حد", query,re.I) and "max_annual_income_rural_inr" in rules and not asks_docs:
-                return [f"{words(area)} · ₹{rules['max_annual_income_'+area+'_inr']:,}" for area in ("rural","urban")]
+                return [f"{words(area)} · ₹{rules['max_annual_income_'+area+'_inr']:,}" for area in ("rural","urban")], "Local scheme rules"
             if re.search(r"income|आय|آمدنی", query,re.I) and not asks_docs and rules.get("max_annual_income_inr") is not None:
-                return [words("income").format(name=name, limit=rules["max_annual_income_inr"])]
+                return [words("income").format(name=name, limit=rules["max_annual_income_inr"])], "Local scheme rules"
             if asks_docs:
                 slots = [s for s in scheme["document_slots"] if s["required"]]
                 items = [s["label_en"] if lang == "en" else (URDU.get(s["label_en"], s["label_en"]) if lang == "ur" else s["label_hi"]) for s in slots]
-                return [words("documents").format(name=name,items=", ".join(items))]
+                return [words("documents").format(name=name,items=", ".join(items))], "Local scheme rules"
             if asks_portal:
-                return [words("portal").format(name=name,url=scheme["official_portal_url"])]
+                return [words("portal").format(name=name,url=scheme["official_portal_url"])], "Local scheme rules"
         facts = [{k:s.get(k) for k in ("scheme_name","description","benefit_summary","disbursement_timeline","eligibility_rules","official_portal_url")}
                  for s in ([scheme] if scheme else candidates[:2])]
         prompt = (f"You are e-Sathi, a friendly UP welfare guide. Reply in {_lang_style_instruction(lang)}. "
                   "Answer the actual question first in one or two natural sentences. Acknowledge what the person is asking. "
                   "Ask one specific follow-up only if needed. Do not recite a menu, request numbers, or start every reply with a greeting. "
                   "Use only the supplied catalog facts for policy claims. Never infer family members, personal eligibility, approvals or payments. "
+                  "Use the recent discussion to resolve follow-ups. When asked for confirmation, acknowledge the topic without repeating the previous answer. "
+                  "Distinguish loans, subsidies, training and grants. Only the department can confirm a personal award. "
                   "If evidence is missing, say what you need. For unrelated questions briefly explain your scope. "
-                  + json.dumps({"catalog_facts":facts,"question":query[:600]},ensure_ascii=False))
-        answer, _ = self._call_llm_text(prompt)
+                  + json.dumps({"catalog_facts":facts,"recent_discussion":discussion,"question":query[:600]},ensure_ascii=False))
+        answer, provider = self._call_llm_text(prompt)
         if answer:
-            return [answer.strip()[:900]]
+            return [answer.strip()[:900]], provider
+        fallback = "Local catalog fallback"
+        confirms_topic = re.search(
+            r"\b(?:talking about|discussing|referring to|speaking about)\b|(?:की|के) बात|کے بارے",
+            query, re.I,
+        )
+        if (scheme and confirms_topic and re.search(topic_patterns["benefits"], query, re.I)
+                and any("benefits" in turn["topics"] for turn in discussion[-2:])):
+            return [words("confirm_benefit").format(name=name)], fallback
         if scheme and lang == "en":
             if re.search(r"when|how long|timeline|payment|disburse",query,re.I):
-                return [scheme["disbursement_timeline"]]
+                return [scheme["disbursement_timeline"]], fallback
             if re.search(r"benefit|how much|amount|what is|explain|tell me about",query,re.I):
-                return [scheme.get("benefit_summary") or scheme["description"]]
+                summary = scheme.get("benefit_summary") or scheme["description"]
+                if re.search(r"\bclaim\b|\bcan I (?:get|receive)\b", query, re.I):
+                    summary = f"{name} lists this support: {summary} The department confirms your individual award after verification."
+                return [summary], fallback
         if asks_docs or asks_portal or candidates:
-            return [words("which")] + [s["scheme_name" if lang=="en" else "scheme_name_hi"] for s in candidates[:3]]
+            return [words("which")] + [s["scheme_name" if lang=="en" else "scheme_name_hi"] for s in candidates[:3]], fallback
         if re.search(r"blurr|faint|unclear|hard to read|धुंधल|धुँधल|دھندل", query,re.I):
             return [("If the writing looks faint, place the document flat in daylight and take a new photo with all four corners visible. You can run the audit again with that photo.",
                      "लिखावट धुंधली है तो कागज़ को रोशनी में समतल रखकर चारों कोनों सहित नई फ़ोटो लें। उसी फ़ोटो से दोबारा जाँच कर सकते हैं।",
                      "लिखाई धुँधली बा त कागज रोशनी में सीधा रखीं आ चारो कोना समेत फेर फोटो लीं। ओसे दोबारा जाँच हो सकेला।",
                      "लिखावट धुँधली होय त कागज उजाले मा सीधा रखिके चारों कोना समेत नई फोटो लेव। ओसे फेर जाँच होइ सकत है।",
-                     "اگر تحریر دھندلی ہے تو کاغذ روشنی میں ہموار رکھ کر چاروں کونوں سمیت نئی تصویر لیں۔ اس تصویر سے دوبارہ جانچ ہو سکتی ہے۔")[languages.index(lang)]]
+                     "اگر تحریر دھندلی ہے تو کاغذ روشنی میں ہموار رکھ کر چاروں کونوں سمیت نئی تصویر لیں۔ اس تصویر سے دوبارہ جانچ ہو سکتی ہے۔")[languages.index(lang)]], fallback
         if re.search(r"submitted|did you file|payment status|आवेदन जमा|درخواست جمع", query,re.I):
             return [("This demo can prepare a filing pack. To check whether an application was submitted or paid, use the official scheme portal with your receipt.",
                      "यह डेमो आवेदन का पैक तैयार करता है। जमा होने या भुगतान की स्थिति अपनी रसीद से आधिकारिक योजना पोर्टल पर देखें।",
                      "ई डेमो आवेदन के पैक बनावेला। जमा भइल कि भुगतान, आपन रसीद से सरकारी पोर्टल पर देखीं।",
                      "ई डेमो आवेदन क पैक बनावत है। जमा या भुगतान की जानकारी अपनी रसीद से सरकारी पोर्टल पर देखौ।",
-                     "یہ ڈیمو درخواست کا پیک تیار کرتا ہے۔ جمع ہونے یا ادائیگی کی صورت حال اپنی رسید کے ساتھ سرکاری پورٹل پر دیکھیں۔")[languages.index(lang)]]
-        return []
+                     "یہ ڈیمو درخواست کا پیک تیار کرتا ہے۔ جمع ہونے یا ادائیگی کی صورت حال اپنی رسید کے ساتھ سرکاری پورٹل پر دیکھیں۔")[languages.index(lang)]], fallback
+        return [words("offline")], fallback
 
     def guided_chat(self, query, context, history, target_lang, action):
         # IDs and full household profiles are unnecessary for conversational navigation.

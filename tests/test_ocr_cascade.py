@@ -104,22 +104,17 @@ def test_429_cascade_runs_zero_sleep_and_preserves_distinct_error_keys():
     assert "Qwen3.8 TPD quota exceeded" in err_str
 
 
-def test_sathi_chat_uses_llama_3_1_8b_instant_never_vision_models():
+def test_sathi_chat_uses_configured_text_model_never_vision_models(monkeypatch):
     import src.vernacular_client as vc_mod
+    monkeypatch.setenv("GROQ_CHAT_MODEL", "llama-3.1-8b-instant")
 
     client = TestClient(server.app)
-    orig_gem = server.vernacular._gemini_client
-    orig_groq = server.vernacular.groq_api_key
-    vc_mod._GEMINI_CHAT_GEO_BLOCKED = False
-
-    fake_gem = MagicMock()
-    fake_gem.models.generate_content.side_effect = RuntimeError("400 FAILED_PRECONDITION: blocked")
-    server.vernacular._gemini_client = fake_gem
-    server.vernacular.groq_api_key = "fake-groq-key"
+    monkeypatch.setenv("CHAT_PROVIDER_ORDER", "groq")
+    monkeypatch.setattr(server.vernacular, "chat_providers", vc_mod.ChatProviders("fake-groq-key"))
 
     called_models = []
 
-    def _mock_chat_post(url, json=None, headers=None, timeout=25.0):
+    def _mock_chat_post(url, json=None, **kwargs):
         m = (json or {}).get("model", "")
         called_models.append(m)
         return SimpleNamespace(
@@ -129,22 +124,16 @@ def test_sathi_chat_uses_llama_3_1_8b_instant_never_vision_models():
             json=lambda: {"choices": [{"message": {"content": "Track OBC scholarship PFMS status at https://scholarship.up.gov.in/ and https://pfms.nic.in/ (typically 2-4 months)."}}]},
         )
 
-    try:
-        with patch("src.vernacular_client.os.getenv", side_effect=lambda k, d="": "" if k == "OCR_PRIMARY_PROVIDER" else d), \
-             patch("src.vernacular_client.requests.post", side_effect=_mock_chat_post), \
-             patch.object(server.vernacular, "synthesize_speech", return_value=(None, "Unavailable", None)):
-            resp = client.post(
-                "/api/chat",
-                json={"query": "how much time will it take for government to provide me money in obc scholarship", "scheme_id": "up_post_matric_obc", "target_lang": "en"},
-            )
-        assert resp.status_code == 200
-        assert called_models == ["llama-3.1-8b-instant"]
-        assert "qwen/qwen3.8-27b" not in called_models
-        assert "meta-llama/llama-4-scout-17b-16e-instruct" not in called_models
-    finally:
-        server.vernacular._gemini_client = orig_gem
-        server.vernacular.groq_api_key = orig_groq
-        vc_mod._GEMINI_CHAT_GEO_BLOCKED = False
+    with patch("src.chat_providers.requests.post", side_effect=_mock_chat_post), \
+         patch.object(server.vernacular, "synthesize_speech", return_value=(None, "Unavailable", None)):
+        resp = client.post(
+            "/api/chat",
+            json={"query": "how much time will it take for government to provide me money in obc scholarship", "scheme_id": "up_post_matric_obc", "target_lang": "en"},
+        )
+    assert resp.status_code == 200
+    assert called_models == ["llama-3.1-8b-instant"]
+    assert "qwen/qwen3.8-27b" not in called_models
+    assert "meta-llama/llama-4-scout-17b-16e-instruct" not in called_models
 
 
 def test_health_endpoint_exposes_ocr_models_and_tesseract_status():

@@ -386,6 +386,11 @@
       for (const fact of turn.bullets) list.append(el("li",fact));
       if (turn.bullets.length) node.append(list);
       if (turn.prompt) node.append(el("p",turn.prompt));
+      if (turn.provider === "Local catalog fallback") {
+        node.append(el("small", local("Scheme catalogue · AI chat unavailable","योजना सूची · एआई चैट उपलब्ध नहीं है","योजना सूची · एआई चैट उपलब्ध नइखे","योजना सूची · एआई चैट उपलब्ध नाहीं है","اسکیم فہرست · اے آئی چیٹ دستیاب نہیں")));
+      } else if (turn.provider && /^(Groq|Gemini|Mistral) \(/.test(turn.provider)) {
+        node.append(el("small", turn.provider));
+      }
       nodes.push(node);
     }
     if (["family_otp","digilocker"].includes(flow.action) && !typing) {
@@ -425,7 +430,7 @@
       }
     }
     flow.turns.push({role:"assistant",opening:data.opening,bullets:data.bullets,prompt:data.prompt,
-      prose:data.action==="answer" || data.prose});
+      prose:data.action==="answer" || data.prose,provider:data.chat_provider});
   }
   function sendTurn(query, extra={}) {
     if (pending) return;

@@ -197,13 +197,18 @@ def test_chat_navigation_and_six_message_window(client, monkeypatch, query, acti
 
 def test_gemini_fallback_uses_only_text_client(monkeypatch):
     from src import vernacular_client as vc
-    monkeypatch.setattr(vc, "_GEMINI_CHAT_GEO_BLOCKED", False)
-    client = vc.VernacularClient(groq_api_key="fake-groq", gemini_api_key="")
+    monkeypatch.setenv("CHAT_PROVIDER_ORDER", "groq,gemini")
+    monkeypatch.setenv("GROQ_CHAT_API_KEYS", "demo-groq")
+    monkeypatch.setenv("GEMINI_CHAT_API_KEYS", "demo-vision,demo-chat")
+    monkeypatch.setenv("GEMINI_CHAT_MODEL", "test-text")
+    client = vc.VernacularClient(groq_api_key="", gemini_api_key="demo-vision")
     client._gemini_client = Mock()
-    client._chat_gemini_client = Mock()
-    client._chat_gemini_client.models.generate_content.return_value.text = "Fallback reply"
-    monkeypatch.setattr(vc.requests, "post", Mock(side_effect=OSError("offline")))
-    assert client._call_llm_text("help") == ("Fallback reply", f"Gemini ({client.chat_gemini_model})")
+    ok = Mock(status_code=200)
+    ok.json.return_value = {"choices": [{"message": {"content": "Fallback reply"}}]}
+    post = Mock(side_effect=[vc.requests.Timeout(), ok])
+    monkeypatch.setattr(vc.requests, "post", post)
+    assert client._call_llm_text("help") == ("Fallback reply", "Gemini (test-text)")
+    assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer demo-chat"
     client._gemini_client.models.generate_content.assert_not_called()
 
 
@@ -418,6 +423,31 @@ def test_conversational_family_lookup(client, monkeypatch, house, question, expe
             assert expected in via_chat.json()["reply"]
 
 
+def test_verified_chat_switches_provider_then_uses_catalogue(client, monkeypatch):
+    from src.chat_providers import ChatProviders
+
+    who = citizen("881942")
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    monkeypatch.setenv("CHAT_PROVIDER_ORDER", "groq,mistral")
+    monkeypatch.setenv("GROQ_CHAT_API_KEYS", "demo-groq")
+    monkeypatch.setenv("MISTRAL_CHAT_API_KEYS", "demo-mistral")
+    monkeypatch.setenv("MISTRAL_CHAT_MODEL", "demo-model")
+    monkeypatch.delenv("MISTRAL_API_KEY", raising=False)
+    monkeypatch.setattr(server.vernacular, "chat_providers", ChatProviders())
+    available = Mock(status_code=200)
+    available.json.return_value = {"choices": [{"message": {"content": "The scheme offers training."}}]}
+    post = Mock(side_effect=[Mock(status_code=429, headers={"Retry-After": "60"}), available,
+                             Mock(status_code=503, headers={})])
+    monkeypatch.setattr("src.chat_providers.requests.post", post)
+    body = dict(who, message="How much can I claim from the current policies?")
+    live = client.post("/api/copilot/message", json=body)
+    assert live.is_success and live.json()["chat_provider"] == "Mistral (demo-model)"
+    assert live.json()["reply"] == "The scheme offers training."
+    offline = client.post("/api/copilot/message", json=body)
+    assert offline.is_success and offline.json()["chat_provider"] == "Local catalog fallback"
+    assert "Vishwakarma" in offline.json()["reply"] and post.call_count == 3
+
+
 def test_open_ended_chat_and_catalog_without_punctuation(client, monkeypatch):
     who = citizen("881942", 2)
     client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
@@ -433,6 +463,34 @@ def test_open_ended_chat_and_catalog_without_punctuation(client, monkeypatch):
     docs = ask("what documents do I need for the OBC scholarship")
     assert docs["action"] == "answer" and "Income" in docs["reply"] and len(calls) == 1
     assert "Income" in ask("Which documents does my son need for his scholarship?")["reply"]
+
+
+@pytest.mark.parametrize("model_online", [True, False])
+def test_benefit_followup_uses_public_context_and_reports_its_source(client, monkeypatch, model_online):
+    who = citizen("881942")
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    model = Mock(side_effect=[("This scheme offers training and a toolkit.", "Groq (test)"),
+                              ("Yes, we were discussing scheme benefits.", "Groq (test)")]) if model_online else Mock(return_value=(None, "Unavailable"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    def ask(question, history):
+        response = client.post("/api/copilot/message", json={**who, "message": question, "history": history})
+        response.raise_for_status()
+        return response.json()
+
+    question = "How much can I claim from the current policies?"
+    first = ask(question, [])
+    history = [{"role": "assistant", "content": "Welcome, Ram Prasad. UP-FID-2026-881942"},
+               {"role": "user", "content": question}, {"role": "assistant", "content": first["reply"][:240]}]
+    followup = ask("we are talking about benefits from schemes right", history)
+    assert first["reply"] != followup["reply"]
+    assert followup["reply"].startswith("Yes")
+    assert followup["chat_provider"] == ("Groq (test)" if model_online else "Local catalog fallback")
+    prompt = model.call_args.args[0]
+    assert '"benefits"' in prompt and '"toolkit"' in prompt and "Vishwakarma" in prompt
+    assert who["family_id"] not in prompt and "Ram Prasad" not in prompt
+    if not model_online:
+        assert "individual award" in first["reply"]
+        assert not ask("So I am guaranteed these benefits, right?", history)["reply"].startswith("Yes")
 
 
 @pytest.mark.parametrize("lang", ["en","hi","ur","bho","awa"])
