@@ -871,6 +871,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupPolicySimulatorControls();
   setupFamilyInputListeners();
   setupSchemesCarousel();
+  renderPlatformShowcase();
   loadSchemesDropdown();
   loadSandboxFamiliesPicker();
   warmUpBackendServer();
@@ -3340,6 +3341,20 @@ function setupSchemesCarousel() {
       moveSchemesCarousel(1);
     }
   }, 5000);
+  let lastDesktop = window.innerWidth >= 768;
+  window.addEventListener("resize", () => {
+    const isDesktop = window.innerWidth >= 768;
+    if (isDesktop !== lastDesktop) {
+      lastDesktop = isDesktop;
+      renderSchemesCarousel();
+    }
+  });
+}
+
+function getCarouselPageCount() {
+  const perSlide = window.innerWidth >= 768 ? 3 : 1;
+  const total = (state.schemesList || []).length;
+  return Math.max(1, Math.ceil(total / perSlide));
 }
 
 function renderSchemesCarousel() {
@@ -3347,29 +3362,56 @@ function renderSchemesCarousel() {
   const dotsEl = document.getElementById("schemesCarouselDots");
   if (!track || !dotsEl || !Array.isArray(state.schemesList) || state.schemesList.length === 0) return;
 
-  track.innerHTML = state.schemesList.map((s) => {
-    const benefit = s.benefit_amount_inr
-      ? `Up to ₹${Number(s.benefit_amount_inr).toLocaleString("en-IN")} / yr`
-      : (s.benefit_summary || "Direct Bank / Portal Benefit");
-    const dept = s.department || "Government of Uttar Pradesh";
-    const summary = s.eligibility_summary || s.description || "Verified deterministic eligibility & document pre-audit.";
-    return `
-      <div class="w-full flex-shrink-0 bg-white/10 border border-white/15 rounded-xl p-5 space-y-3">
-        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30">${dept}</span>
-        <h3 class="text-lg font-extrabold text-white leading-snug">${s.scheme_name}</h3>
-        <p class="text-xs text-indigo-100 leading-relaxed line-clamp-2">${summary}</p>
-        <div class="flex items-center justify-between pt-2 gap-2">
-          <span class="text-sm font-black text-amber-300">${benefit}</span>
-          <button type="button" onclick="startDirectSchemeFromCarousel('${s.scheme_id}')" class="px-3.5 py-1.5 bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs rounded-lg transition flex-shrink-0">
-            Check Eligibility →
-          </button>
-        </div>
-      </div>
-    `;
-  }).join("");
+  const perSlide = window.innerWidth >= 768 ? 3 : 1;
+  const gradients = [
+    "from-[#0E1248] to-[#26237A]",
+    "from-[#065F46] to-[#047857]",
+    "from-[#92400E] to-[#B45309]",
+    "from-[#1E3A8A] to-[#0284C7]",
+  ];
 
-  dotsEl.innerHTML = state.schemesList.map((_, idx) => `
-    <button type="button" onclick="goToSchemesSlide(${idx})" class="carousel-dot ${idx === state.carouselIdx ? "active" : ""}" aria-label="Go to scheme ${idx + 1}"></button>
+  const slides = [];
+  for (let i = 0; i < state.schemesList.length; i += perSlide) {
+    const chunk = state.schemesList.slice(i, i + perSlide);
+    const cardsHtml = chunk.map((s, idx) => {
+      const grad = gradients[(i + idx) % gradients.length];
+      const benefit = s.benefit_amount_inr
+        ? `₹${Number(s.benefit_amount_inr).toLocaleString("en-IN")}/yr`
+        : (s.benefit_summary || "Direct DBT");
+      const dept = s.department || "UP Welfare Dept";
+      return `
+        <div class="bg-slate-50 dark:bg-slate-900/40 border border-slate-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+          <div class="bg-gradient-to-r ${grad} px-3.5 py-3 text-white flex items-center justify-between gap-2">
+            <svg class="w-5 h-5 text-amber-300 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold truncate">${benefit}</span>
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-between space-y-2.5">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wide text-slate-500 truncate">${dept}</div>
+              <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 line-clamp-2 leading-snug">${s.scheme_name}</h4>
+            </div>
+            <button type="button" onclick="startDirectSchemeFromCarousel('${s.scheme_id}')" class="self-start text-[11px] font-extrabold text-[#D92332] hover:underline flex items-center space-x-1">
+              <span>Check Eligibility</span>
+              <span class="rtl-flip">→</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    slides.push(`
+      <div class="w-full flex-shrink-0 grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        ${cardsHtml}
+      </div>
+    `);
+  }
+
+  track.innerHTML = slides.join("");
+  const pageCount = slides.length;
+  if (state.carouselIdx >= pageCount) state.carouselIdx = 0;
+
+  dotsEl.innerHTML = slides.map((_, idx) => `
+    <button type="button" onclick="goToSchemesSlide(${idx})" class="carousel-dot ${idx === state.carouselIdx ? "active" : ""}" aria-label="Go to scheme slide ${idx + 1}"></button>
   `).join("");
 
   updateSchemesCarouselPosition();
@@ -3378,7 +3420,7 @@ function renderSchemesCarousel() {
 function updateSchemesCarouselPosition() {
   const track = document.getElementById("schemesCarouselTrack");
   const dotsEl = document.getElementById("schemesCarouselDots");
-  const count = (state.schemesList || []).length || 1;
+  const count = getCarouselPageCount();
   state.carouselIdx = ((state.carouselIdx % count) + count) % count;
 
   if (track) {
@@ -3394,7 +3436,7 @@ function updateSchemesCarouselPosition() {
 }
 
 function moveSchemesCarousel(delta) {
-  const count = (state.schemesList || []).length;
+  const count = getCarouselPageCount();
   if (!count) return;
   state.carouselIdx = (state.carouselIdx + delta + count) % count;
   updateSchemesCarouselPosition();
@@ -3403,4 +3445,126 @@ function moveSchemesCarousel(delta) {
 function goToSchemesSlide(idx) {
   state.carouselIdx = idx;
   updateSchemesCarouselPosition();
+}
+
+// =========================================================================
+// Smart Hero Search, Trending Chips & Platform Showcase
+// =========================================================================
+function handleHeroSearch(e) {
+  if (e) e.preventDefault();
+  const q = (document.getElementById("heroSearchInput")?.value || "").trim();
+  const cat = document.getElementById("heroCategorySelect")?.value || "all";
+  routeSmartSearch(q, cat);
+}
+
+function handleBandSearch(e) {
+  if (e) e.preventDefault();
+  const q = (document.getElementById("bandSchemeSearchInput")?.value || "").trim();
+  routeSmartSearch(q, "all");
+}
+
+function routeSmartSearch(query, category) {
+  const q = (query || "").trim();
+  const lower = q.toLowerCase();
+
+  if (/^up-?fid/i.test(q) || /^\d{6,}$/.test(q) || lower.includes("fid")) {
+    navigateTo("step1");
+    const inp = document.getElementById("familyIdInput");
+    if (inp) {
+      inp.value = q;
+      loadDemoFamily(q);
+    }
+    return;
+  }
+
+  const categoryDefaults = {
+    scholarships: "scholarship_obc_postmatric",
+    pensions: "widow_pension",
+    women: "kanya_sumangala",
+    farmers: "pm_kisan_agristack",
+    youth: "cm_yuva_udyami",
+  };
+
+  if (q && Array.isArray(state.schemesList) && state.schemesList.length > 0) {
+    const match = state.schemesList.find((s) =>
+      (s.scheme_name || "").toLowerCase().includes(lower) ||
+      (s.scheme_id || "").toLowerCase().includes(lower) ||
+      (s.department || "").toLowerCase().includes(lower)
+    );
+    if (match) {
+      startDirectSchemeFromCarousel(match.scheme_id);
+      return;
+    }
+  }
+
+  if (category && categoryDefaults[category]) {
+    startDirectSchemeFromCarousel(categoryDefaults[category]);
+    return;
+  }
+
+  startFromHome(q ? "direct" : "family");
+}
+
+function launchHeroChip(type, value) {
+  if (type === "family") {
+    navigateTo("step1");
+    const inp = document.getElementById("familyIdInput");
+    if (inp) {
+      inp.value = value;
+      loadDemoFamily(value);
+    }
+  } else {
+    startDirectSchemeFromCarousel(value);
+  }
+}
+
+const PLATFORM_SHOWCASE_SLIDES = [
+  {
+    tag: "DPDP Edge Security",
+    title: "Pre-OCR Edge PII Redaction",
+    desc: "12-digit Aadhaar and sensitive numeric IDs are masked in local memory before Vision OCR ever receives an image.",
+  },
+  {
+    tag: "OpenCV 4×4 Gate",
+    title: "4×4 Regional Blur & Smudge Guard",
+    desc: "Crops outer margins and scores interior tiles so partial document smears are caught immediately with exact fix advice.",
+  },
+  {
+    tag: "HarfBuzz ReportLab",
+    title: "Official HarfBuzz PDF Overwrite",
+    desc: "Generates Devanagari & Urdu-safe pre-filled government PDFs plus KB-capped portal-ready ZIP packs in memory.",
+  },
+  {
+    tag: "Vernacular Voice AI",
+    title: "Hindi & Regional Voice-In Sathi",
+    desc: "Speaks rejection fixes and scheme guidance in Hindi, Urdu, Bhojpuri, Awadhi, and English with zero dead ends.",
+  },
+];
+let showcaseIdx = 0;
+
+function renderPlatformShowcase() {
+  const tagEl = document.getElementById("showcaseTag");
+  const titleEl = document.getElementById("showcaseTitle");
+  const descEl = document.getElementById("showcaseDesc");
+  const dotsEl = document.getElementById("showcaseDots");
+  if (!tagEl || !titleEl || !descEl || !dotsEl) return;
+
+  const slide = PLATFORM_SHOWCASE_SLIDES[showcaseIdx] || PLATFORM_SHOWCASE_SLIDES[0];
+  tagEl.textContent = slide.tag;
+  titleEl.textContent = slide.title;
+  descEl.textContent = slide.desc;
+  dotsEl.innerHTML = PLATFORM_SHOWCASE_SLIDES.map((_, idx) => `
+    <button type="button" onclick="goToPlatformShowcase(${idx})" class="carousel-dot ${idx === showcaseIdx ? "active" : ""}" aria-label="Showcase slide ${idx + 1}"></button>
+  `).join("");
+}
+
+function movePlatformShowcase(delta) {
+  const total = PLATFORM_SHOWCASE_SLIDES.length;
+  showcaseIdx = (showcaseIdx + delta + total) % total;
+  renderPlatformShowcase();
+}
+
+function goToPlatformShowcase(idx) {
+  showcaseIdx = idx;
+  renderPlatformShowcase();
 }

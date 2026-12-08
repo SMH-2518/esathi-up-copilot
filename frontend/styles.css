@@ -552,3 +552,82 @@ body.high-contrast .ai-proof-tile {
   background-color: #DC2626 !important;
   color: #FFFFFF !important;
 }
+
+/* =========================================================================
+   india.gov.in GIGW 3.0 / DBIM Civic Homepage Architecture
+   ========================================================================= */
+.india-hero {
+  background: linear-gradient(135deg, #0B0F3B 0%, #1C1F6E 55%, #28236B 100%);
+}
+
+.india-hero-watermark {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: -10px;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 1120px;
+  height: auto;
+}
+
+/* White carousel dots inside Fold 2 */
+#schemesCarousel .carousel-dot {
+  background-color: #CBD5E1;
+}
+#schemesCarousel .carousel-dot.active {
+  background-color: #D92332;
+  width: 24px;
+}
+
+/* RTL logical overrides for floating controls */
+[dir="rtl"] .scroll-top-btn {
+  right: auto;
+  left: 1.5rem;
+}
+[dir="rtl"] #desktopUtilityRail {
+  right: auto;
+  left: 0.75rem;
+}
+
+/* Dark Mode compatibility for india.gov.in #homeView sections */
+body.high-contrast .india-hero,
+body.dark-mode .india-hero,
+body.high-contrast .india-schemes-band,
+body.dark-mode .india-schemes-band {
+  background: linear-gradient(135deg, #070B1E 0%, #0F172A 60%, #1E293B 100%) !important;
+}
+
+body.high-contrast .home-mission-card,
+body.high-contrast .home-stats-strip,
+body.high-contrast .home-split-services,
+body.high-contrast .home-cat-card,
+body.high-contrast .home-guardrail-row,
+body.high-contrast .home-spotlight-row,
+body.high-contrast .home-dir-card,
+body.high-contrast .home-how-card,
+body.dark-mode .home-mission-card,
+body.dark-mode .home-stats-strip,
+body.dark-mode .home-split-services,
+body.dark-mode .home-cat-card,
+body.dark-mode .home-guardrail-row,
+body.dark-mode .home-spotlight-row,
+body.dark-mode .home-dir-card,
+body.dark-mode .home-how-card {
+  background-color: #1E293B !important;
+  color: #F1F5F9 !important;
+  border-color: #334155 !important;
+}
+
+body.high-contrast #heroSearchInput,
+body.high-contrast #bandSchemeSearchInput,
+body.dark-mode #heroSearchInput,
+body.dark-mode #bandSchemeSearchInput {
+  color: #F1F5F9 !important;
+}
+
+body.high-contrast #heroSearchBtn,
+body.dark-mode #heroSearchBtn {
+  background-color: #D92332 !important;
+  color: #FFFFFF !important;
+  border-color: #D92332 !important;
+}
