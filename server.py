@@ -175,7 +175,7 @@ app.include_router(chat_history.router)
 @app.post("/api/copilot/message")
 def copilot_message(req: Turn, request: Request, response: Response):
     response.headers["Cache-Control"] = "no-store"
-    code = request.cookies.get(chat_history.cookie_name(req.family_id, req.member_id))
+    code = req.history_code if req.history_code is not None else request.cookies.get(chat_history.cookie_name(req.family_id, req.member_id))
     if not (code and req.event == "turn" and req.message.strip() and grant_for(request, "family_otp", req.family_id)):
         return turn_reply(req, request, vernacular)
     key = chat_history.chat_key(req.family_id, req.member_id, code)
@@ -189,7 +189,10 @@ def copilot_message(req: Turn, request: Request, response: Response):
     reply = turn_reply(req, request, vernacular)
     if reply.get("member_id") == req.member_id and reply["action"] not in ("family_otp", "digilocker"):
         try:
-            reply["history_saved"] = chat_history.append_exchange(key, req.message, reply["reply"], req.turn_id)
+            title = chat_history.append_exchange(key, req.message, reply["reply"], req.turn_id, req.target_lang)
+            reply["history_saved"] = title is not None
+            if title is not None:
+                reply["chat_title"] = title
         except HTTPException:
             reply["history_saved"] = False
     return reply

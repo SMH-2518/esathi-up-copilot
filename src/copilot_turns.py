@@ -127,6 +127,7 @@ class PreviousTurn(BaseModel):
 
 
 class Turn(BaseModel):
+    history_code: str | None = Field(None, max_length=80, repr=False)
     turn_id: str = Field("", max_length=64)
     message: str = Field("", max_length=1000, validation_alias=AliasChoices("message", "query", "text"))
     target_lang: Literal["en", "hi", "bho", "awa", "ur"] = Field("en", validation_alias=AliasChoices("target_lang", "language", "lang"))

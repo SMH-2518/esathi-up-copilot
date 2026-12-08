@@ -366,6 +366,61 @@ def test_saved_chat_resumes_in_another_session(client, tmp_path, monkeypatch):
     assert history(fresh, "resume", code=code).status_code == 404
 
 
+def test_clickable_chat_library(client, tmp_path, monkeypatch):
+    from src import chat_history
+
+    monkeypatch.setenv("DATABASE_URL", os.getenv("CHAT_TEST_POSTGRES_URL", ""))
+    monkeypatch.setenv("CHAT_SQLITE_PATH", str(tmp_path / "library.sqlite3"))
+    monkeypatch.setenv("RENDER", "false")
+    monkeypatch.setenv("ESATHI_ENV", "test")
+    who = citizen("881942")
+    def verify(browser):
+        body = sandbox_code(browser, who, "family_otp", ["family_roster"])
+        browser.post("/api/auth/sandbox-exchange", json=body).raise_for_status()
+    def history(action, browser=client, **fields):
+        return browser.post("/api/copilot/history", json={**who, "action": action, **fields})
+    verify(client)
+    legacy_code = "legacy-example"
+    key = chat_history.chat_key(who["family_id"], who["member_id"], legacy_code)
+    with chat_history.database(write=True) as (execute, _):
+        execute("INSERT INTO esathi_chats(chat_key,exchanges) VALUES (?,?)", (key, '[{"question":"Old question","answer":"Old reply"}]'))
+    client.cookies.set(chat_history.cookie_name(who["family_id"], who["member_id"]), legacy_code, domain="testserver.local", path="/api")
+    first = history("load").json()
+    assert first["chats"] == [{"id": key, "title": "Old question"}]
+    second = history("new").json()
+    assert second["chat_id"] != key and len(second["chats"]) == 2 and second["exchanges"] == []
+    for code, question in ((second["code"], "Hello"), (first["code"], "Thanks")):
+        assert client.post("/api/copilot/message", json={**who, "history_code":code, "message":question}).json()["history_saved"]
+    opened = history("open", chat_id=key).json()
+    assert [e["question"] for e in opened["exchanges"]] == ["Old question", "Thanks"]
+    assert [c["title"] for c in opened["chats"]] == ["Old question", "Getting started"]
+    assert history("open", chat_id=key, member_id=citizen("881942", 2)["member_id"]).status_code == 404
+    stranger = TestClient(server.app)
+    verify(stranger)
+    assert history("load", stranger).json()["chats"] == []
+    assert history("open", stranger, chat_id=key).status_code == 404
+    assert history("resume", stranger, code=legacy_code).json()["chats"] == [first["chats"][0]]
+    assert history("delete", chat_id=key).json()["chats"] == [{"id": second["chat_id"], "title": "Getting started"}]
+    assert history("load", stranger).json()["chats"] == []
+    history("delete", chat_id=second["chat_id"]).raise_for_status()
+
+
+def test_summary_title_follows_work_across_turns():
+    from src.chat_titles import summarize_chat
+    entries = [{"question": "Hi", "answer": "What can I help you with?"}]
+    assert summarize_chat(entries) == "Getting started"
+    entries.append({"question":"Which documents do I need for Vishwakarma?", "answer":"Here is the checklist."})
+    first = summarize_chat(entries)
+    assert "Vishwakarma" in first and "Documents" in first
+    entries.append({"question":"Can I use a cancelled cheque?", "answer":"Yes, that is bank proof."})
+    second = summarize_chat(entries)
+    assert "Vishwakarma" in second and "bank proof" in second.lower() and second != first
+    entries.append({"question":"Thanks!", "answer":"You're welcome."})
+    assert summarize_chat(entries) == second
+    assert "पात्रता" in summarize_chat([{"question":"मेरी पात्रता क्या है?", "answer":"", "lang":"hi"}])
+    assert summarize_chat([]) == ""
+
+
 def test_stateless_exchange_binds_code_browser_family_scopes_and_verifier(client):
     from src.sandbox_auth import digest
     who = citizen()

@@ -54,7 +54,7 @@
   function remember() {
     history.replaceState({...history.state, civicVisit:{mode, fid:flow.verified ? flow.fid : "", workspace:flow.workspace,
       selected:flow.selectedId, manual:flow.manual, member:flow.member?.member_id, scheme:flow.option?.scheme_id,
-      uploading:flow.uploading, audit:flow.result?.audit_id}}, "");
+      uploading:flow.uploading, audit:flow.result?.audit_id, chatId:flow.chatId}}, "");
   }
   function clearContext(keep = {}) {
     closeGateway(); typing=false; challenge=null;
@@ -100,7 +100,7 @@
     pending = true; message(typing ? "" : t("wait")); $("civicThread").setAttribute("aria-busy","true");
     paintGate();
     return Promise.resolve().then(() => task(signal)).then(focus => {
-      if (!signal.aborted) { message(); remember(); render(focus==="reply" ? "reply" : true); }
+      if (!signal.aborted) { message(); remember(); render(focus==="reply" ? "reply" : true); return true; }
     }).catch(err => { if (!signal.aborted) { render(); message(err.message, true); } })
       .finally(() => { if (!signal.aborted) { pending = false; $("civicThread").removeAttribute("aria-busy"); paintGate(); } });
   }
@@ -151,8 +151,11 @@
   function paintGate() {
     $("verificationGate").hidden=flow.workspace; $("verifiedWorkspace").hidden=!flow.workspace;
     $("historyControls").disabled=pending || !flow.member;
+    $("newSavedChat").disabled=$("historySave").disabled=pending || !flow.member;
+    $("chatContinue").disabled=pending || !flow.member;
+    $("gateResume").disabled=pending;
     $("historySaved").hidden=!flow.recovery;
-    $("historySave").hidden=$("historyResume").hidden=!!flow.recovery;
+    $("historySave").hidden=!!flow.recovery;
     $("historyKey").value=flow.recovery || "";
     $("historyNotice").hidden=!flow.historyError;
     $("historyNotice").textContent=flow.historyError ? t("historyError") : "";
@@ -233,7 +236,7 @@
     flow.member=flow.dossier.members.find(m=>m.member_id===preview.member_id);
     flow.preview=preview; flow.manual=!flow.connectedId; flow.workspace=true; flow.action="tracks";
     flow.turns=[openingTurn(preview)];
-    await loadHistory(signal);
+    await loadHistory(signal,visit?.chatId);
     const saved=eligible().find(row=>row.scheme_id===visit?.scheme);
     if (saved) {
       selectOption(saved);
@@ -260,13 +263,30 @@
     }
     return exchanges.slice(-50);
   }
-  async function historyAction(action,signal) {
-    const body={family_id:flow.fid,member_id:flow.member.member_id,action};
+  function continueSavedChat() {
+    if (flow.recovery) {
+      $("civicHistory").open=false;
+      $("civicThread").scrollTop=$("civicThread").scrollHeight;
+      $("civicQuery").focus();
+    } else {
+      $("civicHistory").open=true;
+      $("historyCode").focus();
+    }
+  }
+  async function historyAction(action,signal,chatId=flow.chatId || "") {
+    const body={family_id:flow.fid,member_id:flow.member.member_id,action,chat_id:chatId,target_lang:state.targetLang};
     if (action==="save") body.exchanges=savedExchanges();
     if (action==="resume") body.code=$("historyCode").value.trim();
     const data=await api("/api/copilot/history",body,signal);
-    flow.recovery=data.code; flow.historyError=false; $("historyCode").value="";
-    if (data.saved && (action==="load" || action==="resume")) {
+    const switching=["new","open","resume"].includes(action) && flow.chatId!==data.chat_id;
+    if (switching) {
+      flow.files={}; flow.option=null; flow.uploading=false; flow.result=null; flow.links=null;
+      $("civicNextScheme").replaceChildren(); $("civicQuery").value="";
+      if (flow.preview) flow.action="tracks";
+    }
+    flow.chats=data.chats || []; flow.chatId=data.chat_id; flow.recovery=data.code;
+    flow.historyError=false; $("historyCode").value="";
+    if (action==="delete" || (data.saved && ["load","resume","open","new"].includes(action))) {
       const turns=flow.preview ? [openingTurn(flow.preview)] : [];
       for (const entry of data.exchanges) {
         turns.push({role:"user",content:entry.question},
@@ -275,9 +295,33 @@
       flow.turns=turns;
     }
   }
-  async function loadHistory(signal) {
+  function switchChat(action,chatId) {
+    if (!flow.member || pending) return;
+    const saveDraft=!flow.recovery && savedExchanges().length>0;
+    if (saveDraft && !window.confirm(t("saveBeforeSwitch"))) return;
+    run(async signal=>{
+      if (saveDraft) await historyAction("save",signal);
+      await historyAction(action,signal,chatId);
+    })?.then(done=>{if (done) continueSavedChat();});
+  }
+  function paintChatList() {
+    const chats=flow.chats || [];
+    $("chatListEmpty").hidden=chats.length>0;
+    $("chatTitles").replaceChildren(...chats.map(chat=>{
+      const item=el("li");
+      const pick=button(chat.title || t("untitledChat"),()=>switchChat("open",chat.id),"");
+      if (chat.id===flow.chatId) pick.setAttribute("aria-current","true");
+      item.append(pick); return item;
+    }));
+  }
+  async function loadHistory(signal,previousId) {
+    flow.chats=[]; flow.chatId="";
     flow.recovery=""; flow.historyError=false; $("historyCode").value=""; $("civicHistory").open=false;
-    try { await historyAction("load",signal); }
+    try {
+      await historyAction("load",signal);
+      if (previousId && flow.chatId!==previousId && flow.chats.some(chat=>chat.id===previousId))
+        await historyAction("open",signal,previousId);
+    }
     catch (error) { if (signal.aborted) throw error; flow.historyError=true; }
   }
   function selectOption(row) {
@@ -438,6 +482,7 @@
   }
   function render(focus = false) {
     paintGate();
+    paintChatList();
     if (!flow.workspace) { $("civicThread").replaceChildren(); $("memberDirectory").replaceChildren(); return; }
     const family=flow.dossier;
     paintNextSteps();
@@ -525,7 +570,7 @@
       try {
         const previousMember=flow.member?.member_id;
         const turnId=crypto.randomUUID();
-        const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{turn_id:turnId,message:skipDigital ? "" : query,target_lang:state.targetLang,history,
+        const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{turn_id:turnId,history_code:flow.recovery || "",message:skipDigital ? "" : query,target_lang:state.targetLang,history,
           family_id:flow.fid,member_id:flow.member?.member_id || "",scheme_id:flow.preview ? $("civicNextScheme").value : "",
           manual_mode:flow.manual,page:flow.page,...extra},signal));
         if (flow.member && data.member_id && flow.member.member_id!==data.member_id) flow.turns=query ? [{role:"user",content:query}] : [];
@@ -533,6 +578,13 @@
         adoptReply(data); announce(data.reply);
         if (flow.member && previousMember!==flow.member.member_id) await loadHistory(signal);
         if (data.history_saved===false) flow.historyError=true;
+        if (data.history_saved && flow.chatId) {
+          const chat=flow.chats.find(item=>item.id===flow.chatId);
+          if (chat) {
+            if (data.chat_title) chat.title=data.chat_title;
+            flow.chats=[chat,...flow.chats.filter(item=>item!==chat)];
+          }
+        }
         if (data.action==="answer" || data.action==="policy") return "reply";
       } finally { if (!signal.aborted) typing=false; }
     });
@@ -599,14 +651,38 @@
     $("gateMember").onchange=e=>{ closeGateway(); flow.selectedId=e.target.value; flow.manual=false; paintGate(); remember(); };
     $("gateConnect").onclick=()=>launchGateway(false,true);
     $("gateSkip").onclick=()=>{ closeGateway(); flow.manual=true; paintGate(); remember(); message(t("manual")); };
-    $("gateContinue").onclick=()=>{closeGateway(); run(signal=>enterWorkspace(signal));};
+    function openChat() {
+      closeGateway();
+      run(signal=>enterWorkspace(signal))?.then(()=>{
+        if (flow.workspace && !$("gateResumeHint").hidden) {
+          $("gateResumeHint").hidden=true;
+          continueSavedChat();
+        }
+      });
+    }
+    $("gateContinue").onclick=openChat;
+    $("gateResume").onclick=()=>{
+      $("gateResumeHint").hidden=false;
+      if (flow.verified) openChat();
+      else $(challenge ? "gateOtp" : "gateFamilyId").focus();
+    };
+    $("chatContinue").onclick=()=>{
+      $("civicHistory").open=true;
+      $("historyCode").focus();
+    };
     $("gateSignOut").onclick=()=>{
       clearContext(); render(); $("gateFamilyId").focus();
       run(signal=>api("/api/auth/sandbox-signout",{},signal));
     };
     $("civicComposer").onsubmit=submitChat; $("civicMic").onclick=mic;
-    $("historySave").onclick=()=>run(signal=>historyAction("save",signal));
-    $("historyResume").onsubmit=e=>{e.preventDefault(); run(signal=>historyAction("resume",signal));};
+    $("newSavedChat").onclick=()=>switchChat("new");
+    $("historySave").onclick=()=>run(signal=>historyAction("save",signal))?.then(done=>{
+      if (done) { $("civicHistory").open=true; $("historyKey").focus(); }
+    });
+    $("historyResume").onsubmit=e=>{
+      e.preventDefault();
+      run(signal=>historyAction("resume",signal))?.then(resumed=>{if (resumed) continueSavedChat();});
+    };
     $("historyDelete").onclick=()=>{if (window.confirm(t("historyConfirm"))) run(signal=>historyAction("delete",signal));};
     $("civicPolicy").onclick=openPolicySimulatorModal;
     $("civicTrace").onclick=() => { $("civicTraceBody").replaceChildren(); drawTrace($("civicTraceBody")); $("civicTraceDialog").showModal(); };
