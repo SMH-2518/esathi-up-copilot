@@ -812,6 +812,7 @@ function resetVerificationState(contextLabel = "") {
     if (el) el.textContent = txt;
   });
   const preIds = {
+    edgeRedactionSummary: "Awaiting audit...",
     telemetryProvidersJson: '{ "status": "Awaiting audit" }',
     telemetryLocalOcrJson: '{ "status": "Awaiting scan" }',
     telemetryIdJson: '{ "status": "Awaiting audit" }',
@@ -824,6 +825,8 @@ function resetVerificationState(contextLabel = "") {
     const el = document.getElementById(id);
     if (el) el.textContent = txt;
   });
+  const aiProofGrid = document.getElementById("aiInputProofGrid");
+  if (aiProofGrid) aiProofGrid.innerHTML = "";
 
   // Re-seed Sathi chat thread cleanly so previous member audit context never bleeds
   state.messages = [];
@@ -1770,7 +1773,7 @@ async function runDocumentAudit() {
       document.getElementById("vernacularAudioBox").classList.remove("hidden");
     }
 
-    // Update Technical Audit Trace Drawer + Pipeline Millisecond Telemetry
+    // Update Technical Audit Trace Drawer + Pipeline Millisecond Telemetry + Edge Privacy Proof
     if (state.pipelineTelemetry) {
       const pt = state.pipelineTelemetry;
       const elPre = document.getElementById("telPreflightMs");
@@ -1782,8 +1785,9 @@ async function runDocumentAudit() {
       if (elRules) elRules.textContent = `${pt.rules_ms} ms`;
       if (elPii) elPii.textContent = `${pt.pii_retained_bytes ?? 0} B · DPDP`;
     }
+    renderEdgePrivacyProof(json.edge_redaction_stats);
     document.getElementById("telemetryProvidersJson").textContent = JSON.stringify(
-      { ...state.providers, pipeline_telemetry: state.pipelineTelemetry },
+      { ...state.providers, pipeline_telemetry: state.pipelineTelemetry, edge_redaction_stats: json.edge_redaction_stats ? { ...json.edge_redaction_stats, slots: undefined } : undefined },
       null,
       2
     );
@@ -1939,6 +1943,34 @@ function toggleSathiPopover(forceState) {
     pop.classList.add("hidden");
     fab.setAttribute("aria-expanded", "false");
   }
+}
+
+function renderEdgePrivacyProof(edgeStats) {
+  const sumEl = document.getElementById("edgeRedactionSummary");
+  const gridEl = document.getElementById("aiInputProofGrid");
+  if (!gridEl) return;
+  if (!edgeStats || !(edgeStats.slots || []).length) {
+    if (sumEl) sumEl.textContent = "Awaiting audit...";
+    gridEl.innerHTML = "";
+    return;
+  }
+  if (sumEl) {
+    sumEl.textContent = `Boxes Masked: ${edgeStats.boxes_masked} • QR Masked: ${edgeStats.qr_masked ? "Yes" : "No"} • Edge Redaction: ${edgeStats.edge_redaction_ms} ms • Engine: ${edgeStats.engine}`;
+  }
+  gridEl.innerHTML = "";
+  (edgeStats.slots || []).forEach((sl) => {
+    const tile = document.createElement("div");
+    tile.className = "ai-proof-tile bg-slate-950 p-1.5 rounded border border-slate-700 text-[10px]";
+    const imgHtml = sl.ai_input_preview_b64
+      ? `<img src="${sl.ai_input_preview_b64}" alt="AI input ${sl.slot_id}" class="w-full h-24 object-contain rounded bg-slate-900 mb-1">`
+      : "";
+    tile.innerHTML = `
+      ${imgHtml}
+      <div class="font-bold text-slate-200 truncate">${sl.slot_id}</div>
+      <div class="text-emerald-400">Boxes: ${sl.boxes_masked} • QR: ${sl.qr_masked ? "Masked" : "N/A"}</div>
+    `;
+    gridEl.appendChild(tile);
+  });
 }
 
 function renderPreflightProofGrid(slotMetrics) {

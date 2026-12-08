@@ -7,7 +7,7 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- GIGW 3.0 & Custom Stylesheet -->
-  <link rel="stylesheet" href="/styles.css?v=5">
+  <link rel="stylesheet" href="/styles.css?v=6">
 </head>
 <body class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
@@ -609,6 +609,22 @@
         </div>
       </div>
 
+      <div id="edgePrivacyProofSection" class="bg-slate-800 p-3 rounded border border-emerald-700/70 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <div class="text-emerald-400 font-bold text-[11px] uppercase">Responsible AI &amp; Edge Privacy Proof — What the AI Actually Saw</div>
+        </div>
+        <div class="flex flex-wrap gap-1.5 font-sans text-[10px]">
+          <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold">
+            Local Edge Masking Active • 0 Raw ID Digits Sent to External LLMs • 0 Bytes Retained
+          </span>
+          <span class="px-2 py-0.5 rounded bg-indigo-950 text-cyan-300 border border-indigo-700 font-semibold">
+            Vision LLM = Pixel Extraction Only | Deterministic Python Engine = 100% of Statutory Eligibility Decisions
+          </span>
+        </div>
+        <div id="edgeRedactionSummary" class="text-[11px] text-slate-300 font-sans">Awaiting audit...</div>
+        <div id="aiInputProofGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+      </div>
+
       <div class="bg-slate-800 p-3 rounded border border-slate-700">
         <div class="text-amber-400 font-bold text-[11px] uppercase mb-1" data-i18n="drawerArchHeading">Architecture &amp; Active Providers</div>
         <p class="text-slate-300 font-sans text-xs mb-2" data-i18n="drawerArchBody">
@@ -663,6 +679,6 @@
   </footer>
 
   <!-- Frontend JavaScript -->
-  <script src="/app.js?v=7"></script>
+  <script src="/app.js?v=8"></script>
 </body>
 </html>

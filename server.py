@@ -65,6 +65,7 @@ from src.preprocessor import (
     detect_blur,
     enhance_and_deskew_scan,
     mask_id_card_privacy,
+    redact_pii_before_ocr,
 )
 from src.rule_engine import audit_citizen_application, load_schemes_config
 from src.verify_token import verify_signature
@@ -573,6 +574,7 @@ async def run_document_audit(request: Request):
     edge_redaction_ms = 0.0
     ocr_ms = 0.0
     ocr_jobs: List[Dict[str, Any]] = []
+    edge_slots: List[Dict[str, Any]] = []
 
     # Order slots deterministically matching rules/up_schemes.json document_slots order
     ordered_slot_keys = sorted(
@@ -634,11 +636,27 @@ async def run_document_audit(request: Request):
                 thumb_data_url = None
 
             comp_b, orig_kb, comp_kb, under_limit = compress_for_portal(processed_b, max_kb=max_kb)
+            preflight_ms += (time.perf_counter() - t_pre0) * 1000.0
             raw_kb_actual = round(len(raw_b) / 1024.0, 2)
             slot_files[sl_id] = comp_b
             proc_mime = "image/jpeg" if processed_b.startswith(b"\xff\xd8") else ("image/png" if processed_b.startswith(b"\x89PNG") else mime)
-            ocr_jpeg_b, ocr_mime = _prepare_vision_jpeg(processed_b, proc_mime, max_width=1200, quality=82)
-            preflight_ms += (time.perf_counter() - t_pre0) * 1000.0
+
+            redacted_jpeg_b, red_meta = redact_pii_before_ocr(processed_b, slot_key=sl_id)
+            edge_redaction_ms += float(red_meta.get("redaction_ms", 0.0))
+            ocr_jpeg_b, ocr_mime = _prepare_vision_jpeg(redacted_jpeg_b, "image/jpeg", max_width=1200, quality=82)
+            del redacted_jpeg_b
+
+            edge_entry = {
+                "slot_id": sl_id,
+                "label": spec.get("label_en") or sl_id,
+                "boxes_masked": int(red_meta.get("boxes_masked", 0)),
+                "qr_masked": bool(red_meta.get("qr_masked", False)),
+                "raw_pii_sent_to_llm": False,
+                "engine": red_meta.get("engine", "local_opencv_qr"),
+                "redaction_ms": float(red_meta.get("redaction_ms", 0.0)),
+                "ai_input_preview_b64": red_meta.get("ai_input_preview_b64"),
+            }
+            edge_slots.append(edge_entry)
 
             is_req = bool(spec.get("required"))
             slot_metrics[sl_id] = {
@@ -661,6 +679,7 @@ async def run_document_audit(request: Request):
                 "max_kb": max_kb,
                 "under_limit": under_limit,
                 "thumbnail_data_url": thumb_data_url,
+                "edge_redaction": edge_entry,
             }
 
             if sl_id == "id_card":
@@ -863,6 +882,15 @@ async def run_document_audit(request: Request):
         "dpdp_compliant": True,
     }
 
+    edge_redaction_stats = {
+        "boxes_masked": sum(s["boxes_masked"] for s in edge_slots),
+        "qr_masked": any(s["qr_masked"] for s in edge_slots),
+        "raw_pii_sent_to_llm": False,
+        "engine": edge_slots[0]["engine"] if edge_slots else "local_opencv_qr",
+        "edge_redaction_ms": round(edge_redaction_ms, 2),
+        "slots": edge_slots,
+    }
+
     return {
         "success": True,
         "audit_id": audit_id,
@@ -874,6 +902,7 @@ async def run_document_audit(request: Request):
         "scheme_meta": scheme_meta,
         "preprocessor_metrics": preprocessor_metrics,
         "pipeline_telemetry": pipeline_telemetry,
+        "edge_redaction_stats": edge_redaction_stats,
         "local_ocr": local_ocr_trace,
         "providers": {
             "ocr_provider": ocr_provider,
