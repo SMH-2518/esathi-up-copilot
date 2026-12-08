@@ -113,6 +113,16 @@ def _acquire_web_and_custom_templates(templates: Dict[str, Path]) -> Dict[str, D
     raw_dir.mkdir(parents=True, exist_ok=True)
 
     for key, urls in WEB_TEMPLATE_SOURCES.items():
+        custom_hit = _find_custom_template(key)
+        if custom_hit is not None:
+            templates[key] = custom_hit
+            status_report[key] = {
+                "source": str(custom_hit.relative_to(ROOT)),
+                "status": "LOADED_CUSTOM_DROP",
+                "path": str(custom_hit.relative_to(ROOT)),
+                "zero_html_fallback": True,
+            }
+            continue
         out_png = TEMPLATE_DIR / f"scraped_{key}.png"
         if out_png.exists() and out_png.stat().st_size > 10_000:
             templates[key] = out_png
@@ -362,6 +372,13 @@ def _build_member_fields(
         "village_or_ward": f"{ward} ({area})",
         "address_line": f"{ward}, {tehsil}, {district}, UP",
         "state": str(household.get("state") or "Uttar Pradesh"),
+        "state_top": "UTTAR PRADESH",
+        "state_mid": "Uttar Pradesh",
+        "state_short": "Uttar",
+        "fasli_year": "1433-1438 (2025-2031)",
+        "khata_number": f"00{fid_digits[-3:]}" if len(fid_digits) >= 3 else "00142",
+        "khasra_number": "418 / 2K",
+        "land_area": "1.4500 Hectare",
         "annual_income": _fmt_inr(income),
         "annual_income_broken": "₹2,45,000/-",
         "issue_date": issue_dt,
@@ -394,7 +411,7 @@ def _clean_previous_kits() -> None:
 
 
 def _clean_erase_region(img: np.ndarray, box: List[int]) -> np.ndarray:
-    """Use paper-median + subtle Gaussian grain for large wipes (>4000 px) to eliminate grey Telea smears."""
+    """Use paper-median + subtle Gaussian grain + 3px feathered edge blend for erase boxes >2500 px."""
     x0, y0, x1, y1 = [int(v) for v in box]
     h, w = img.shape[:2]
     x0, y0 = max(0, x0), max(0, y0)
@@ -402,7 +419,7 @@ def _clean_erase_region(img: np.ndarray, box: List[int]) -> np.ndarray:
     bw, bh = x1 - x0, y1 - y0
     if bw <= 0 or bh <= 0:
         return img
-    if bw * bh <= 4000:
+    if bw * bh <= 2500:
         return inpaint_region(img, [x0, y0, x1, y1])
 
     pad = 6
@@ -423,10 +440,25 @@ def _clean_erase_region(img: np.ndarray, box: List[int]) -> np.ndarray:
         med = np.array([242.0, 242.0, 240.0])
 
     rng = np.random.default_rng(abs((x0 * 31 + y0 * 17 + bw)) % 100000)
-    grain = rng.normal(0.0, 2.5, (bh, bw, 3))
-    patch = np.clip(med.reshape(1, 1, 3) + grain, 0, 255).astype(np.uint8)
+    grain = rng.normal(0.0, 2.0, (bh, bw, 3))
+    patch = np.clip(med.reshape(1, 1, 3) + grain, 0, 255).astype(np.float32)
+
+    # 3px feathered edge blend around erase box so patch merges invisibly with paper
+    alpha = np.ones((bh, bw), dtype=np.float32)
+    feather = min(3, bw // 3, bh // 3)
+    if feather >= 1:
+        for f_i in range(feather):
+            w_edge = (f_i + 1) / float(feather + 1)
+            alpha[f_i, :] = np.minimum(alpha[f_i, :], w_edge)
+            alpha[bh - 1 - f_i, :] = np.minimum(alpha[bh - 1 - f_i, :], w_edge)
+            alpha[:, f_i] = np.minimum(alpha[:, f_i], w_edge)
+            alpha[:, bw - 1 - f_i] = np.minimum(alpha[:, bw - 1 - f_i], w_edge)
+    alpha3 = alpha[..., None]
+
     out = img.copy()
-    out[y0:y1, x0:x1] = patch
+    orig_roi = out[y0:y1, x0:x1].astype(np.float32)
+    blended = orig_roi * (1.0 - alpha3) + patch * alpha3
+    out[y0:y1, x0:x1] = np.clip(blended, 0, 255).astype(np.uint8)
     return out
 
 
