@@ -198,7 +198,7 @@ def test_v2_ui_markers_present_in_html_and_js():
         "auditProgressStepper",
         "unitEconomicsCard",
         "policySimulatorModal",
-        "/app.js?v=9",
+        'src="/app.js?',
     ]:
         assert marker in html_src, f"Missing marker in frontend/index.html: {marker}"
 

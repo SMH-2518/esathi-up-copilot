@@ -28,11 +28,12 @@ import shutil
 import time
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
+import secrets
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel
@@ -52,6 +53,7 @@ from src.family_id import (
     proactive_family_audit,
     simulate_citizen_eligibility,
 )
+from src.guided_copilot import guided_upload_evidence, make_copilot_router
 from src.languages import LANGUAGES_REGISTRY, is_rtl_language
 from src.local_ocr import extract_raw_text_local
 from src.pdf_generator import (
@@ -70,7 +72,9 @@ from src.preprocessor import (
 )
 from src.rule_engine import audit_citizen_application, load_schemes_config
 from src.verify_token import verify_signature
-from src.vernacular_client import VernacularClient
+from src.sandbox_auth import router as sandbox_auth_router
+from src.copilot_turns import Turn, turn_reply
+from src.vernacular_client import CopilotContext, VernacularClient, suggested_action
 
 load_dotenv()
 
@@ -81,6 +85,8 @@ DEMO_ASSETS_DIR = ROOT / "demo_assets"
 AUDIT_SESSION_TTL_SECONDS = 10 * 60
 AUDIT_SESSION_MAX_ITEMS = 3
 AUDIT_SESSIONS: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+DIGITAL_SESSION_MAX_ITEMS = 128
+DIGITAL_AUDIT_SESSIONS: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
 _AUDIT_SEMAPHORE = asyncio.Semaphore(1)
 
 app = FastAPI(
@@ -116,40 +122,68 @@ if (FRONTEND_DIR / "styles.css").exists() or (FRONTEND_DIR / "app.js").exists():
 
 
 def _prune_audit_sessions() -> None:
-    """Evict expired (>30 min) or excess (>100) in-memory audit sessions."""
+    """Evict expired in-memory audit sessions."""
     now = time.time()
-    expired_keys = [
-        k for k, v in AUDIT_SESSIONS.items()
-        if (now - v.get("created_at", 0)) > AUDIT_SESSION_TTL_SECONDS
-    ]
-    for k in expired_keys:
-        AUDIT_SESSIONS.pop(k, None)
-    while len(AUDIT_SESSIONS) >= AUDIT_SESSION_MAX_ITEMS:
-        AUDIT_SESSIONS.popitem(last=False)
+    for sessions in (AUDIT_SESSIONS, DIGITAL_AUDIT_SESSIONS):
+        expired = [key for key, value in sessions.items() if now - value.get("created_at", 0) > AUDIT_SESSION_TTL_SECONDS]
+        for key in expired:
+            sessions.pop(key, None)
 
 
 def _save_audit_session(payload: Dict[str, Any]) -> str:
-    """Store an audit session in RAM under a UUID key."""
+    """Bound small digital record sessions independently from uploaded image packets."""
     _prune_audit_sessions()
+    if payload.get("digital_records") and not payload.get("slot_files"):
+        while len(DIGITAL_AUDIT_SESSIONS) >= DIGITAL_SESSION_MAX_ITEMS:
+            DIGITAL_AUDIT_SESSIONS.popitem(last=False)
+        return _store_session(DIGITAL_AUDIT_SESSIONS, payload)
+    while len(AUDIT_SESSIONS) >= AUDIT_SESSION_MAX_ITEMS:
+        AUDIT_SESSIONS.popitem(last=False)
+    return _store_session(AUDIT_SESSIONS, payload)
+
+
+def _store_session(sessions, payload):
     audit_id = str(uuid.uuid4())
     payload["created_at"] = time.time()
-    AUDIT_SESSIONS[audit_id] = payload
+    sessions[audit_id] = payload
     return audit_id
+
+
+def _lookup_audit_session(audit_id):
+    _prune_audit_sessions()
+    return AUDIT_SESSIONS.get(audit_id) or DIGITAL_AUDIT_SESSIONS.get(audit_id)
 
 
 def _get_valid_audit_session(audit_id: Optional[str]) -> Dict[str, Any]:
     """Retrieve a valid, non-expired audit session or raise HTTP 400."""
-    _prune_audit_sessions()
-    if not audit_id or audit_id not in AUDIT_SESSIONS:
+    session = _lookup_audit_session(audit_id)
+    if session is None:
         raise HTTPException(
             status_code=400,
             detail="Invalid or expired audit_id. Please run a document audit in Step 2 first.",
         )
-    return AUDIT_SESSIONS[audit_id]
+    return session
+
+
+app.include_router(make_copilot_router(_save_audit_session, _get_valid_audit_session))
+app.include_router(sandbox_auth_router)
+
+
+@app.post("/api/copilot/message")
+def copilot_message(req: Turn, request: Request, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return turn_reply(req, request, vernacular)
+
+
+@app.get("/consent-gateway.html")
+async def consent_gateway():
+    return FileResponse(FRONTEND_DIR / "consent-gateway.html", media_type="text/html",
+                        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
 # Pydantic Request Models
 class ChatRequest(BaseModel):
+    copilot_context: Optional[CopilotContext] = None
     query: str
     conversation_history: List[Dict[str, str]] = []
     audit_result: Optional[Dict[str, Any]] = None
@@ -207,6 +241,8 @@ async def health_check():
     return {
         "status": "ok",
         "service": "esathi-up-copilot",
+        "revision": os.getenv("RENDER_GIT_COMMIT", ""),
+        "deploy_id": os.getenv("RENDER_DEPLOY_ID") or None,
         "ocr_primary_provider": extractor.primary_provider,
         "gemini_models": list(GEMINI_VISION_MODELS),
         "groq_vision_models": list(GROQ_VISION_MODELS),
@@ -525,11 +561,19 @@ async def run_document_audit(request: Request):
             clean_key = "handwritten_slip"
         uploaded_raw[clean_key] = (raw_b, mime)
 
-    if "id_card" not in uploaded_raw or len(uploaded_raw["id_card"][0]) < 100:
+    member_id = _form_str("guided_member_id")
+    digital_records = {}
+    if member_id:
+        required = [s["slot_id"] for s in scheme_slots if s["required"]]
+        family, digital_records = guided_upload_evidence(request, fam_str, member_id, scheme_str, required, uploaded_raw)
+        cat_str, area_str = family["caste_category"], family["residence_area"]
+        as_of_date_str = ""
+
+    if "id_card" not in digital_records and ("id_card" not in uploaded_raw or len(uploaded_raw["id_card"][0]) < 100):
         raise HTTPException(status_code=400, detail="Missing or invalid Identity Card upload.")
 
     requires_income_upload = (matched_cfg is None) or ("income_cert" in slot_spec_by_id)
-    if requires_income_upload and ("income_cert" not in uploaded_raw or len(uploaded_raw["income_cert"][0]) < 100):
+    if requires_income_upload and "income_cert" not in digital_records and ("income_cert" not in uploaded_raw or len(uploaded_raw["income_cert"][0]) < 100):
         raise HTTPException(status_code=400, detail="Missing or invalid Income Certificate upload.")
 
     if not extractor.is_available():
@@ -598,9 +642,9 @@ async def run_document_audit(request: Request):
                         ex_type = job["spec"].get("extractor_type")
                         sl_id = job["sl_id"]
                         if ex_type == "identity" and sl_id == "id_card":
-                            return job, IdentityDocData()
+                            return job, IdentityDocData(full_name="", extraction_confidence=0)
                         if ex_type == "income_cert" and sl_id == "income_cert":
-                            return job, IncomeCertData()
+                            return job, IncomeCertData(applicant_name="", extraction_confidence=0)
                         return job, {"error": f"Blurry image failed OCR: {ocr_err}"}
                     raise
 
@@ -791,7 +835,17 @@ async def run_document_audit(request: Request):
         del ocr_jobs, job_outputs
         gc.collect()
 
+    for slot, record in digital_records.items():
+        fields = record["fields"]
+        model = {"id_card": IdentityDocData, "income_cert": IncomeCertData}.get(slot)
+        extracted_models[slot] = model(**fields) if model else fields
+        extracted_dicts[slot] = fields
+
     id_data: IdentityDocData = extracted_models["id_card"]
+    rule_slots = dict(extracted_models)
+    if member_id:
+        selected = next(m for m in family["members"] if m["member_id"] == member_id)
+        rule_slots["family_id_roster"] = {"holder_name": selected["name"]}
     inc_data: IncomeCertData = extracted_models.get("income_cert") or IncomeCertData(
         applicant_name=id_data.full_name or "",
         issuing_state=id_data.state,
@@ -816,8 +870,8 @@ async def run_document_audit(request: Request):
         residence_area=area_str,
         as_of_date=audit_date,
         target_scheme_id=scheme_str or None,
-        extracted_slots=extracted_models,
-        uploaded_slot_ids=list(slot_files.keys()) if scheme_str else None,
+        extracted_slots=rule_slots,
+        uploaded_slot_ids=[*slot_files, *digital_records] if scheme_str else None,
         slot_metrics=slot_metrics,
     )
     rules_ms = (time.perf_counter() - t_rules0) * 1000.0
@@ -904,6 +958,9 @@ async def run_document_audit(request: Request):
     # Store audited session + in-RAM processed files (zero disk writes)
     audit_id = _save_audit_session({
         "audit_result": audit_res,
+        "translated_checks": translated_checks,
+        "copy_paste_fields": copy_paste_fields,
+        "language": lang_str,
         "applicant_data": applicant_data_payload,
         "family_id": fam_str,
         "scheme_id": resolved_scheme_id,
@@ -913,6 +970,7 @@ async def run_document_audit(request: Request):
         "scheme_meta": scheme_meta,
         "extracted_slots": extracted_models,
         "slot_files": slot_files,
+        "digital_records": digital_records,
         "tracking_id": None,
     })
 
@@ -958,6 +1016,7 @@ async def run_document_audit(request: Request):
     usd_cost = (token_prompt_total * 0.075 / 1_000_000.0) + (token_comp_total * 0.30 / 1_000_000.0)
     inr_cost = round(usd_cost * 86.0, 4)
     unit_economics = {
+        "modeled_estimate": True,
         "prompt_tokens": token_prompt_total,
         "completion_tokens": token_comp_total,
         "total_tokens": token_prompt_total + token_comp_total,
@@ -967,6 +1026,12 @@ async def run_document_audit(request: Request):
         "avg_tehsil_resubmission_days_saved": 21 if audit_res.overall_status == "REJECTION_RISK_DETECTED" else 14,
         "provider_rate_card": "Gemini Flash-Lite ($0.075/1M in, $0.30/1M out @ INR 86/USD)",
     }
+
+    if member_id:
+        # Retain small proof previews with the same TTL as the user's guided review.
+        session = _get_valid_audit_session(audit_id)
+        session.update(pipeline_telemetry=pipeline_telemetry, edge_redaction_stats=edge_redaction_stats,
+                       unit_economics=unit_economics)
 
     return {
         "success": True,
@@ -1006,25 +1071,52 @@ async def run_document_audit(request: Request):
     }
 
 
+class ResumeAuditRequest(BaseModel):
+    audit_id: str
+
+
+@app.post("/api/audit/resume")
+async def resume_document_audit(req: ResumeAuditRequest):
+    """Restore the review from the existing expiring audit session after a reload."""
+    session = _get_valid_audit_session(req.audit_id)
+    audit = session["audit_result"].model_dump()
+    audit["document_checks"] = session.get("translated_checks", audit["document_checks"])
+    return JSONResponse({
+        "audit_result": audit,
+        "pipeline_telemetry": session.get("pipeline_telemetry"),
+        "edge_redaction_stats": session.get("edge_redaction_stats"),
+        "unit_economics": session.get("unit_economics"),
+        "language": session.get("language", "en"),
+        "scheme_meta": session.get("scheme_meta"),
+        "scheme_name": session.get("scheme_name"),
+        "copy_paste_fields": session.get("copy_paste_fields", []),
+        "tracking_id": session.get("tracking_id"),
+    }, headers={"Cache-Control": "no-store"})
+
+
 @app.post("/api/chat")
 async def chat_with_sathi(req: ChatRequest):
     """Grounded multi-turn Sathi assistant with real audit_result & conversation_history."""
     active_audit = req.audit_result
     active_scheme = req.selected_scheme or ({"scheme_id": req.scheme_id} if req.scheme_id else None)
-    if req.audit_id and req.audit_id in AUDIT_SESSIONS:
-        sess = AUDIT_SESSIONS[req.audit_id]
+    sess = _lookup_audit_session(req.audit_id) if req.audit_id else None
+    if sess:
         active_audit = sess["audit_result"]
         if not active_scheme and sess.get("scheme_id"):
             active_scheme = {"scheme_id": sess["scheme_id"]}
 
-    ans = vernacular.explain_fine_print_conversational(
-        citizen_query=req.query,
-        audit_result=active_audit,
-        household_data=req.household_data,
-        conversation_history=(req.conversation_history or [])[-6:],
-        target_lang=req.target_lang,
-        selected_scheme=active_scheme,
-    )
+    history = (req.conversation_history or [])[-6:]
+    action = suggested_action(req.query)
+    if req.copilot_context is not None:
+        ans = await asyncio.to_thread(
+            vernacular.guided_chat, req.query, req.copilot_context, history, req.target_lang, action,
+        )
+    else:
+        ans = await asyncio.to_thread(
+            vernacular.explain_fine_print_conversational, citizen_query=req.query, audit_result=active_audit,
+            household_data=req.household_data, conversation_history=history,
+            target_lang=req.target_lang, selected_scheme=active_scheme,
+        )
 
     reply_text = ans.get("reply_text") or ans.get("reply") or ""
     audio_bytes = ans.get("audio_bytes")
@@ -1040,6 +1132,7 @@ async def chat_with_sathi(req: ChatRequest):
 
     return {
         "reply": reply_text,
+        "suggested_action": action,
         "audio_data_url": audio_data_url,
         "mime_type": audio_mime,
         "provider": provider,
@@ -1078,18 +1171,13 @@ async def file_application_on_edistrict(req: FileApplicationRequest):
         )
 
     now = datetime.now()
-    tracking_id = f"UP-2026-EDIST-{now.strftime('%m%d%H%M%S')}"
+    tracking_id = f"UP-{now:%Y}-EDIST-{now:%m%d%H%M%S}-{secrets.token_hex(3).upper()}"
     session["tracking_id"] = tracking_id
     if req.scheme_name:
         session["scheme_name"] = req.scheme_name
 
-    scheme_name = session["scheme_name"]
-    citizen_name = session["applicant_data"].get("full_name") or "Applicant"
-
     confirmation_en = (
-        f"Congratulations {citizen_name}! Your application for {scheme_name} has been successfully submitted "
-        f"to the Government of Uttar Pradesh e-District Portal. Your official tracking number is {tracking_id}. "
-        f"You can now download your signed Application Form and Acknowledgement Receipt."
+        "Pre-Audit Package Finalized (Sandbox Assisted Filing Ready — Not Directly Submitted to Live Govt Portal)"
     )
     adv = vernacular.process_vernacular_advisory(confirmation_en, target_lang=req.target_lang)
     audio_data_url = None
@@ -1107,7 +1195,7 @@ async def file_application_on_edistrict(req: FileApplicationRequest):
         "audio_data_url": audio_data_url,
         "mt_provider": adv.get("mt_provider"),
         "tts_provider": adv.get("tts_provider"),
-        "status": "SUBMITTED_SUCCESSFULLY",
+        "status": "PRE_AUDIT_PACKAGE_FINALIZED",
     }
 
 
@@ -1138,6 +1226,7 @@ async def download_scheme_application_pdf(
         tracking_id=actual_tracking_id,
         family_id=session["family_id"],
         extracted_slots=session.get("extracted_slots"),
+        verify_base_url=session.get("verify_base_url"),
     )
     return Response(
         content=pdf_bytes,
@@ -1195,6 +1284,7 @@ async def download_edistrict_receipt_pdf(
         audit_result=audit_res,
         tracking_id=actual_tracking_id,
         family_id=session["family_id"],
+        verify_base_url=session.get("verify_base_url"),
     )
     return Response(
         content=pdf_bytes,

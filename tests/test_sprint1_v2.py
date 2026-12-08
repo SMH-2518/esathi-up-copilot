@@ -162,6 +162,26 @@ def test_pre_ocr_edge_pii_redaction_blacks_out_grouped_digits_before_vision():
     assert g2 not in ocr_after
 
 
+def test_number_box_patterns_and_padding(monkeypatch):
+    from src import preprocessor
+
+    first = (12, 14, 38, 26)
+    words = [("UID: 1234-5678-9012", first), ("123456789012", (12, 38, 88, 50)),
+             ("1234", (12, 62, 35, 73)), ("5678", (40, 63, 63, 74)), ("9012", (69, 62, 92, 73)),
+             ("1234", (12, 90, 35, 101)), ("5678", (40, 111, 63, 122)), ("9012", (69, 90, 92, 101))]
+    monkeypatch.setattr(preprocessor, "local_text_boxes", lambda _: (words, "local_opencv_rapidocr"))
+    image = np.full((140, 120, 3), 255, dtype=np.uint8)
+    encoded, meta = preprocessor.redact_pii_before_ocr(image, "income_cert")
+    assert meta["boxes_masked"] == 3
+    preview = base64.b64decode(meta["ai_input_preview_b64"].split(",", 1)[1])
+    for payload in (encoded, preview):
+        gray = cv2.imdecode(np.frombuffer(payload, np.uint8), cv2.IMREAD_GRAYSCALE)
+        assert gray[10:31, 8:43].max() < 35
+        assert gray[37:51, 12:89].max() < 35
+        assert gray[62:74, 12:93].max() < 35
+        assert gray[88:103, 12:93].min() > 220
+
+
 def test_frontend_v2_sprint1_hooks_and_reset():
     app_js = (ROOT / "frontend" / "app.js").read_text(encoding="utf-8")
     index_html = (ROOT / "frontend" / "index.html").read_text(encoding="utf-8")

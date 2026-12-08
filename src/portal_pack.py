@@ -94,6 +94,16 @@ def _wrap_jpeg_in_pdf_strict(raw_bytes: bytes, max_kb: int) -> bytes:
     return pdf_bytes
 
 
+def _sandbox_record_pdf(slot: str, record: dict) -> bytes:
+    lines = ["e-Sathi sandbox digital record", "Simulated issuer data for demonstration only.", "",
+             slot.replace("_", " ").title(), f"Issuer: {record['issuer']}", f"Reference: {record['record_id']}", ""]
+    lines.extend(f"{key.replace('_', ' ').title()}: {value}" for key, value in record["fields"].items())
+    with fitz.open() as doc:
+        page = doc.new_page()
+        page.insert_text((48, 64), "\n".join(lines), fontsize=11)
+        return doc.tobytes(deflate=True)
+
+
 def build_portal_pack_zip(session: Dict[str, Any]) -> bytes:
     """Build an in-memory Portal-Ready Attachments ZIP for an APPLICATION_READY audit session."""
     raw_audit = session.get("audit_result")
@@ -148,6 +158,7 @@ def build_portal_pack_zip(session: Dict[str, Any]) -> bytes:
             tracking_id=tracking_id,
             family_id=family_id,
             extracted_slots=extracted_slots,
+            verify_base_url=session.get("verify_base_url"),
         )
         zf.writestr("00_Filled_Application_Form.pdf", form_pdf)
         guide_lines.append(f"  - 00_Filled_Application_Form.pdf ({len(form_pdf) / 1024:.1f} KB)")
@@ -157,14 +168,19 @@ def build_portal_pack_zip(session: Dict[str, Any]) -> bytes:
         for idx, slot in enumerate(ordered_slots, start=1):
             slot_id = slot.get("slot_id")
             raw_bytes = slot_files.get(slot_id)
-            if not raw_bytes:
+            record = (session.get("digital_records") or {}).get(slot_id)
+            if not raw_bytes and record is None:
                 continue
 
             portal_fmt = (slot.get("portal_format") or "pdf").lower()
             max_kb = int(slot.get("max_kb") or 100)
             export_name = slot.get("export_filename") or f"{idx:02d}_{slot_id}.{portal_fmt}"
 
-            if portal_fmt in ("jpg", "jpeg"):
+            if record is not None:
+                out_bytes = _sandbox_record_pdf(slot_id, record)
+                if portal_fmt != "pdf" or len(out_bytes) > max_kb * 1024:
+                    raise ValueError(f"Sandbox record exceeds the portal specification for {slot_id}.")
+            elif portal_fmt in ("jpg", "jpeg"):
                 out_bytes = _compress_image_strict(raw_bytes, max_bytes=max_kb * 1024, max_dim=900)
             else:
                 out_bytes = _wrap_jpeg_in_pdf_strict(raw_bytes, max_kb=max_kb)

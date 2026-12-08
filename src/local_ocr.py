@@ -6,6 +6,7 @@ Gracefully reports available=False if the system tesseract binary is absent.
 
 from __future__ import annotations
 
+import math
 import gc
 import importlib.util
 import io
@@ -65,7 +66,7 @@ def is_tesseract_available() -> bool:
 
 def is_rapidocr_available() -> bool:
     """Return True if optional RapidOCR wheel is installed (checked without importing heavy ONNX at startup)."""
-    return importlib.util.find_spec("rapidocr") is not None
+    return importlib.util.find_spec("rapidocr") is not None or importlib.util.find_spec("rapidocr_onnxruntime") is not None
 
 
 def is_local_ocr_available() -> bool:
@@ -84,7 +85,11 @@ def _get_rapidocr_engine() -> Any:
                         from rapidocr import RapidOCR as _RapidOCRCls  # type: ignore[import-untyped]
                         RapidOCR = _RapidOCRCls
                     except ImportError:
-                        return None
+                        if not importlib.util.find_spec("rapidocr_onnxruntime"):
+                            return None
+                        from rapidocr_onnxruntime import RapidOCR as BundledRapidOCR
+                        _RAPIDOCR_INSTANCE = BundledRapidOCR()
+                        return _RAPIDOCR_INSTANCE
                 _RAPIDOCR_INSTANCE = RapidOCR(
                     params={
                         "Global.use_cls": False,
@@ -98,16 +103,47 @@ def _get_rapidocr_engine() -> Any:
     return _RAPIDOCR_INSTANCE
 
 
-def _extract_via_rapidocr(image_bytes: bytes) -> Dict[str, Any]:
-    """Run low-RAM in-memory ONNX CPU OCR (<=1050px cap for 512MB Render RSS safety)."""
+def rapidocr_text_boxes(bgr_image):
+    """Return detected text and bounds in the caller's image coordinates."""
     engine = _get_rapidocr_engine()
     if engine is None:
-        return {
-            "raw_text": "",
-            "char_count": 0,
-            "engine": RAPIDOCR_ENGINE_NAME,
-            "available": False,
-        }
+        raise RuntimeError("Local text redaction requires Tesseract or RapidOCR.")
+    with _RAPIDOCR_LOCK:
+        result = engine(bgr_image)
+    if isinstance(result, tuple):
+        rows = result[0] or []
+        detections = ((row[0], row[1]) for row in rows)
+    else:
+        detections = zip(result.boxes, result.txts) if result.txts is not None else ()
+    words = []
+    for polygon, text in detections:
+        xs, ys = zip(*polygon)
+        words.append((str(text), (math.floor(min(xs)), math.floor(min(ys)),
+                                  math.ceil(max(xs)), math.ceil(max(ys)))))
+    return words
+
+
+def local_text_boxes(bgr_image):
+    """Read boxes from a local engine. Fail closed if neither engine can run."""
+    if is_tesseract_available():
+        try:
+            data = pytesseract.image_to_data(
+                bgr_image[:, :, ::-1], lang="eng", config="--oem 1 --psm 6",
+                output_type=pytesseract.Output.DICT,
+            )
+            words = []
+            for i, text in enumerate(data["text"]):
+                if text.strip():
+                    x, y = data["left"][i], data["top"][i]
+                    words.append((text.strip(), (x, y, x + data["width"][i], y + data["height"][i])))
+            return words, "local_opencv_tesseract"
+        except (OSError, RuntimeError):
+            pass
+    return rapidocr_text_boxes(bgr_image), "local_opencv_rapidocr"
+
+
+def _extract_via_rapidocr(image_bytes: bytes) -> Dict[str, Any]:
+    """Run low-RAM in-memory ONNX CPU OCR (<=1050px cap for 512MB Render RSS safety)."""
     try:
         import numpy as np
 
@@ -116,10 +152,8 @@ def _extract_via_rapidocr(image_bytes: bytes) -> Dict[str, Any]:
             if max(im_rgb.size) > 1050:
                 im_rgb.thumbnail((1050, 1050), Image.Resampling.LANCZOS)
             arr = np.array(im_rgb)
-        with _RAPIDOCR_LOCK:
-            res = engine(arr)
-        txts = list(getattr(res, "txts", None) or [])
-        cleaned = "\n".join(str(t).strip() for t in txts if str(t).strip()).strip()
+        words = rapidocr_text_boxes(arr[:, :, ::-1].copy())
+        cleaned = "\n".join(text.strip() for text, _ in words if text.strip())
         del arr
         gc.collect()
         return {

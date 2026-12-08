@@ -5,17 +5,22 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import secrets
 from typing import Dict
 from urllib.parse import urlencode
 
 
+_LOCAL_SIGNING_SECRET = secrets.token_hex(32)
+
+
 def _get_verify_secret() -> str:
-    """Derive a stable HMAC secret from environment without exposing API keys."""
-    for env_key in ("VERIFY_HMAC_SECRET", "SESSION_SECRET", "GEMINI_API_KEY", "GROQ_API_KEY"):
-        val = (os.environ.get(env_key) or "").strip()
-        if val:
-            return hashlib.sha256(f"esathi-verify:{val}".encode("utf-8")).hexdigest()
-    return "esathi-up-copilot-stateless-verify-v1"
+    configured = os.getenv("VERIFY_HMAC_SECRET", "").strip()
+    if configured:
+        # Preserve signatures issued with an explicitly configured signing key.
+        return hashlib.sha256(f"esathi-verify:{configured}".encode("utf-8")).hexdigest()
+    if os.getenv("RENDER", "").lower() == "true" or os.getenv("ESATHI_ENV", "").lower() == "production":
+        raise RuntimeError("VERIFY_HMAC_SECRET is required for production receipt signing.")
+    return _LOCAL_SIGNING_SECRET
 
 
 def compute_verify_signature(
@@ -44,7 +49,10 @@ def verify_signature(
     """Constant-time validation of stateless QR verification signature."""
     if not tracking_id or not sig:
         return False
-    expected = compute_verify_signature(tracking_id, scheme, score, status)
+    try:
+        expected = compute_verify_signature(tracking_id, scheme, score, status)
+    except RuntimeError:
+        return False
     return hmac.compare_digest(str(sig).strip().lower(), expected.lower())
 
 
@@ -53,7 +61,7 @@ def build_verify_url(
     scheme: str,
     score: int | str,
     status: str,
-    base_url: str = "https://esathi-up-copilot.vercel.app",
+    base_url: str | None = None,
 ) -> str:
     """Build a zero-PII signed verification URL suitable for QR embedding."""
     sig = compute_verify_signature(tracking_id, scheme, score, status)
@@ -64,5 +72,5 @@ def build_verify_url(
         "status": str(status),
         "sig": sig,
     }
-    clean_base = base_url.rstrip("/")
+    clean_base = ("https://esathi-up-copilot.vercel.app" if base_url is None else base_url).rstrip("/")
     return f"{clean_base}/verify?{urlencode(params)}"

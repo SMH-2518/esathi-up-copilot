@@ -156,8 +156,8 @@ def test_all_eight_offline_pdfs_render_via_official_overlay():
         out_doc.close()
 
 
-def test_ingest_forms_sets_official_overlay_and_online_replica_modes():
-    manifest = ingest_forms.run_ingestion()
+def test_ingest_forms_sets_official_overlay_and_online_replica_modes(ingested_manifest):
+    manifest = ingested_manifest
     assert manifest["total_schemes"] == 11
     for sid in OFFLINE_SCHEMES:
         entry = manifest["schemes"][sid]

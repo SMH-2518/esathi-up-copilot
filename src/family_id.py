@@ -359,6 +359,7 @@ def proactive_family_audit(
 
         eligible_schemes: List[Dict[str, Any]] = []
         rejected_explanations: List[str] = []
+        blocked_statutory = []
 
         for s in schemes_list:
             scheme_id = s.get("scheme_id")
@@ -373,6 +374,7 @@ def proactive_family_audit(
 
             matched = False
             reason = ""
+            previous_rejections = len(rejected_explanations)
 
             if scheme_id == "up_post_matric_obc":
                 if category in allowed_cats and is_student and _is_post_class10(edu_level):
@@ -531,6 +533,10 @@ def proactive_family_audit(
                         reason = f"Artisan trade '{canonical_trade}' in 25 notified crafts, no toolkit cooldown conflict."
 
             if not matched:
+                blocked_statutory.extend(
+                    {"scheme_id": scheme_id, "scheme_name": s["scheme_name"], "reason": rejection}
+                    for rejection in rejected_explanations[previous_rejections:]
+                )
                 continue
 
             slot_labels = [
@@ -580,6 +586,7 @@ def proactive_family_audit(
             "education_level": edu_level,
             "eligible_schemes": eligible_schemes,
             "rejected_explanations": rejected_explanations,
+            "blocked_statutory": blocked_statutory,
             "proactive_alert": proactive_alert,
         })
 

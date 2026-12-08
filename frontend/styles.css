@@ -553,6 +553,126 @@ body.high-contrast .ai-proof-tile {
   color: #FFFFFF !important;
 }
 
+/* First-visit language selection */
+.copilot-typing {width:fit-content;padding:.55rem .8rem;border:1px solid var(--c-line);border-radius:6px;color:var(--c-ink);background:var(--c-card)}
+.copilot-typing::after {content:"";display:inline-block;width:.5rem;height:.5rem;margin-inline-start:.5rem;border-radius:100%;background:currentColor;animation:copilot-pulse .9s ease-in-out infinite alternate}
+@keyframes copilot-pulse {from{opacity:.25}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.copilot-typing::after{animation:none}}
+.copilot-consent-frame {width:100%;height:min(32rem,65vh);border:1px solid var(--c-line);border-radius:6px;background:white}
+.bot-card .copilot-facts {list-style:disc;padding-inline-start:1.35rem;margin:.45rem 0}
+#languageWelcome {
+  box-sizing: border-box;
+  width: min(31rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #dcd7e6;
+  border-radius: 1.4rem;
+  background: #fffcf7;
+  color: #2e2445;
+  box-shadow: 0 1.5rem 5rem rgb(17 9 39 / 32%);
+}
+#languageWelcome::backdrop {
+  background: rgb(24 17 43 / 53%);
+  backdrop-filter: blur(4px);
+}
+.language-welcome-heading {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 2.25rem clamp(1.25rem, 5vw, 2rem) 1.65rem;
+  color: #fffaf1;
+  background: linear-gradient(115deg, #29194e, #493168);
+  border-bottom: 3px solid #d6ad73;
+}
+.language-welcome-heading::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 40%;
+  background: repeating-radial-gradient(ellipse 70% 135% at 100% 105%,
+    transparent 0 12px, rgb(239 206 152 / 28%) 13px 14px, transparent 15px 23px);
+  mask-image: linear-gradient(90deg, transparent, #000 80%);
+  pointer-events: none;
+}
+.language-welcome-heading h1 {
+  margin: 0;
+  font-size: clamp(1.9rem, 5vw, 2.45rem);
+  font-weight: 700;
+  line-height: 1.45;
+}
+.language-welcome-heading h1:focus { outline: none; }
+.language-welcome-heading p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .5rem;
+  margin: .25rem 0 0;
+  color: #f3e8d8;
+  font-size: .95rem;
+}
+.language-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  padding: clamp(1rem, 4vw, 1.6rem);
+}
+.language-choices button {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 5.5rem;
+  padding: .7rem 2rem .7rem 1rem;
+  border: 1px solid #d9d2df;
+  border-radius: .85rem;
+  background: #fff;
+  color: #37264e;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color .15s, border-color .15s;
+}
+.language-choices strong {
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.language-choices strong[lang="ur"] { line-height: 1.85; }
+.language-choices small { font-size: .85rem; color: #695e76; }
+.language-choices button::after {
+  content: "";
+  position: absolute;
+  right: 1rem;
+  top: 50%;
+  width: .45rem;
+  height: .45rem;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.language-choices .language-english {
+  grid-column: 1 / -1;
+  min-height: 2.9rem;
+  border-color: transparent;
+  background: #f1ecf5;
+  font-size: .95rem;
+  font-weight: 600;
+}
+.language-choices button:hover,
+.language-choices button:focus-visible {
+  border-color: #806694;
+  background: #f7f2fa;
+}
+.language-choices button:focus-visible {
+  outline: 3px solid #55337d;
+  outline-offset: 2px;
+}
+@media (max-width: 350px) {
+  .language-choices { gap: .5rem; }
+  .language-choices button { padding-inline-start: .7rem; }
+}
+
 /* =========================================================================
    india.gov.in GIGW 3.0 / DBIM Civic Homepage Architecture
    ========================================================================= */

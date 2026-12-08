@@ -6,6 +6,120 @@
 
 const UI_STRINGS = {
   en: {
+    certExpired: "Income Cert Expired (> 3 yrs)",
+    certValid: "Income Cert Active (<= 3 yrs)",
+    otherSite: "AgriStack / MSME Link",
+    officialSite: "Official Website",
+    applyPortal: "Direct Apply Portal",
+    certificateRuleCriteria: "Income & Caste valid 3.0 yrs from issue",
+    certificateRule: "UP certificate rules",
+    up_vishwakarma_2Criteria: "25 Trades, 24-Mo Toolkit Cooldown",
+    up_vishwakarma_2: "Vishwakarma Shram Samman Yojana 2.0",
+    up_cm_yuvaCriteria: "Age 21–40, Class 8+, Skill Cert Required",
+    up_cm_yuva: "CM-YUVA (Mukhyamantri Yuva Udyami Vikas Abhiyan)",
+    up_krishak_durghatnaCriteria: "Age 18–70, Claim <= 75 Days Hard Cap",
+    up_krishak_durghatna: "Mukhyamantri Krishak Durghatna Kalyan Yojana",
+    up_pm_kisan_agristackCriteria: "UP Khatauni Landowner, Non-Taxpayer",
+    up_pm_kisan_agristack: "PM-KISAN & UP AgriStack Farmer DBT",
+    up_samuhik_vivahCriteria: "Bride Age >= 18, Income <= ₹3,00,000",
+    up_samuhik_vivah: "Mukhyamantri Samuhik Vivah Yojana",
+    up_kanya_sumangalaCriteria: "Income <= ₹3,00,000, <= 2 Children",
+    up_kanya_sumangala: "Mukhyamantri Kanya Sumangala Yojana (MKSY)",
+    up_widow_pensionCriteria: "Age >= 18, Female Widow, Income <= ₹2,00,000",
+    up_widow_pension: "UP Nirashrit Mahila (Widow) Pension",
+    up_divyang_pensionCriteria: "Disability >= 40%; Rural ₹46,080 / Urban ₹56,460",
+    up_divyang_pension: "UP Divyangjan (Disability) Pension",
+    up_old_age_pensionCriteria: "Age >= 60; Rural ₹46,080 / Urban ₹56,460",
+    up_old_age_pension: "UP Vriddhavastha (Old Age) Pension",
+    up_post_matric_sc_stCriteria: "Income <= ₹2,50,000, Post-Class 10",
+    up_post_matric_sc_st: "UP Post-Matric Scholarship (SC/ST)",
+    up_post_matric_obcCriteria: "Income <= ₹2,00,000, Post-Class 10",
+    up_post_matric_obc: "UP Post-Matric Scholarship (OBC)",
+    expiredAudit: "Your audit session expired. Please select your files again and run the audit.",
+    loadingServer: "Waking backend server...",
+    loadingFamilies: "Loading 20 UP Sandbox Households...",
+    loadingSlots: "Loading required documents...",
+    applicant: "Citizen Applicant",
+    maskStage: "1. Edge PII Masking",
+    blurStage: "2. Regional 4×4 Blur Scan",
+    ocrStage: "3. Concurrent Vision OCR",
+    ruleStage: "4. Statutory Rules & Matrix",
+    kitFiles: "Contains 00_Filled_Application_Form.pdf + exact-order KB-capped scans",
+    kitForm: "Devanagari-safe official section replica + numbered Enclosures checklist",
+    copyHelp: "Fields ordered identically to the official government online portal sections for zero-typo 1-click entry.",
+    zipShort: "Portal-Ready ZIP",
+    anotherQuestion: "Need to audit another household member or verify a different UP Family ID?",
+    listening: "Listening... Speak now in Hindi or English",
+    preflight: "Pre-Flight",
+    vision: "Vision OCR",
+    rulesLabel: "Symbolic Rules",
+    retained: "PII Retained",
+    privacyProof: "Responsible AI & Edge Privacy Proof — What the AI Actually Saw",
+    privacyInfo: "Local Edge Masking Active • 0 Raw ID Digits Sent to External LLMs • 0 Bytes Retained",
+    privacyRules: "Vision LLM = Pixel Extraction Only | Deterministic Python Engine = 100% of Statutory Eligibility Decisions",
+    waiting: "Awaiting audit...",
+    economics: "Unit Economics & Civic Turnaround Savings",
+    costPer: "Cost / Application",
+    citizens: "10,000 Citizens",
+    tokens: "Vision Tokens",
+    savedDays: "Tehsil Days Saved",
+    presets: "Boundary Presets:",
+    student: "Enrolled Post-10 Student",
+    hasLand: "Has Khatauni Land Record",
+    claimDays: "Accident Claim Days Ago",
+    toolkit: "VSSY Trade / Toolkit Mo",
+    eligible: "Eligible Schemes:",
+    benefitPool: "Annual Benefit Pool:",
+    evaluation: "Python Eval:",
+    policyTable: "View Statutory Policy Thresholds (rules/up_schemes.json — All 11 Schemes)",
+    general: "General",
+    generalEws: "General / EWS",
+    policyButton: "Policy Rules & What-If Simulator",
+    sandboxLabel: "Try Sandbox Family IDs (20 UP Profiles · Groups 1–4)",
+    registryLabel: "Sandbox Registry (20 UP Households — API Setu / familyid.up.gov.in Adapter Ready)",
+    replay: "Replay",
+    stopAudio: "Stop",
+    voiceOff: "Voice Guide: OFF",
+    voiceOn: "Voice Guide: ON",
+    benefitTotal: "Total Potential Welfare Unlocked",
+    benefitSubtitle: "Deterministic Family ID entitlement sum",
+    matchedSchemes: "Eligible Schemes Matched",
+    matchedMembers: "Across verified household members",
+    blockedCases: "Statutory Rejections Prevented",
+    blockedSubtitle: "Boundary & eligibility traps caught early",
+    demoPanel: "Live Jury Sandbox",
+    demoHelp: "1-click prefill real specimen scans and run full server audit (Zero mocks):",
+    demoBlur: "Load Blurry Fail Specimen",
+    demoObc: "Load Valid OBC Specimen",
+    demoWidow: "Load Valid Widow Pension Specimen",
+    kitTitle: "Portal-Ready Filing Kit & Official Submission Portals",
+    kitDesc: "Every uploaded document is formatted & compressed strictly under official UP portal KB/format caps in memory.",
+    zipLabel: "Download Portal-Ready Attachments (.ZIP)",
+    pdfLabel: "Download Filled Application Form (.PDF)",
+    linkTitle: "Direct Official Government Portal Links (Submit Manually Without Scraping)",
+    copyPanel: "Portal-Order Copy-Paste Assist Panel",
+    anotherMember: "Verify Another Member of This Family",
+    anotherId: "Check Different Family ID",
+    simHeading: "UP Policy Rules & Interactive What-If Simulator",
+    closeModal: "Close ✕",
+    ageYears: "Age (yrs)",
+    annualIncome: "Annual Income (INR)",
+    certAge: "Income Cert Age (yrs)",
+    disability: "Disability (%)",
+    category: "Caste Category",
+    residence: "Residence Area",
+    rural: "Rural",
+    urban: "Urban",
+    gender: "Gender",
+    male: "Male",
+    female: "Female",
+    marital: "Marital Status",
+    single: "Single",
+    married: "Married",
+    widow: "Widow",
+    slots: "{required} Mandatory / {total} Total Portal Slots",
+    copy: "Copy",
+    copied: "Copied!",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "Skip to Main Content",
     contrastLabel: "Dark Mode",
@@ -140,11 +254,11 @@ const UI_STRINGS = {
     perYearSuffix: "/ year",
     btnFileAppText: "Confirm & File on UP e-District (Simulated)",
     filingLabel: "Transmitting to UP e-District (Simulated)...",
-    receiptSubmittedBadge: "SUBMITTED & VERIFIED",
-    receiptHeading: "Official e-District Acknowledgement Receipt",
+    receiptSubmittedBadge: "PRE-AUDIT PACKAGE FINALIZED",
+    receiptHeading: "Sandbox Pre-Audit Receipt",
     receiptTrackingPrefix: "Tracking Number:",
     btnDownloadAppPdfText: "Pre-Filled Application PDF",
-    btnDownloadReceiptPdfText: "Official Receipt PDF",
+    btnDownloadReceiptPdfText: "Sandbox Receipt PDF",
     drawerTitle: "Technical Audit Trace & Telemetry",
     drawerArchHeading: "Architecture & Active Providers",
     drawerArchBody: "Strict Neuro-Symbolic Separation: Gemini Vision (with Groq Llama-4 Scout & Tesseract-OCR fallbacks) extracts structured JSON; 100% of eligibility caps, age math, and discrepancy logic execute in deterministic Python.",
@@ -170,6 +284,120 @@ const UI_STRINGS = {
     welcomeUploadArrow: "Upload Documents →",
   },
   hi: {
+    certExpired: "आय प्रमाणपत्र समाप्त (> 3 वर्ष)",
+    certValid: "आय प्रमाणपत्र मान्य (≤ 3 वर्ष)",
+    otherSite: "एग्रीस्टैक / एमएसएमई लिंक",
+    officialSite: "सरकारी वेबसाइट",
+    applyPortal: "आवेदन पोर्टल",
+    certificateRuleCriteria: "आय और जाति प्रमाणपत्र जारी होने से 3 वर्ष तक मान्य",
+    certificateRule: "यूपी प्रमाणपत्र नियम",
+    up_vishwakarma_2Criteria: "25 व्यवसाय, टूलकिट के लिए 24 महीने का अंतराल",
+    up_cm_yuvaCriteria: "आयु 21–40 वर्ष, कक्षा 8 या अधिक, कौशल प्रमाणपत्र आवश्यक",
+    up_krishak_durghatnaCriteria: "आयु 18–70 वर्ष, दावा अधिकतम 75 दिन में",
+    up_pm_kisan_agristackCriteria: "यूपी खतौनी में दर्ज भूस्वामी, गैर-करदाता",
+    up_samuhik_vivahCriteria: "वधू की आयु ≥ 18 वर्ष, आय ≤ ₹3,00,000",
+    up_kanya_sumangalaCriteria: "आय ≤ ₹3,00,000, अधिकतम 2 बच्चे",
+    up_widow_pensionCriteria: "विधवा, आयु ≥ 18 वर्ष, आय ≤ ₹2,00,000",
+    up_divyang_pensionCriteria: "दिव्यांगता ≥ 40%, ग्रामीण ₹46,080 / शहरी ₹56,460",
+    up_old_age_pensionCriteria: "आयु ≥ 60 वर्ष, ग्रामीण ₹46,080 / शहरी ₹56,460",
+    up_post_matric_sc_stCriteria: "दसवीं के बाद, आय ≤ ₹2,50,000",
+    up_post_matric_obcCriteria: "दसवीं के बाद, आय ≤ ₹2,00,000",
+    expiredAudit: "जाँच सत्र समाप्त हो गया है। फ़ाइलें दोबारा चुनकर जाँच करें।",
+    up_post_matric_obc: "दशमोत्तर छात्रवृत्ति (ओबीसी)",
+    up_post_matric_sc_st: "दशमोत्तर छात्रवृत्ति (एससी/एसटी)",
+    up_kanya_sumangala: "मुख्यमंत्री कन्या सुमंगला योजना",
+    up_old_age_pension: "वृद्धावस्था पेंशन",
+    up_widow_pension: "निराश्रित महिला पेंशन",
+    up_divyang_pension: "दिव्यांगजन पेंशन",
+    up_samuhik_vivah: "मुख्यमंत्री सामूहिक विवाह योजना",
+    up_pm_kisan_agristack: "पीएम-किसान और यूपी एग्रीस्टैक",
+    up_krishak_durghatna: "मुख्यमंत्री कृषक दुर्घटना कल्याण योजना",
+    up_cm_yuva: "मुख्यमंत्री युवा उद्यमी विकास अभियान",
+    up_vishwakarma_2: "विश्वकर्मा श्रम सम्मान योजना 2.0",
+    loadingServer: "सेवा शुरू हो रही है…",
+    loadingFamilies: "नमूना परिवार लोड हो रहे हैं…",
+    loadingSlots: "ज़रूरी दस्तावेज़ लोड हो रहे हैं…",
+    applicant: "आवेदक",
+    maskStage: "1. पहचान विवरण छिपाना",
+    blurStage: "2. धुंधले हिस्सों की जाँच",
+    ocrStage: "3. चित्र से पाठ पढ़ना",
+    ruleStage: "4. नियमों के अनुसार जाँच",
+    kitFiles: "भरा हुआ आवेदन और क्रमवार संलग्नक",
+    kitForm: "आवेदन के खंड और संलग्नकों की सूची",
+    copyHelp: "जानकारी सरकारी पोर्टल के क्रम में दी गई है।",
+    zipShort: "पोर्टल के लिए ZIP",
+    anotherQuestion: "अन्य सदस्य या परिवार आईडी की जाँच करें?",
+    listening: "सुन रहे हैं… अब बोलें।",
+    preflight: "प्रारंभिक जाँच",
+    vision: "चित्र से पाठ",
+    rulesLabel: "पात्रता नियम",
+    retained: "संग्रहीत पहचान विवरण",
+    privacyProof: "गोपनीयता जाँच · एआई को भेजा गया चित्र",
+    privacyInfo: "स्थानीय पहचान मास्क चालू · बाहरी मॉडल को भेजे गए मूल पहचान अंक 0 · प्रतिधारण 0 बाइट",
+    privacyRules: "चित्र से जानकारी एआई पढ़ता है। पात्रता का निर्णय पायथन के नियम करते हैं।",
+    waiting: "जाँच की प्रतीक्षा…",
+    economics: "लागत और अनुमानित समय बचत",
+    costPer: "प्रति आवेदन लागत",
+    citizens: "10,000 नागरिक",
+    tokens: "चित्र विश्लेषण टोकन",
+    savedDays: "तहसील के अनुमानित बचे दिन",
+    presets: "सीमा परीक्षण के उदाहरण",
+    student: "दसवीं के बाद पढ़ाई जारी",
+    hasLand: "खतौनी उपलब्ध है",
+    claimDays: "दुर्घटना के दावे को कितने दिन हुए",
+    toolkit: "व्यवसाय / टूलकिट के बाद महीने",
+    eligible: "पात्र योजनाएँ",
+    benefitPool: "कुल वार्षिक लाभ",
+    evaluation: "गणना का समय",
+    policyTable: "सभी 11 योजनाओं की पात्रता सीमाएँ देखें",
+    general: "सामान्य",
+    generalEws: "सामान्य / ईडब्ल्यूएस",
+    policyButton: "योजना नियम और पात्रता जाँच",
+    sandboxLabel: "नमूना परिवार आईडी आज़माएँ (20 परिवार)",
+    registryLabel: "परीक्षण रजिस्टर · उत्तर प्रदेश के 20 नमूना परिवार",
+    replay: "फिर सुनें",
+    stopAudio: "रोकें",
+    voiceOff: "आवाज़ से मार्गदर्शन बंद",
+    voiceOn: "आवाज़ से मार्गदर्शन चालू",
+    benefitTotal: "कुल संभावित लाभ",
+    benefitSubtitle: "परिवार आईडी के अनुसार कुल लाभ",
+    matchedSchemes: "पात्र योजनाएँ",
+    matchedMembers: "सत्यापित परिवार के सदस्यों के लिए",
+    blockedCases: "पहले पहचाने गए अपात्र मामले",
+    blockedSubtitle: "सीमा और पात्रता की शुरुआती जाँच",
+    demoPanel: "निर्णायकों के लिए परीक्षण",
+    demoHelp: "नमूना चुनकर दस्तावेज़ों की पूरी जाँच करें।",
+    demoBlur: "धुंधला नमूना चुनें",
+    demoObc: "सही ओबीसी नमूना चुनें",
+    demoWidow: "सही विधवा पेंशन नमूना चुनें",
+    kitTitle: "पोर्टल पर आवेदन के दस्तावेज़ और सरकारी लिंक",
+    kitDesc: "दस्तावेज़ पोर्टल के आकार और प्रारूप में तैयार हैं।",
+    zipLabel: "सभी संलग्नक डाउनलोड करें (.ZIP)",
+    pdfLabel: "भरा हुआ आवेदन डाउनलोड करें (.PDF)",
+    linkTitle: "सरकारी पोर्टल पर स्वयं आवेदन करें",
+    copyPanel: "पोर्टल के क्रम में जानकारी कॉपी करें",
+    anotherMember: "इस परिवार के अन्य सदस्य की जाँच करें",
+    anotherId: "दूसरी परिवार आईडी जाँचें",
+    simHeading: "यूपी योजना नियम और पात्रता की जाँच",
+    closeModal: "बंद करें ✕",
+    ageYears: "आयु (वर्ष)",
+    annualIncome: "वार्षिक आय (₹)",
+    certAge: "आय प्रमाणपत्र की आयु (वर्ष)",
+    disability: "दिव्यांगता (%)",
+    category: "जाति वर्ग",
+    residence: "निवास क्षेत्र",
+    rural: "ग्रामीण",
+    urban: "शहरी",
+    gender: "लिंग",
+    male: "पुरुष",
+    female: "महिला",
+    marital: "वैवाहिक स्थिति",
+    single: "अविवाहित",
+    married: "विवाहित",
+    widow: "विधवा",
+    slots: "कुल {total} दस्तावेज़, {required} अनिवार्य",
+    copy: "कॉपी करें",
+    copied: "कॉपी हो गया",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाएँ",
     contrastLabel: "डार्क मोड",
@@ -304,11 +532,11 @@ const UI_STRINGS = {
     perYearSuffix: "/ वर्ष",
     btnFileAppText: "पुष्टि करें एवं ई-डिस्ट्रिक्ट पर दाखिल करें (सिमुलेटेड)",
     filingLabel: "ई-डिस्ट्रिक्ट पोर्टल पर भेजा जा रहा है...",
-    receiptSubmittedBadge: "सफलतापूर्वक दाखिल एवं सत्यापित",
-    receiptHeading: "आधिकारिक ई-डिस्ट्रिक्ट पावती रसीद",
+    receiptSubmittedBadge: "पूर्व-जाँच पैकेज तैयार",
+    receiptHeading: "सैंडबॉक्स पूर्व-जाँच रसीद",
     receiptTrackingPrefix: "ट्रैकिंग नंबर:",
     btnDownloadAppPdfText: "भरा हुआ आवेदन पत्र (PDF)",
-    btnDownloadReceiptPdfText: "आधिकारिक पावती रसीद (PDF)",
+    btnDownloadReceiptPdfText: "सैंडबॉक्स रसीद पीडीएफ",
     drawerTitle: "तकनीकी ऑडिट ट्रेस एवं टेलीमेट्री",
     drawerArchHeading: "आर्किटेक्चर एवं सक्रिय प्रदाता",
     drawerArchBody: "सख्त न्यूरो-सिम्बोलिक पृथक्करण: Gemini Vision (Groq Llama-4 Scout और Tesseract-OCR फ़ॉलबैक के साथ) संरचित JSON निकालता है; सभी पात्रता सीमाएँ, आयु और तिथि नियम शुद्ध Python में चलते हैं।",
@@ -334,6 +562,120 @@ const UI_STRINGS = {
     welcomeUploadArrow: "दस्तावेज़ अपलोड करें →",
   },
   bho: {
+    certExpired: "आय प्रमाणपत्र समाप्त (> 3 वर्ष)",
+    certValid: "आय प्रमाणपत्र मान्य (≤ 3 वर्ष)",
+    otherSite: "एग्रीस्टैक / एमएसएमई लिंक",
+    officialSite: "सरकारी वेबसाइट",
+    applyPortal: "आवेदन पोर्टल",
+    certificateRuleCriteria: "आय और जाति प्रमाणपत्र जारी होने से 3 वर्ष तक मान्य",
+    certificateRule: "यूपी प्रमाणपत्र नियम",
+    up_vishwakarma_2Criteria: "25 व्यवसाय, टूलकिट के लिए 24 महीने का अंतराल",
+    up_cm_yuvaCriteria: "आयु 21–40 वर्ष, कक्षा 8 या अधिक, कौशल प्रमाणपत्र आवश्यक",
+    up_krishak_durghatnaCriteria: "आयु 18–70 वर्ष, दावा अधिकतम 75 दिन में",
+    up_pm_kisan_agristackCriteria: "यूपी खतौनी में दर्ज भूस्वामी, गैर-करदाता",
+    up_samuhik_vivahCriteria: "वधू की आयु ≥ 18 वर्ष, आय ≤ ₹3,00,000",
+    up_kanya_sumangalaCriteria: "आय ≤ ₹3,00,000, अधिकतम 2 बच्चे",
+    up_widow_pensionCriteria: "विधवा, आयु ≥ 18 वर्ष, आय ≤ ₹2,00,000",
+    up_divyang_pensionCriteria: "दिव्यांगता ≥ 40%, ग्रामीण ₹46,080 / शहरी ₹56,460",
+    up_old_age_pensionCriteria: "आयु ≥ 60 वर्ष, ग्रामीण ₹46,080 / शहरी ₹56,460",
+    up_post_matric_sc_stCriteria: "दसवीं के बाद, आय ≤ ₹2,50,000",
+    up_post_matric_obcCriteria: "दसवीं के बाद, आय ≤ ₹2,00,000",
+    expiredAudit: "जाँच के समय पूरा हो गइल बा। फाइल फेर चुनीं आ जाँच करीं।",
+    up_post_matric_obc: "दशमोत्तर छात्रवृत्ति (ओबीसी)",
+    up_post_matric_sc_st: "दशमोत्तर छात्रवृत्ति (एससी/एसटी)",
+    up_kanya_sumangala: "मुख्यमंत्री कन्या सुमंगला योजना",
+    up_old_age_pension: "वृद्धावस्था पेंशन",
+    up_widow_pension: "निराश्रित महिला पेंशन",
+    up_divyang_pension: "दिव्यांगजन पेंशन",
+    up_samuhik_vivah: "मुख्यमंत्री सामूहिक विवाह योजना",
+    up_pm_kisan_agristack: "पीएम-किसान और यूपी एग्रीस्टैक",
+    up_krishak_durghatna: "मुख्यमंत्री कृषक दुर्घटना कल्याण योजना",
+    up_cm_yuva: "मुख्यमंत्री युवा उद्यमी विकास अभियान",
+    up_vishwakarma_2: "विश्वकर्मा श्रम सम्मान योजना 2.0",
+    loadingServer: "सेवा शुरू होत बा…",
+    loadingFamilies: "नमूना परिवार लोड होत बा…",
+    loadingSlots: "जरूरी कागज लोड होत बा…",
+    applicant: "आवेदक",
+    maskStage: "1. पहचान के जानकारी छिपावल",
+    blurStage: "2. धुंधला हिस्सा के जाँच",
+    ocrStage: "3. फोटो से लिखाई पढ़ल",
+    ruleStage: "4. नियम से जाँच",
+    kitFiles: "भरल आवेदन आ क्रम से कागज",
+    kitForm: "आवेदन के खंड आ कागज के सूची",
+    copyHelp: "जानकारी सरकारी पोर्टल के क्रम में बा।",
+    zipShort: "पोर्टल खातिर ZIP",
+    anotherQuestion: "दोसरा सदस्य भा परिवार आईडी जाँचल चाहीं?",
+    listening: "सुनत बानी… अब बोलीं।",
+    preflight: "पहिले के जाँच",
+    vision: "फोटो से लिखाई",
+    rulesLabel: "पात्रता नियम",
+    retained: "राखल पहचान जानकारी",
+    privacyProof: "गोपनीयता जाँच · एआई के भेजल फोटो",
+    privacyInfo: "स्थानीय पहचान मास्क चालू · बाहरी मॉडल के भेजल मूल पहचान अंक 0 · राखल 0 बाइट",
+    privacyRules: "फोटो से जानकारी एआई पढ़ेला। पात्रता पायथन के नियम तय करेला।",
+    waiting: "जाँच के इंतजार…",
+    economics: "खरचा आ अनुमानित समय बचत",
+    costPer: "हर आवेदन के खरचा",
+    citizens: "10,000 नागरिक",
+    tokens: "फोटो जाँच टोकन",
+    savedDays: "तहसील के अनुमानित बचल दिन",
+    presets: "सीमा जाँच के उदाहरण",
+    student: "दसवीं के बाद पढ़ाई जारी",
+    hasLand: "खतौनी बा",
+    claimDays: "दावा कइले केतना दिन भइल",
+    toolkit: "पेशा / टूलकिट के बाद महीना",
+    eligible: "पात्र योजना",
+    benefitPool: "कुल सालाना लाभ",
+    evaluation: "गणना के समय",
+    policyTable: "सभ 11 योजना के पात्रता सीमा देखीं",
+    general: "सामान्य",
+    generalEws: "सामान्य / ईडब्ल्यूएस",
+    policyButton: "योजना के नियम आ पात्रता जाँच",
+    sandboxLabel: "नमूना परिवार आईडी आजमाईं (20 परिवार)",
+    registryLabel: "परीक्षण रजिस्टर · उत्तर प्रदेश के 20 नमूना परिवार",
+    replay: "फेर सुनीं",
+    stopAudio: "रोकीं",
+    voiceOff: "बोल के मदद बंद बा",
+    voiceOn: "बोल के मदद चालू बा",
+    benefitTotal: "कुल मिल सके वाला लाभ",
+    benefitSubtitle: "परिवार आईडी के हिसाब से कुल लाभ",
+    matchedSchemes: "पात्र योजना",
+    matchedMembers: "सत्यापित परिवार के सदस्यन खातिर",
+    blockedCases: "पहिले से चिन्हाइल अपात्र मामला",
+    blockedSubtitle: "सीमा आ पात्रता के पहिले जाँच",
+    demoPanel: "निर्णायक लोग खातिर परीक्षण",
+    demoHelp: "नमूना चुन के कागज के जाँच करीं।",
+    demoBlur: "धुंधला नमूना चुनीं",
+    demoObc: "सही ओबीसी नमूना चुनीं",
+    demoWidow: "सही विधवा पेंशन नमूना चुनीं",
+    kitTitle: "पोर्टल पर आवेदन के कागज आ सरकारी लिंक",
+    kitDesc: "कागज पोर्टल के आकार आ रूप में तइयार बा।",
+    zipLabel: "सभ कागज डाउनलोड करीं (.ZIP)",
+    pdfLabel: "भरल आवेदन डाउनलोड करीं (.PDF)",
+    linkTitle: "सरकारी पोर्टल पर खुद आवेदन करीं",
+    copyPanel: "पोर्टल के क्रम में जानकारी कॉपी करीं",
+    anotherMember: "एह परिवार के दोसरा सदस्य के जाँच करीं",
+    anotherId: "दूसर परिवार आईडी जाँचीं",
+    simHeading: "यूपी योजना के नियम आ पात्रता जाँच",
+    closeModal: "बंद करीं ✕",
+    ageYears: "उमिर (साल)",
+    annualIncome: "सालाना कमाई (₹)",
+    certAge: "आय प्रमाणपत्र के उमिर (साल)",
+    disability: "दिव्यांगता (%)",
+    category: "जाति वर्ग",
+    residence: "रहे के इलाका",
+    rural: "गाँव",
+    urban: "शहर",
+    gender: "लिंग",
+    male: "पुरुष",
+    female: "महिला",
+    marital: "बियाह के स्थिति",
+    single: "अविवाहित",
+    married: "विवाहित",
+    widow: "विधवा",
+    slots: "कुल {total} कागज, {required} जरूरी",
+    copy: "कॉपी करीं",
+    copied: "कॉपी हो गइल",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाईं",
     contrastLabel: "डार्क मोड",
@@ -468,11 +810,11 @@ const UI_STRINGS = {
     perYearSuffix: "/ साल",
     btnFileAppText: "ई-डिस्ट्रिक्ट पर जमा करीं (सिमुलेटेड)",
     filingLabel: "ई-डिस्ट्रिक्ट पर भेजल जा रहल बा...",
-    receiptSubmittedBadge: "सफलतापूर्वक जमा हो गइल",
-    receiptHeading: "ई-डिस्ट्रिक्ट सरकारी रसीद",
+    receiptSubmittedBadge: "जाँच के पैकेज तइयार बा",
+    receiptHeading: "सैंडबॉक्स जाँच रसीद",
     receiptTrackingPrefix: "रसीद नंबर:",
     btnDownloadAppPdfText: "आवेदन फार्म (PDF)",
-    btnDownloadReceiptPdfText: "सरकारी पावती रसीद (PDF)",
+    btnDownloadReceiptPdfText: "सैंडबॉक्स रसीद पीडीएफ",
     drawerTitle: "तकनीकी जांच पड़ताल",
     drawerArchHeading: "आर्किटेक्चर आ सक्रिय प्रदाता",
     drawerArchBody: "सख्त न्यूरो-सिम्बोलिक व्यवस्था: Gemini Vision (Groq आ Tesseract-OCR बैकअप के साथ) डेटा निकालेला; सब नियम Python में चलेला।",
@@ -498,6 +840,120 @@ const UI_STRINGS = {
     welcomeUploadArrow: "कागजात अपलोड करीं →",
   },
   awa: {
+    certExpired: "आय प्रमाणपत्र समाप्त (> 3 वर्ष)",
+    certValid: "आय प्रमाणपत्र मान्य (≤ 3 वर्ष)",
+    otherSite: "एग्रीस्टैक / एमएसएमई लिंक",
+    officialSite: "सरकारी वेबसाइट",
+    applyPortal: "आवेदन पोर्टल",
+    certificateRuleCriteria: "आय और जाति प्रमाणपत्र जारी होने से 3 वर्ष तक मान्य",
+    certificateRule: "यूपी प्रमाणपत्र नियम",
+    up_vishwakarma_2Criteria: "25 व्यवसाय, टूलकिट के लिए 24 महीने का अंतराल",
+    up_cm_yuvaCriteria: "आयु 21–40 वर्ष, कक्षा 8 या अधिक, कौशल प्रमाणपत्र आवश्यक",
+    up_krishak_durghatnaCriteria: "आयु 18–70 वर्ष, दावा अधिकतम 75 दिन में",
+    up_pm_kisan_agristackCriteria: "यूपी खतौनी में दर्ज भूस्वामी, गैर-करदाता",
+    up_samuhik_vivahCriteria: "वधू की आयु ≥ 18 वर्ष, आय ≤ ₹3,00,000",
+    up_kanya_sumangalaCriteria: "आय ≤ ₹3,00,000, अधिकतम 2 बच्चे",
+    up_widow_pensionCriteria: "विधवा, आयु ≥ 18 वर्ष, आय ≤ ₹2,00,000",
+    up_divyang_pensionCriteria: "दिव्यांगता ≥ 40%, ग्रामीण ₹46,080 / शहरी ₹56,460",
+    up_old_age_pensionCriteria: "आयु ≥ 60 वर्ष, ग्रामीण ₹46,080 / शहरी ₹56,460",
+    up_post_matric_sc_stCriteria: "दसवीं के बाद, आय ≤ ₹2,50,000",
+    up_post_matric_obcCriteria: "दसवीं के बाद, आय ≤ ₹2,00,000",
+    expiredAudit: "जाँच क समय पूरा होइ गवा। फाइल फेर चुना अउर जाँच करा।",
+    up_post_matric_obc: "दशमोत्तर छात्रवृत्ति (ओबीसी)",
+    up_post_matric_sc_st: "दशमोत्तर छात्रवृत्ति (एससी/एसटी)",
+    up_kanya_sumangala: "मुख्यमंत्री कन्या सुमंगला योजना",
+    up_old_age_pension: "वृद्धावस्था पेंशन",
+    up_widow_pension: "निराश्रित महिला पेंशन",
+    up_divyang_pension: "दिव्यांगजन पेंशन",
+    up_samuhik_vivah: "मुख्यमंत्री सामूहिक विवाह योजना",
+    up_pm_kisan_agristack: "पीएम-किसान और यूपी एग्रीस्टैक",
+    up_krishak_durghatna: "मुख्यमंत्री कृषक दुर्घटना कल्याण योजना",
+    up_cm_yuva: "मुख्यमंत्री युवा उद्यमी विकास अभियान",
+    up_vishwakarma_2: "विश्वकर्मा श्रम सम्मान योजना 2.0",
+    loadingServer: "सेवा शुरू होत अहै…",
+    loadingFamilies: "नमूना परिवार लोड होत अहैं…",
+    loadingSlots: "जरूरी कागज लोड होत अहैं…",
+    applicant: "आवेदक",
+    maskStage: "1. पहचान क जानकारी छिपावब",
+    blurStage: "2. धुंधरे हिस्सन क जाँच",
+    ocrStage: "3. फोटो से लिखाई पढ़ब",
+    ruleStage: "4. नियम से जाँच",
+    kitFiles: "भरा आवेदन अउर क्रम से कागज",
+    kitForm: "आवेदन के खंड अउर कागज क सूची",
+    copyHelp: "जानकारी सरकारी पोर्टल के क्रम मा अहै।",
+    zipShort: "पोर्टल खातिर ZIP",
+    anotherQuestion: "दूसर सदस्य या परिवार आईडी जाँचब चाहत हया?",
+    listening: "सुनत अही… अब बोला।",
+    preflight: "पहिली जाँच",
+    vision: "फोटो से लिखाई",
+    rulesLabel: "पात्रता नियम",
+    retained: "राखी पहचान जानकारी",
+    privacyProof: "गोपनीयता जाँच · एआई का भेजी फोटो",
+    privacyInfo: "स्थानीय पहचान मास्क चालू · बाहरी मॉडल का भेजे मूल पहचान अंक 0 · राखे 0 बाइट",
+    privacyRules: "फोटो से जानकारी एआई पढ़त है। पात्रता पायथन के नियम तय करत हैं।",
+    waiting: "जाँच क इंतजार…",
+    economics: "खरचा अउर अनुमानित समय बचत",
+    costPer: "हर आवेदन क खरचा",
+    citizens: "10,000 नागरिक",
+    tokens: "फोटो जाँच टोकन",
+    savedDays: "तहसील के अनुमानित बचे दिन",
+    presets: "सीमा जाँच के उदाहरण",
+    student: "दसवीं के बाद पढ़ाई जारी",
+    hasLand: "खतौनी अहै",
+    claimDays: "दावा कीन्हे केतने दिन भए",
+    toolkit: "पेशा / टूलकिट के बाद महीना",
+    eligible: "पात्र योजना",
+    benefitPool: "कुल सालाना लाभ",
+    evaluation: "गणना क समय",
+    policyTable: "सभै 11 योजना क पात्रता सीमा देखा",
+    general: "सामान्य",
+    generalEws: "सामान्य / ईडब्ल्यूएस",
+    policyButton: "योजना के नियम अउर पात्रता जाँच",
+    sandboxLabel: "नमूना परिवार आईडी आजमावा (20 परिवार)",
+    registryLabel: "परीक्षण रजिस्टर · उत्तर प्रदेश के 20 नमूना परिवार",
+    replay: "फेर सुना",
+    stopAudio: "रोका",
+    voiceOff: "बोल के मदद बंद अहै",
+    voiceOn: "बोल के मदद चालू अहै",
+    benefitTotal: "कुल मिल सकइ वाला लाभ",
+    benefitSubtitle: "परिवार आईडी के हिसाब से कुल लाभ",
+    matchedSchemes: "पात्र योजनाएँ",
+    matchedMembers: "सत्यापित परिवार के सदस्यन खातिर",
+    blockedCases: "पहिले चिन्हे गए अपात्र मामले",
+    blockedSubtitle: "सीमा अउर पात्रता क पहिली जाँच",
+    demoPanel: "निर्णायकन खातिर परीक्षण",
+    demoHelp: "नमूना चुनि के कागज जाँचा।",
+    demoBlur: "धुंधला नमूना चुना",
+    demoObc: "सही ओबीसी नमूना चुना",
+    demoWidow: "सही विधवा पेंशन नमूना चुना",
+    kitTitle: "पोर्टल प आवेदन के कागज अउर सरकारी लिंक",
+    kitDesc: "कागज पोर्टल के आकार अउर रूप मा तइयार अहैं।",
+    zipLabel: "सब कागज डाउनलोड करा (.ZIP)",
+    pdfLabel: "भरा आवेदन डाउनलोड करा (.PDF)",
+    linkTitle: "सरकारी पोर्टल प खुद आवेदन करा",
+    copyPanel: "पोर्टल के क्रम मा जानकारी कॉपी करा",
+    anotherMember: "एह परिवार के दूसर सदस्य क जाँच करा",
+    anotherId: "दूसर परिवार आईडी जाँचा",
+    simHeading: "यूपी योजना के नियम अउर पात्रता जाँच",
+    closeModal: "बंद करा ✕",
+    ageYears: "उमिर (साल)",
+    annualIncome: "साल भर क कमाई (₹)",
+    certAge: "आय प्रमाणपत्र क उमिर (साल)",
+    disability: "दिव्यांगता (%)",
+    category: "जाति वर्ग",
+    residence: "रहइ क इलाका",
+    rural: "गाँव",
+    urban: "शहर",
+    gender: "लिंग",
+    male: "पुरुष",
+    female: "महिला",
+    marital: "ब्याह क स्थिति",
+    single: "अविवाहित",
+    married: "विवाहित",
+    widow: "विधवा",
+    slots: "कुल {total} कागज, {required} जरूरी",
+    copy: "कॉपी करा",
+    copied: "कॉपी होइ गवा",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जावा",
     contrastLabel: "डार्क मोड",
@@ -632,11 +1088,11 @@ const UI_STRINGS = {
     perYearSuffix: "/ बरिस",
     btnFileAppText: "ई-डिस्ट्रिक्ट पर दाखिल करा (सिमुलेटेड)",
     filingLabel: "ई-डिस्ट्रिक्ट पर भेजल जात अहइ...",
-    receiptSubmittedBadge: "दाखिल अउर सत्यापित",
-    receiptHeading: "ई-डिस्ट्रिक्ट सरकारी रसीद",
+    receiptSubmittedBadge: "जाँच क पैकेज तइयार अहै",
+    receiptHeading: "सैंडबॉक्स जाँच रसीद",
     receiptTrackingPrefix: "ट्रैकिंग नंबर:",
     btnDownloadAppPdfText: "भरा हुआ फार्म (PDF)",
-    btnDownloadReceiptPdfText: "सरकारी पावती रसीद (PDF)",
+    btnDownloadReceiptPdfText: "सैंडबॉक्स रसीद पीडीएफ",
     drawerTitle: "तकनीकी जांच पड़ताल",
     drawerArchHeading: "आर्किटेक्चर अउर सक्रिय प्रदाता",
     drawerArchBody: "सख्त न्यूरो-सिम्बोलिक व्यवस्था: Gemini Vision (Groq अउर Tesseract-OCR बैकअप के साथ) डेटा निकालत अहइ; सब नियम Python मा चलत हईं।",
@@ -662,6 +1118,120 @@ const UI_STRINGS = {
     welcomeUploadArrow: "कागजात अपलोड करव →",
   },
   ur: {
+    certExpired: "آمدنی کے سرٹیفکیٹ کی مدت ختم (> ۳ سال)",
+    certValid: "آمدنی کا سرٹیفکیٹ معتبر (≤ ۳ سال)",
+    otherSite: "ایگری اسٹیک / ایم ایس ایم ای ربط",
+    officialSite: "سرکاری ویب سائٹ",
+    applyPortal: "درخواست پورٹل",
+    certificateRuleCriteria: "آمدنی اور ذات کے سرٹیفکیٹ اجرا کے بعد ۳ سال تک معتبر",
+    certificateRule: "یو پی سرٹیفکیٹ کے قواعد",
+    up_vishwakarma_2Criteria: "۲۵ پیشے، ٹول کٹ کے لیے ۲۴ ماہ کا وقفہ",
+    up_cm_yuvaCriteria: "عمر ۲۱ تا ۴۰ سال، آٹھویں یا زیادہ، ہنر کا سرٹیفکیٹ لازم",
+    up_krishak_durghatnaCriteria: "عمر ۱۸ تا ۷۰ سال، دعویٰ زیادہ سے زیادہ ۷۵ دن میں",
+    up_pm_kisan_agristackCriteria: "یو پی کھتونی میں درج مالک، غیر ٹیکس دہندہ",
+    up_samuhik_vivahCriteria: "دلہن کی عمر ≥ ۱۸ سال، آمدنی ≤ ₹۳٬۰۰٬۰۰۰",
+    up_kanya_sumangalaCriteria: "آمدنی ≤ ₹۳٬۰۰٬۰۰۰، زیادہ سے زیادہ ۲ بچے",
+    up_widow_pensionCriteria: "بیوہ، عمر ≥ ۱۸ سال، آمدنی ≤ ₹۲٬۰۰٬۰۰۰",
+    up_divyang_pensionCriteria: "معذوری ≥ ۴۰٪، دیہی ₹۴۶٬۰۸۰ / شہری ₹۵۶٬۴۶۰",
+    up_old_age_pensionCriteria: "عمر ≥ ۶۰ سال، دیہی ₹۴۶٬۰۸۰ / شہری ₹۵۶٬۴۶۰",
+    up_post_matric_sc_stCriteria: "دسویں کے بعد، آمدنی ≤ ₹۲٬۵۰٬۰۰۰",
+    up_post_matric_obcCriteria: "دسویں کے بعد، آمدنی ≤ ₹۲٬۰۰٬۰۰۰",
+    expiredAudit: "جانچ کا سیشن ختم ہو گیا ہے۔ فائلیں دوبارہ منتخب کر کے جانچ کریں۔",
+    up_post_matric_obc: "دسویں کے بعد وظیفہ (او بی سی)",
+    up_post_matric_sc_st: "دسویں کے بعد وظیفہ (ایس سی / ایس ٹی)",
+    up_kanya_sumangala: "وزیر اعلیٰ کنیا سمنگلا اسکیم",
+    up_old_age_pension: "بزرگوں کی پنشن",
+    up_widow_pension: "بے سہارا خواتین کی پنشن",
+    up_divyang_pension: "معذور افراد کی پنشن",
+    up_samuhik_vivah: "وزیر اعلیٰ اجتماعی شادی اسکیم",
+    up_pm_kisan_agristack: "پی ایم کسان اور یو پی ایگری اسٹیک",
+    up_krishak_durghatna: "وزیر اعلیٰ کسان حادثہ فلاحی اسکیم",
+    up_cm_yuva: "وزیر اعلیٰ نوجوان کاروباری ترقی مہم",
+    up_vishwakarma_2: "وشوکرما شرم سمان اسکیم ۲.۰",
+    loadingServer: "سروس شروع ہو رہی ہے…",
+    loadingFamilies: "نمونہ خاندان لوڈ ہو رہے ہیں…",
+    loadingSlots: "ضروری دستاویزات لوڈ ہو رہی ہیں…",
+    applicant: "درخواست گزار",
+    maskStage: "۱۔ شناختی تفصیلات چھپانا",
+    blurStage: "۲۔ دھندلے حصوں کی جانچ",
+    ocrStage: "۳۔ تصویر سے متن پڑھنا",
+    ruleStage: "۴۔ قواعد کے مطابق جانچ",
+    kitFiles: "بھرا ہوا فارم اور ترتیب وار منسلکات",
+    kitForm: "فارم کے حصے اور منسلکات کی فہرست",
+    copyHelp: "تفصیلات سرکاری پورٹل کی ترتیب سے دی گئی ہیں۔",
+    zipShort: "پورٹل کے لیے ZIP",
+    anotherQuestion: "کسی دوسرے فرد یا خاندانی شناخت کی جانچ کرنی ہے؟",
+    listening: "سن رہے ہیں… اب بولیں۔",
+    preflight: "ابتدائی جانچ",
+    vision: "تصویر سے متن",
+    rulesLabel: "اہلیت کے قواعد",
+    retained: "محفوظ شناختی تفصیلات",
+    privacyProof: "رازداری کی جانچ · اے آئی کو بھیجی گئی تصویر",
+    privacyInfo: "مقامی شناختی پردہ فعال · بیرونی ماڈل کو بھیجے گئے اصل شناختی ہندسے ۰ · محفوظ بائٹ ۰",
+    privacyRules: "اے آئی تصویر پڑھتا ہے۔ اہلیت کا فیصلہ پائتھن کے قواعد کرتے ہیں۔",
+    waiting: "جانچ کا انتظار…",
+    economics: "لاگت اور متوقع وقت کی بچت",
+    costPer: "فی درخواست لاگت",
+    citizens: "۱۰٬۰۰۰ شہری",
+    tokens: "تصویری جانچ کے ٹوکن",
+    savedDays: "تحصیل کے متوقع بچنے والے دن",
+    presets: "حدود کی جانچ کی مثالیں",
+    student: "دسویں کے بعد زیر تعلیم",
+    hasLand: "کھتونی موجود ہے",
+    claimDays: "حادثے کے دعوے کو کتنے دن ہوئے",
+    toolkit: "پیشہ / ٹول کٹ کے بعد مہینے",
+    eligible: "اہل اسکیمیں",
+    benefitPool: "کل سالانہ فائدہ",
+    evaluation: "حساب کا وقت",
+    policyTable: "تمام ۱۱ اسکیموں کی اہلیت کی حدود دیکھیں",
+    general: "عام",
+    generalEws: "عام / معاشی طور پر کمزور",
+    policyButton: "اسکیم کے قواعد اور اہلیت کی جانچ",
+    sandboxLabel: "نمونہ خاندانی شناخت آزمائیں (۲۰ خاندان)",
+    registryLabel: "آزمائشی رجسٹر · اتر پردیش کے ۲۰ نمونہ خاندان",
+    replay: "دوبارہ سنیں",
+    stopAudio: "روکیں",
+    voiceOff: "صوتی رہنمائی بند",
+    voiceOn: "صوتی رہنمائی جاری",
+    benefitTotal: "کل ممکنہ فائدہ",
+    benefitSubtitle: "خاندانی شناخت کے مطابق کل فائدہ",
+    matchedSchemes: "اہل اسکیمیں",
+    matchedMembers: "تصدیق شدہ افراد کے لیے",
+    blockedCases: "پہلے سے شناخت شدہ نااہل درخواستیں",
+    blockedSubtitle: "حدود اور اہلیت کی ابتدائی جانچ",
+    demoPanel: "منصفین کے لیے آزمائش",
+    demoHelp: "نمونہ منتخب کر کے دستاویزات کی جانچ کریں۔",
+    demoBlur: "دھندلا نمونہ منتخب کریں",
+    demoObc: "درست او بی سی نمونہ منتخب کریں",
+    demoWidow: "بیوہ پنشن کا درست نمونہ منتخب کریں",
+    kitTitle: "پورٹل پر درخواست کے کاغذات اور سرکاری روابط",
+    kitDesc: "دستاویزات پورٹل کے حجم اور فارمیٹ کے مطابق تیار ہیں۔",
+    zipLabel: "تمام منسلکات ڈاؤن لوڈ کریں (.ZIP)",
+    pdfLabel: "بھرا ہوا فارم ڈاؤن لوڈ کریں (.PDF)",
+    linkTitle: "سرکاری پورٹل پر خود درخواست دیں",
+    copyPanel: "پورٹل کی ترتیب کے مطابق تفصیلات نقل کریں",
+    anotherMember: "اسی خاندان کے دوسرے فرد کی تصدیق کریں",
+    anotherId: "دوسری خاندانی شناخت کی جانچ کریں",
+    simHeading: "اتر پردیش کی اسکیموں کے قواعد اور اہلیت کی جانچ",
+    closeModal: "بند کریں ✕",
+    ageYears: "عمر (سال)",
+    annualIncome: "سالانہ آمدنی (₹)",
+    certAge: "آمدنی کے سرٹیفکیٹ کی عمر (سال)",
+    disability: "معذوری (%)",
+    category: "ذات کا زمرہ",
+    residence: "رہائشی علاقہ",
+    rural: "دیہی",
+    urban: "شہری",
+    gender: "جنس",
+    male: "مرد",
+    female: "عورت",
+    marital: "ازدواجی حیثیت",
+    single: "غیر شادی شدہ",
+    married: "شادی شدہ",
+    widow: "بیوہ",
+    slots: "کل {total} دستاویزات، {required} لازمی",
+    copy: "نقل کریں",
+    copied: "نقل ہو گیا",
     govTagline: "حکومت اتر پردیش | Government of Uttar Pradesh",
     skipToMain: "مرکزی مواد پر جائیں",
     contrastLabel: "ڈارک موڈ",
@@ -796,11 +1366,11 @@ const UI_STRINGS = {
     perYearSuffix: "/ سال",
     btnFileAppText: "تصدیق کریں اور ای-ڈسٹرکٹ پر جمع کرائیں",
     filingLabel: "ای-ڈسٹرکٹ پورٹل پر بھیجا جا رہا ہے...",
-    receiptSubmittedBadge: "کامیابی سے جمع اور تصدیق شدہ",
-    receiptHeading: "سرکاری ای-ڈسٹرکٹ رسید",
+    receiptSubmittedBadge: "ابتدائی جانچ کا پیکیج تیار ہے",
+    receiptHeading: "آزمائشی ابتدائی جانچ کی رسید",
     receiptTrackingPrefix: "ٹریکنگ نمبر:",
     btnDownloadAppPdfText: "پر شدہ درخواست فارم (PDF)",
-    btnDownloadReceiptPdfText: "سرکاری رسید (PDF)",
+    btnDownloadReceiptPdfText: "آزمائشی رسید پی ڈی ایف",
     drawerTitle: "ٹیکنیکل آڈٹ ٹریس",
     drawerArchHeading: "آرکیٹیکچر اور فعال سروسز",
     drawerArchBody: "سخت نیورو-سمبولک علیحدگی: Gemini Vision (Groq اور Tesseract-OCR بیک اپ کے ساتھ) JSON نکالتا ہے؛ تمام اہلیت کے قواعد Python میں چلتے ہیں۔",
@@ -865,7 +1435,7 @@ const state = {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  setupLanguageSwitcher();
+  const visit = setupLanguageSwitcher();
   setupAccessibilityControls();
   setupVoiceGuideControls();
   setupPolicySimulatorControls();
@@ -873,6 +1443,7 @@ document.addEventListener("DOMContentLoaded", () => {
   setupSchemesCarousel();
   renderPlatformShowcase();
   loadSchemesDropdown();
+  if (visit && history.state?.civicVisit?.mode === "operator") restoreVisit(visit);
   loadSandboxFamiliesPicker();
   warmUpBackendServer();
 
@@ -883,23 +1454,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   } catch (_) {}
 
-  // Restore saved language or show first-visit welcome guide
-  const savedLang = localStorage.getItem("esathi_lang");
-  if (savedLang && UI_STRINGS[savedLang]) {
-    const langSelect = document.getElementById("langSelect");
-    if (langSelect) langSelect.value = savedLang;
-    switchLanguage(savedLang);
-  }
-  if (!localStorage.getItem("esathi_onboarded")) {
-    openWelcomeModal();
-  }
-
-  // Initialize History API on Home view and bind native browser Back/Forward
-  if (window.history && window.history.replaceState) {
-    window.history.replaceState({ view: "home" }, "", "#home");
-  }
   window.addEventListener("popstate", handlePopState);
-  navigateTo("home", { push: false });
+  if (history.state?.civicVisit?.mode === "operator" && !visit) navigateTo("home", { push: false });
 
   const micBtn = document.getElementById("micBtn");
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -923,7 +1479,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+let verificationGeneration = 0;
 function resetVerificationState(contextLabel = "") {
+  verificationGeneration++;
+  if (state.recognition) { state.recognition.onresult = null; state.recognition.abort(); state.recognition = null; }
+  state.isRecording = false;
+  document.querySelectorAll("#chatMessages audio").forEach(audio => audio.pause());
   state.slotFiles = {};
   state.auditId = null;
   state.auditResult = null;
@@ -1153,7 +1714,7 @@ async function loadSandboxFamiliesPicker() {
     if (!res.ok) return;
     const data = await res.json();
     if (badge && data.registry_label) {
-      badge.textContent = data.registry_label;
+      badge.textContent = UI_STRINGS[state.targetLang].registryLabel;
     }
     const groups = data.groups || [];
     container.innerHTML = "";
@@ -1215,7 +1776,7 @@ async function loadSchemesDropdown() {
           state.schemesList.forEach((s) => {
             const opt = document.createElement("option");
             opt.value = s.scheme_id;
-            opt.textContent = s.scheme_name;
+            opt.textContent = UI_STRINGS[state.targetLang][s.scheme_id] || s.scheme_name;
             select.appendChild(opt);
           });
         }
@@ -1223,6 +1784,10 @@ async function loadSchemesDropdown() {
           state.selectedSchemeId = state.schemesList[0].scheme_id;
           state.selectedSchemeName = state.schemesList[0].scheme_name;
         }
+        const selected = getSelectedSchemeConfig();
+        state.selectedSchemeName = selected.scheme_name;
+        if (select) select.value = selected.scheme_id;
+        updateTargetSchemeBanner();
         renderSchemeDocumentMatrix();
         renderSchemesCarousel();
       }
@@ -1247,7 +1812,7 @@ function updateTargetSchemeBanner() {
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
   const el = document.getElementById("targetSchemeBanner");
   if (el) {
-    el.textContent = `${strings.targetSchemePrefix} ${state.selectedSchemeName}`;
+    el.textContent = `${strings.targetSchemePrefix} ${strings[state.selectedSchemeId] || state.selectedSchemeName}`;
   }
 }
 
@@ -1370,17 +1935,138 @@ function applyDarkMode(isDark, { persist = true } = {}) {
   }
 }
 
+// Overlap the typing indicator with this text request only.
+function minDelay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+async function pacedCopilotMessage(fetchMessage) {
+  const fetchPromise = fetchMessage().then(value => ({value}), error => ({error}));
+  const [outcome] = await Promise.all([fetchPromise, minDelay(750)]);
+  if (outcome.error) throw outcome.error;
+  return outcome.value;
+}
+
+function openConsentGateway(params, inline = false) {
+  const id = crypto.randomUUID();
+  const url = "/consent-gateway.html#" + new URLSearchParams({...params, request_id:id});
+  const popup = inline ? null : window.open(url, "esathiConsent", "popup,width=460,height=640,resizable=yes,scrollbars=yes");
+  return {id, url, popup};
+}
+
 // 2. Language Switcher & Full-UI Localization with RTL
+// History belongs to this page visit. Reloading preserves it; opening the site anew starts fresh.
+function rememberVisit() {
+  if (!history.state?.esathiVisit) return;
+  const memberIndex = state.familyData?.members?.findIndex(m => (m.name || m.full_name) === state.selectedMember);
+  history.replaceState({ ...history.state, esathiVisit: {
+    language: state.targetLang, step: state.currentStep, scheme: state.selectedSchemeId,
+    direct: state.isDirectMode, family: state.familyId, memberIndex,
+    category: document.getElementById("directCategorySelect").value,
+    area: document.getElementById("directAreaSelect").value,
+    audit: state.auditId,
+  } }, "");
+}
+
 function setupLanguageSwitcher() {
   const select = document.getElementById("langSelect");
-  select.value = "en";
-  select.addEventListener("change", (e) => {
-    switchLanguage(e.target.value);
+  const dialog = document.getElementById("languageWelcome");
+  const visit = history.state?.esathiVisit;
+  const choose = code => {
+    history.replaceState({ ...history.state, esathiVisit: { ...history.state?.esathiVisit, language: code } }, "");
+    switchLanguage(code);
+  };
+  select.addEventListener("change", () => choose(select.value));
+  dialog.addEventListener("cancel", event => event.preventDefault());
+  dialog.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    choose(button.value);
+    dialog.close();
+    select.focus({ preventScroll: true });
   });
+  window.addEventListener("pagehide", rememberVisit);
+  if (visit && Object.hasOwn(UI_STRINGS, visit.language)) {
+    switchLanguage(visit.language);
+    return visit;
+  }
+  dialog.showModal();
+  return null;
+}
+
+async function restoreVisit(visit) {
+  state.selectedSchemeId = visit.scheme || "";
+  state.isDirectMode = Boolean(visit.direct);
+  state.familyId = visit.family || "";
+  state.auditId = visit.audit || null;
+  if (visit.category) document.getElementById("directCategorySelect").value = visit.category;
+  if (visit.area) document.getElementById("directAreaSelect").value = visit.area;
+  const strings = UI_STRINGS[state.targetLang];
+  if (state.isDirectMode) {
+    state.selectedMember = strings.directApplicantName;
+    document.getElementById("modeBadge").textContent = strings.modeBadgeDirect;
+    document.getElementById("applicantBannerName").textContent = strings.directApplicantName;
+    document.getElementById("directModeSelectors").classList.remove("hidden");
+  }
+  if (visit.family && visit.family !== "DIRECT_MODE") {
+    document.getElementById("familyIdInput").value = visit.family;
+    try {
+      const res = await fetch("/api/family/" + encodeURIComponent(visit.family));
+      if (res.ok && state.familyId === visit.family) {
+        const { data } = await res.json();
+        state.familyData = data;
+        renderFamilyDisplay(data);
+        document.getElementById("householdDisplayArea").classList.remove("hidden");
+        const member = data.members?.[visit.memberIndex];
+        if (member) {
+          state.selectedMember = member.name || member.full_name;
+          document.getElementById("applicantBannerName").textContent = state.selectedMember;
+          document.getElementById("modeBadge").textContent = UI_STRINGS[state.targetLang].modeBadgeHousehold;
+        }
+      }
+    } catch (error) { console.warn("Household reload failed", error); }
+  }
+  if (state.isDirectMode || state.selectedMember) state.unlockedStep = 2;
+  if (history.state?.view === "home") navigateTo("home", {push:false});
+  else switchStep(visit.step >= 2 && state.unlockedStep >= 2 ? 2 : 1, {push:false});
+  if (!visit.audit || state.auditId !== visit.audit) return;
+  try {
+    const res = await fetch("/api/audit/resume", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ audit_id: visit.audit }),
+    });
+    if (state.auditId !== visit.audit) return;
+    if (!res.ok) {
+      if (res.status === 400) {
+        state.auditId = null;
+        rememberVisit();
+        showAuditError(UI_STRINGS[state.targetLang].expiredAudit);
+      }
+      return;
+    }
+    const saved = await res.json();
+    if (state.auditId !== visit.audit) return;
+    state.auditResult = saved.audit_result;
+    state.schemeMeta = saved.scheme_meta;
+    state.copyPasteFields = saved.copy_paste_fields;
+    state.selectedSchemeName = saved.scheme_name;
+    renderConsistencyMatrix(state.auditResult.consistency_matrix || []);
+    renderAuditScoreCard(state.auditResult);
+    document.getElementById("auditResultsSection").classList.remove("hidden");
+    if (isAuditReady()) {
+      state.unlockedStep = 3;
+      updateStepTabsState();
+      if (visit.step === 3) switchStep(3, {push:false});
+    }
+    if (saved.tracking_id) showFiledReceipt(saved);
+    if (state.targetLang !== saved.language) translateExistingAudit(state.targetLang);
+  } catch (error) { console.warn("Audit reload failed", error); }
 }
 
 async function switchLanguage(langCode) {
   state.targetLang = langCode;
+  document.getElementById("langSelect").value = langCode;
+  document.documentElement.lang = langCode;
+  document.documentElement.dir = RTL_LANGS.includes(langCode) ? "rtl" : "ltr";
   try { localStorage.setItem("esathi_lang", langCode); } catch (_) {}
   highlightWelcomeLanguageBtn(langCode);
   const container = document.getElementById("citizenContentContainer");
@@ -1412,7 +2098,7 @@ async function switchLanguage(langCode) {
 
   for (const [id, text] of Object.entries(strings)) {
     const el = document.getElementById(id);
-    if (el && !el.hasAttribute("data-i18n")) {
+    if (el && !el.hasAttribute("data-i18n") && !el.querySelector("[data-i18n]")) {
       if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") {
         el.placeholder = text;
       } else {
@@ -1421,6 +2107,14 @@ async function switchLanguage(langCode) {
     }
   }
 
+  document.title = strings.portalHeading;
+  document.dispatchEvent(new Event("civic-language"));
+  for (const option of document.getElementById("directSchemeSelect").options) {
+    const scheme = state.schemesList.find(item => item.scheme_id === option.value);
+    if (scheme) option.textContent = strings[scheme.scheme_id] || scheme.scheme_name;
+  }
+  document.getElementById("voiceGuideLabel").textContent = strings[state.voiceGuideEnabled ? "voiceOn" : "voiceOff"];
+  document.getElementById("registryTransparencyBadge").textContent = strings.registryLabel;
   // Re-render dynamic banners/tables in active language
   if (state.familyData) {
     renderFamilyDisplay(state.familyData);
@@ -1439,12 +2133,13 @@ async function switchLanguage(langCode) {
     populateStep3Form();
   }
 
-  if (state.auditResult && state.auditResult.document_checks) {
+  if (document.body.dataset.workspace === "operator" && state.auditResult && state.auditResult.document_checks) {
     await translateExistingAudit(langCode);
   }
 }
 
 async function translateExistingAudit(langCode) {
+  const generation = verificationGeneration;
   if (!state.auditResult || !state.auditResult.document_checks) return;
   try {
     const res = await fetch("/api/translate_audit", {
@@ -1457,10 +2152,13 @@ async function translateExistingAudit(langCode) {
     });
     if (res.ok) {
       const data = await res.json();
+      if (generation !== verificationGeneration) return;
+      if (state.targetLang !== langCode || !state.auditResult) return;
       state.auditResult.document_checks = data.checks;
       renderAuditScoreCard(state.auditResult);
     }
   } catch (err) {
+    if (generation !== verificationGeneration) return;
     console.warn("Could not translate existing audit:", err);
   }
 }
@@ -1529,7 +2227,7 @@ function setupVoiceGuideControls() {
     toggleBtn.className = on
       ? "px-2.5 py-1 bg-[#1D0A69] text-white border border-[#1D0A69] rounded shadow-sm font-bold flex items-center space-x-1.5"
       : "px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1.5 text-slate-700";
-    if (labelEl) labelEl.textContent = on ? "Voice Guide: ON" : "Voice Guide: OFF";
+    if (labelEl) labelEl.textContent = UI_STRINGS[state.targetLang][on ? "voiceOn" : "voiceOff"];
     if (replayBtn) replayBtn.classList.toggle("hidden", !on);
     if (stopBtn) stopBtn.classList.toggle("hidden", !on);
   };
@@ -1592,9 +2290,9 @@ function navigateTo(view, { push = true, replace = false } = {}) {
     homeEl.classList.remove("hidden");
     wizardEl.classList.add("hidden");
     if (push && window.history && window.history.pushState) {
-      window.history.pushState({ view: "home" }, "", "#home");
+      window.history.pushState({ ...history.state, view: "home" }, "", "#home");
     } else if (replace && window.history && window.history.replaceState) {
-      window.history.replaceState({ view: "home" }, "", "#home");
+      window.history.replaceState({ ...history.state, view: "home" }, "", "#home");
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
@@ -1663,11 +2361,12 @@ function switchStep(stepNum, { push = true, replace = false } = {}) {
   }
 
   if (push && window.history && window.history.pushState) {
-    window.history.pushState({ view: `step${stepNum}` }, "", `#step${stepNum}`);
+    window.history.pushState({ ...history.state, view: `step${stepNum}` }, "", `#step${stepNum}`);
   } else if (replace && window.history && window.history.replaceState) {
-    window.history.replaceState({ view: `step${stepNum}` }, "", `#step${stepNum}`);
+    window.history.replaceState({ ...history.state, view: `step${stepNum}` }, "", `#step${stepNum}`);
   }
 
+  rememberVisit();
   announceCurrentStepVoice(stepNum);
   return true;
 }
@@ -1736,7 +2435,7 @@ function renderFamilyDisplay(d) {
       m.eligible_schemes.forEach((s) => {
         const badge = document.createElement("span");
         badge.className = "inline-block bg-emerald-50 text-emerald-800 border border-emerald-300 font-bold px-2 py-0.5 rounded text-[11px] mr-1.5 mb-1";
-        badge.textContent = `✓ ${s.scheme_name}`;
+        badge.textContent = `✓ ${UI_STRINGS[state.targetLang][s.scheme_id] || s.scheme_name}`;
         tdSchemes.appendChild(badge);
       });
     } else {
@@ -1766,7 +2465,7 @@ function renderFamilyDisplay(d) {
       m.eligible_schemes.forEach((s) => {
         const actionBtn = document.createElement("button");
         actionBtn.className = "px-3 py-1 bg-[#1D0A69] text-white font-bold text-xs rounded hover:bg-[#2A1187] shadow-sm transition whitespace-nowrap";
-        actionBtn.textContent = m.eligible_schemes.length > 1 ? `${strings.btnApplyCoPilot}: ${s.scheme_name}` : strings.btnApplyCoPilot;
+        actionBtn.textContent = m.eligible_schemes.length > 1 ? `${strings.btnApplyCoPilot}: ${UI_STRINGS[state.targetLang][s.scheme_id] || s.scheme_name}` : strings.btnApplyCoPilot;
         actionBtn.addEventListener("click", () => applyForMember(m.name, s.scheme_id, s.scheme_name));
         btnWrap.appendChild(actionBtn);
       });
@@ -1800,6 +2499,7 @@ async function loadDemoFamily(familyId) {
   if (verifiedBanner) verifiedBanner.classList.add("hidden");
   state.unlockedStep = 1;
   resetVerificationState();
+  const generation = verificationGeneration;
 
   const btn = document.getElementById("lookupFamilyBtn");
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
@@ -1813,6 +2513,7 @@ async function loadDemoFamily(familyId) {
       throw new Error(errJson.detail || strings.familyNotFoundMsg);
     }
     const json = await res.json();
+    if (generation !== verificationGeneration) return;
     state.familyData = json.data;
     renderFamilyDisplay(state.familyData);
     hideFamilyError();
@@ -1831,6 +2532,7 @@ async function loadDemoFamily(familyId) {
       `${state.familyData.district} के ${state.familyData.household_head} का परिवार सत्यापित हो गया है। कुल ${eligSchemes} पात्र योजनाएं मिली हैं।`
     );
   } catch (err) {
+    if (generation !== verificationGeneration) return;
     if (verifiedBanner) verifiedBanner.classList.add("hidden");
     showFamilyError(err.message);
   } finally {
@@ -1850,7 +2552,7 @@ function startDirectMode() {
   const schemeSelect = document.getElementById("directSchemeSelect");
   if (schemeSelect && schemeSelect.options.length > 0) {
     state.selectedSchemeId = schemeSelect.value;
-    state.selectedSchemeName = schemeSelect.options[schemeSelect.selectedIndex].textContent;
+    state.selectedSchemeName = getSelectedSchemeConfig()?.scheme_name || schemeSelect.options[schemeSelect.selectedIndex].textContent;
   }
 
   resetVerificationState(`${strings.directApplicantName} (${state.selectedSchemeName})`);
@@ -1919,13 +2621,13 @@ function renderPortalLinksInto(container, scheme) {
   container.innerHTML = "";
   const links = [];
   if (scheme.direct_apply_url) {
-    links.push({ label: "Direct Apply Portal", url: scheme.direct_apply_url, primary: true });
+    links.push({ label: UI_STRINGS[state.targetLang].applyPortal, url: scheme.direct_apply_url, primary: true });
   }
   if (scheme.official_portal_url && scheme.official_portal_url !== scheme.direct_apply_url) {
-    links.push({ label: "Official Website", url: scheme.official_portal_url, primary: false });
+    links.push({ label: UI_STRINGS[state.targetLang].officialSite, url: scheme.official_portal_url, primary: false });
   }
   if (scheme.secondary_portal_url) {
-    links.push({ label: "AgriStack / MSME Link", url: scheme.secondary_portal_url, primary: false });
+    links.push({ label: UI_STRINGS[state.targetLang].otherSite, url: scheme.secondary_portal_url, primary: false });
   }
 
   links.forEach((lk) => {
@@ -1939,6 +2641,64 @@ function renderPortalLinksInto(container, scheme) {
     a.innerHTML = `<span>${lk.label}</span><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>`;
     container.appendChild(a);
   });
+}
+
+const URDU_DOCUMENT_LABELS = {
+  "Aadhaar & UP Address Proof (Age 21–40)": "آدھار اور یو پی پتے کا ثبوت (عمر ۲۱ تا ۴۰)",
+  "Aadhaar / Age Proof (Age >= 60)": "آدھار / عمر کا ثبوت (۶۰ سال یا زیادہ)",
+  "Aadhaar / Citizen Identity Proof": "آدھار / شہری شناخت کا ثبوت",
+  "Aadhaar / Citizen Identity Proof (Age >= 18)": "آدھار / شہری شناخت کا ثبوت (۱۸ سال یا زیادہ)",
+  "Aadhaar / Citizen Identity Proof (Female >= 18)": "آدھار / شہری شناخت کا ثبوت (خاتون، ۱۸ سال یا زیادہ)",
+  "Aadhaar / UP Residence & Age Proof (>= 18)": "آدھار / یو پی رہائش اور عمر کا ثبوت (۱۸ سال یا زیادہ)",
+  "Aadhaar Card & eKYC Proof": "آدھار کارڈ اور ای کے وائی سی ثبوت",
+  "Aadhaar-Seeded Bank Passbook (DBT)": "آدھار سے منسلک بینک پاس بک (ڈی بی ٹی)",
+  "Bank Passbook / Cancelled Cheque": "بینک پاس بک / منسوخ شدہ چیک",
+  "Bank Passbook 1st Page": "بینک پاس بک کا پہلا صفحہ",
+  "Bride Aadhaar & Age Proof (>= 18 yrs)": "دلہن کا آدھار اور عمر کا ثبوت (۱۸ سال یا زیادہ)",
+  "Bride Bank Passbook (DBT)": "دلہن کی بینک پاس بک (ڈی بی ٹی)",
+  "Caste / Disability Certificate (Optional)": "ذات / معذوری کا سرٹیفکیٹ (اختیاری)",
+  "Caste Certificate (SC/ST/OBC; Optional for General)": "ذات کا سرٹیفکیٹ (ایس سی / ایس ٹی / او بی سی، عام زمرے کے لیے اختیاری)",
+  "Claimant Bank Passbook (DBT)": "دعویدار کی بینک پاس بک (ڈی بی ٹی)",
+  "Class 8+ Marksheet & Age Proof": "آٹھویں یا اس سے اوپر کی مارک شیٹ اور عمر کا ثبوت",
+  "Current Fee Receipt & Admission Proof": "موجودہ فیس کی رسید اور داخلے کا ثبوت",
+  "Current Fee Receipt & Bonafide Slip": "موجودہ فیس کی رسید اور زیر تعلیم ہونے کا ثبوت",
+  "Death Cert / Divorce Decree (If Remarriage)": "وفات کا سرٹیفکیٹ / طلاق کا فیصلہ (دوبارہ شادی کے لیے)",
+  "Death Certificate or Medical Disability Certificate": "وفات یا طبی معذوری کا سرٹیفکیٹ",
+  "Enterprise Project Report (DPR)": "کاروباری منصوبے کی رپورٹ",
+  "FIR / GD Entry & Post-Mortem Report": "ایف آئی آر / جی ڈی اندراج اور پوسٹ مارٹم رپورٹ",
+  "Girl Child Birth Certificate": "بچی کی پیدائش کا سرٹیفکیٹ",
+  "Groom Aadhaar & Age Proof (>= 21 yrs)": "دولہے کا آدھار اور عمر کا ثبوت (۲۱ سال یا زیادہ)",
+  "Husband's Death Certificate": "شوہر کی وفات کا سرٹیفکیٹ",
+  "Khatauni / Registered Lease / Bataidari Proof": "کھتونی / رجسٹرڈ پٹہ / بٹائی داری کا ثبوت",
+  "Loan Project Report (Optional)": "قرض کے منصوبے کی رپورٹ (اختیاری)",
+  "NPCI/Aadhaar-Seeded Bank Passbook": "این پی سی آئی / آدھار سے منسلک بینک پاس بک",
+  "Notarized Non-Subsidy Affidavit (Optional for Pre-Audit)": "سبسڈی وصول نہ کرنے کا مصدقہ حلف نامہ (ابتدائی جانچ کے لیے اختیاری)",
+  "PAN Card": "پین کارڈ",
+  "Parent / Applicant Aadhaar & UP Residence Proof": "والدین / درخواست گزار کا آدھار اور یو پی رہائش کا ثبوت",
+  "Parent / Girl Child Bank Passbook (DBT)": "والدین / بچی کی بینک پاس بک (ڈی بی ٹی)",
+  "Passport Photo & Signature (JPG <= 20 KB)": "پاسپورٹ تصویر اور دستخط (JPG، زیادہ سے زیادہ ۲۰ KB)",
+  "Passport Size Photograph (JPG <= 50 KB)": "پاسپورٹ سائز تصویر (JPG، زیادہ سے زیادہ ۵۰ KB)",
+  "Passport Size Photograph (JPG <= 50 KB, Optional)": "پاسپورٹ سائز تصویر (JPG، زیادہ سے زیادہ ۵۰ KB، اختیاری)",
+  "Previous Qualifying Marksheet": "پچھلے کامیاب امتحان کی مارک شیٹ",
+  "Skill Training / ITI / Diploma / Degree Certificate": "ہنر کی تربیت / آئی ٹی آئی / ڈپلومہ / ڈگری کا سرٹیفکیٹ",
+  "Traditional/Modern Trade Verification Certificate": "روایتی / جدید پیشے کی تصدیق کا سرٹیفکیٹ",
+  "UDID / CMO Disability Certificate (>= 40%)": "یو ڈی آئی ڈی / سی ایم او معذوری سرٹیفکیٹ (۴۰ فیصد یا زیادہ)",
+  "UP Bhulekh Khatauni / Landholding Record": "یو پی بھولیکھ کھتونی / زمین کی ملکیت کا ریکارڈ",
+  "UP Form-5 Birth / Immunization Proof OR School Admission / Marksheet": "یو پی فارم ۵ پیدائش / ٹیکہ کاری کا ثبوت یا اسکول داخلہ / مارک شیٹ",
+  "Victim / Claimant Aadhaar & Age Proof (18–70 yrs)": "متاثرہ فرد / دعویدار کا آدھار اور عمر کا ثبوت (۱۸ تا ۷۰ سال)",
+  "e-District Income Certificate": "ای ڈسٹرکٹ آمدنی کا سرٹیفکیٹ",
+  "e-District Income Certificate (<= Rs. 2,00,000)": "ای ڈسٹرکٹ آمدنی کا سرٹیفکیٹ (زیادہ سے زیادہ ₹۲٬۰۰٬۰۰۰)",
+  "e-District Income Certificate (<= Rs. 2,50,000)": "ای ڈسٹرکٹ آمدنی کا سرٹیفکیٹ (زیادہ سے زیادہ ₹۲٬۵۰٬۰۰۰)",
+  "e-District Income Certificate (<= Rs. 3,00,000)": "ای ڈسٹرکٹ آمدنی کا سرٹیفکیٹ (زیادہ سے زیادہ ₹۳٬۰۰٬۰۰۰)",
+  "e-District Income Certificate (Rural <=46,080 / Urban <=56,460)": "ای ڈسٹرکٹ آمدنی کا سرٹیفکیٹ (دیہی حد ₹۴۶٬۰۸۰ / شہری حد ₹۵۶٬۴۶۰)",
+  "e-District OBC Caste Certificate": "ای ڈسٹرکٹ او بی سی ذات کا سرٹیفکیٹ",
+  "e-District SC/ST Caste Certificate": "ای ڈسٹرکٹ ایس سی / ایس ٹی ذات کا سرٹیفکیٹ"
+};
+
+function documentLabel(slot) {
+  if (state.targetLang === "ur") return URDU_DOCUMENT_LABELS[slot.label_en] || slot.label_en || slot.slot_id;
+  if (state.targetLang !== "en" && slot.label_hi) return slot.label_hi;
+  return slot.label_en || slot.slot_id;
 }
 
 function renderSchemeDocumentMatrix() {
@@ -1955,7 +2715,7 @@ function renderSchemeDocumentMatrix() {
   const countLabel = document.getElementById("schemeSlotsCountLabel");
   if (countLabel) {
     const reqCount = slots.filter((s) => s.required).length;
-    countLabel.textContent = `${reqCount} Mandatory / ${slots.length} Total Portal Slots`;
+    countLabel.textContent = strings.slots.replace("{required}", reqCount).replace("{total}", slots.length);
   }
 
   renderPortalLinksInto(document.getElementById("schemePortalLinksRow"), scheme);
@@ -1965,8 +2725,7 @@ function renderSchemeDocumentMatrix() {
     const slotId = slot.slot_id;
     const isReq = Boolean(slot.required);
     const fmtLabel = `${(slot.portal_format || "pdf").toUpperCase()} <= ${slot.max_kb || 100} KB`;
-    const primaryLabel = (state.targetLang === "hi" && slot.label_hi) ? slot.label_hi : (slot.label_en || slotId);
-    const secondaryLabel = (state.targetLang === "hi") ? slot.label_en : (slot.label_hi || "");
+    const primaryLabel = documentLabel(slot);
 
     const dz = document.createElement("div");
     dz.id = `dropzoneSlot_${slotId}`;
@@ -2006,7 +2765,6 @@ function renderSchemeDocumentMatrix() {
         <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">${fmtLabel}</span>
       </div>
       <span class="font-bold text-xs sm:text-sm text-slate-800">${primaryLabel}${isReq ? " *" : ""}</span>
-      ${secondaryLabel ? `<span class="text-[11px] text-slate-500 mt-0.5">${secondaryLabel}</span>` : ""}
       <span class="text-[11px] text-blue-700 font-semibold mt-2 underline">${strings.dropPromptClick || "Click or Drag & Drop"}</span>
     `;
 
@@ -2090,6 +2848,7 @@ const JURY_SPECIMEN_PRESETS = {
 };
 
 async function loadJurySpecimen(presetKey, autoRun = true) {
+  let generation = verificationGeneration;
   const preset = JURY_SPECIMEN_PRESETS[presetKey];
   if (!preset) return;
   const statusEl = document.getElementById("jurySandboxStatus");
@@ -2100,6 +2859,7 @@ async function loadJurySpecimen(presetKey, autoRun = true) {
     const famRes = await fetch(`/api/family/${encodeURIComponent(preset.familyId)}`);
     if (famRes.ok) {
       const famJson = await famRes.json();
+      if (generation !== verificationGeneration) return;
       state.familyId = preset.familyId;
       state.familyData = famJson.data;
       state.isDirectMode = false;
@@ -2115,11 +2875,13 @@ async function loadJurySpecimen(presetKey, autoRun = true) {
     state.familyId = "DIRECT_MODE";
   }
 
+  if (generation !== verificationGeneration) return;
   state.selectedMember = preset.memberName;
   state.selectedSchemeId = preset.schemeId;
   state.selectedSchemeName = preset.schemeName;
   resetVerificationState(`${preset.memberName} — ${preset.schemeName}`);
 
+  generation = verificationGeneration;
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
   document.getElementById("modeBadge").textContent = state.isDirectMode ? strings.modeBadgeDirect : strings.modeBadgeHousehold;
   document.getElementById("applicantBannerName").textContent = preset.memberName;
@@ -2139,6 +2901,7 @@ async function loadJurySpecimen(presetKey, autoRun = true) {
         return [slotId, new File([blob], filename, { type: blob.type || "image/jpeg" })];
       })
     );
+    if (generation !== verificationGeneration) return;
     loadedFiles.forEach(([slotId, fileObj]) => {
       setSlotFile(slotId, fileObj);
     });
@@ -2191,12 +2954,13 @@ function clearSlotFile(event, slotId) {
 
 // 6. Run Dynamic Document-First Pre-Submission Audit
 async function runDocumentAudit() {
+  const generation = verificationGeneration;
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
   const scheme = getSelectedSchemeConfig();
   const reqSlots = (scheme?.document_slots || []).filter((s) => s.required);
   const missingLabels = reqSlots
     .filter((s) => !state.slotFiles[s.slot_id])
-    .map((s) => s.label_en || s.slot_id);
+    .map(documentLabel);
 
   if (missingLabels.length > 0) {
     showAuditError(`${strings.missingDocsError || "Missing required documents:"} ${missingLabels.join(", ")}`);
@@ -2244,8 +3008,10 @@ async function runDocumentAudit() {
       throw new Error(errJson.detail || "Document audit failed");
     }
     const json = await res.json();
+    if (generation !== verificationGeneration) return;
     state.auditId = json.audit_id;
     state.auditResult = json.audit_result;
+    rememberVisit();
     state.copyPasteFields = json.copy_paste_fields || [];
     state.schemeMeta = json.scheme_meta || null;
     state.vernacularAdvisory = json.vernacular_advisory;
@@ -2361,6 +3127,7 @@ async function runDocumentAudit() {
     finishAuditProgressStepper(true);
     document.getElementById("auditResultsSection").classList.remove("hidden");
   } catch (err) {
+    if (generation !== verificationGeneration) return;
     finishAuditProgressStepper(false);
     showAuditError(err.message);
   } finally {
@@ -2563,7 +3330,7 @@ function renderEdgePrivacyProof(edgeStats) {
   const gridEl = document.getElementById("aiInputProofGrid");
   if (!gridEl) return;
   if (!edgeStats || !(edgeStats.slots || []).length) {
-    if (sumEl) sumEl.textContent = "Awaiting audit...";
+    if (sumEl) sumEl.textContent = UI_STRINGS[state.targetLang].waiting;
     gridEl.innerHTML = "";
     return;
   }
@@ -2625,6 +3392,7 @@ const SATHI_THINKING_LABELS = {
 
 // 7. Sathi Floating Multi-Turn Assistant & Voice
 async function sendChatMessage(presetQuery) {
+  const generation = verificationGeneration;
   const input = document.getElementById("chatInput");
   const query = presetQuery || input.value.trim();
   if (!query) return;
@@ -2686,6 +3454,7 @@ async function sendChatMessage(presetQuery) {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();
+    if (generation !== verificationGeneration) return;
     if (json.chat_provider || json.tts_provider) {
       state.providers = {
         ...state.providers,
@@ -2698,6 +3467,7 @@ async function sendChatMessage(presetQuery) {
     if (tb) tb.remove();
     appendChatMessage("sathi", json.reply, json.audio_data_url);
   } catch (err) {
+    if (generation !== verificationGeneration) return;
     const tb = document.getElementById("sathiThinkingBubble");
     if (tb) tb.remove();
     appendChatMessage("sathi", `${strings.chatErrorPrefix} ${err.message}`);
@@ -2822,6 +3592,7 @@ function toggleSpeechRecognition() {
 }
 
 async function uploadVoiceClip(e) {
+  const generation = verificationGeneration;
   if (e.target.files.length === 0) return;
   const file = e.target.files[0];
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
@@ -2833,6 +3604,7 @@ async function uploadVoiceClip(e) {
   try {
     const res = await fetch("/api/transcribe", { method: "POST", body: fd });
     const json = await res.json();
+    if (generation !== verificationGeneration) return;
     if (json.success && json.transcription) {
       document.getElementById("chatInput").value = json.transcription;
       sendChatMessage(json.transcription);
@@ -2840,6 +3612,7 @@ async function uploadVoiceClip(e) {
       appendChatMessage("sathi", strings.voiceTranscribeError);
     }
   } catch (err) {
+    if (generation !== verificationGeneration) return;
     appendChatMessage("sathi", `${strings.chatErrorPrefix} ${err.message}`);
   }
 }
@@ -2850,7 +3623,7 @@ function copyFieldText(text, btnEl) {
   navigator.clipboard?.writeText(text).catch(() => {});
   if (btnEl) {
     const prev = btnEl.textContent;
-    btnEl.textContent = "Copied!";
+    btnEl.textContent = UI_STRINGS[state.targetLang].copied;
     btnEl.classList.add("bg-emerald-700", "text-white");
     setTimeout(() => {
       btnEl.textContent = prev;
@@ -2871,7 +3644,7 @@ function populateStep3Form() {
   })() || "";
 
   document.getElementById("formFullName").textContent = citizenName;
-  document.getElementById("formSchemeName").textContent = state.selectedSchemeName;
+  document.getElementById("formSchemeName").textContent = strings[state.selectedSchemeId] || state.selectedSchemeName;
   document.getElementById("formIncome").textContent = summary.annual_income_inr != null
     ? `Rs. ${Number(summary.annual_income_inr).toLocaleString("en-IN")} ${strings.perYearSuffix}`
     : strings.incomeUnspecified;
@@ -2922,7 +3695,7 @@ function populateStep3Form() {
           const copyBtn = document.createElement("button");
           copyBtn.type = "button";
           copyBtn.className = "px-2.5 py-1 rounded border border-slate-300 bg-slate-50 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] flex-shrink-0 transition";
-          copyBtn.textContent = "Copy";
+          copyBtn.textContent = strings.copy;
           copyBtn.disabled = !f.value;
           copyBtn.addEventListener("click", () => copyFieldText(f.value, copyBtn));
           row.appendChild(left);
@@ -2936,7 +3709,31 @@ function populateStep3Form() {
   }
 }
 
+function showFiledReceipt(json) {
+  document.getElementById("receiptTrackingNo").textContent = json.tracking_id;
+  document.getElementById("receiptSpokenConfirm").textContent = json.confirmation_text || "";
+
+  const appHref = `/api/pdf/application?audit_id=${encodeURIComponent(state.auditId)}&tracking_id=${encodeURIComponent(json.tracking_id)}`;
+  const recHref = `/api/pdf/receipt?audit_id=${encodeURIComponent(state.auditId)}&tracking_id=${encodeURIComponent(json.tracking_id)}`;
+  const zipHref = `/api/export/portal-pack/${encodeURIComponent(state.auditId)}`;
+  const btnApp = document.getElementById("btnDownloadAppPdf");
+  const btnRec = document.getElementById("btnDownloadReceiptPdf");
+  const btnZip = document.getElementById("btnDownloadPortalZip");
+  [btnApp, btnRec, btnZip].forEach((el) => {
+    if (el) {
+      el.classList.remove("pointer-events-none", "opacity-50");
+      el.removeAttribute("aria-disabled");
+    }
+  });
+  if (btnApp) btnApp.href = appHref;
+  if (btnRec) btnRec.href = recHref;
+  if (btnZip) btnZip.href = zipHref;
+
+  document.getElementById("receiptResultCard").classList.remove("hidden");
+}
+
 async function fileApplicationOnEdistrict() {
+  const generation = verificationGeneration;
   const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
   if (!state.auditId) {
     showAuditError(strings.missingDocsError);
@@ -2962,27 +3759,9 @@ async function fileApplicationOnEdistrict() {
       throw new Error(errJson.detail || "Application submission failed");
     }
     const json = await res.json();
+    if (generation !== verificationGeneration) return;
 
-    document.getElementById("receiptTrackingNo").textContent = json.tracking_id;
-    document.getElementById("receiptSpokenConfirm").textContent = json.confirmation_text;
-
-    const appHref = `/api/pdf/application?audit_id=${encodeURIComponent(state.auditId)}&tracking_id=${encodeURIComponent(json.tracking_id)}`;
-    const recHref = `/api/pdf/receipt?audit_id=${encodeURIComponent(state.auditId)}&tracking_id=${encodeURIComponent(json.tracking_id)}`;
-    const zipHref = `/api/export/portal-pack/${encodeURIComponent(state.auditId)}`;
-    const btnApp = document.getElementById("btnDownloadAppPdf");
-    const btnRec = document.getElementById("btnDownloadReceiptPdf");
-    const btnZip = document.getElementById("btnDownloadPortalZip");
-    [btnApp, btnRec, btnZip].forEach((el) => {
-      if (el) {
-        el.classList.remove("pointer-events-none", "opacity-50");
-        el.removeAttribute("aria-disabled");
-      }
-    });
-    if (btnApp) btnApp.href = appHref;
-    if (btnRec) btnRec.href = recHref;
-    if (btnZip) btnZip.href = zipHref;
-
-    document.getElementById("receiptResultCard").classList.remove("hidden");
+    showFiledReceipt(json);
 
     if (json.audio_data_url) {
       const p = document.getElementById("html5AudioPlayer");
@@ -2990,6 +3769,7 @@ async function fileApplicationOnEdistrict() {
       p.play();
     }
   } catch (err) {
+    if (generation !== verificationGeneration) return;
     alert(`${err.message}`);
   } finally {
     const latestStrings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
@@ -3066,11 +3846,10 @@ function renderUnitEconomics(ue) {
   if (jsonEl) jsonEl.textContent = JSON.stringify(ue, null, 2);
 }
 
-function buildHindiFixSlipText() {
-  const audit = state.auditResult || {};
+function buildHindiFixSlipText(audit = state.auditResult || {}, member = state.selectedMember, schemeName = state.selectedSchemeName) {
   const summary = audit.extracted_summary || {};
-  const applicant = summary.id_name || state.selectedMember || "नागरिक";
-  const scheme = state.selectedSchemeName || "यूपी सरकारी योजना";
+  const applicant = summary.id_name || member || "नागरिक";
+  const scheme = schemeName || "यूपी सरकारी योजना";
   const fails = (audit.document_checks || []).filter((c) => !c.passed);
 
   const lines = [
@@ -3089,8 +3868,18 @@ function buildHindiFixSlipText() {
   } else {
     fails.forEach((f, idx) => {
       const rem = f.remediation || {};
-      const msg = f.message_localized || f.message_en || f.label;
-      const fix = f.fix_localized || rem.action_step || f.fix_en || "";
+      const remedies = {
+        BLURRY_IMAGE: "धुंधले हिस्से की साफ़ फोटो लें। रोशनी और फोकस जाँचकर पूरा पन्ना दोबारा अपलोड करें।",
+        NAME_MISMATCH: "पहचान पत्र और संबंधित प्रमाणपत्र में नाम मिलाएँ। जारीकर्ता से वर्तनी ठीक कराएँ।",
+        CERT_EXPIRED: "तहसील या जन सेवा केंद्र से नया आय प्रमाणपत्र प्राप्त कर अपलोड करें।",
+        DOB_MISSING: "जन्मतिथि स्पष्ट दिखाने वाला पहचान पत्र अपलोड करें।",
+        INCOME_MISSING: "वार्षिक आय स्पष्ट दिखाने वाला प्रमाणपत्र अपलोड करें।",
+        STATE_MISMATCH: "निवास और प्रमाणपत्र जारी करने वाला राज्य जाँचें।",
+        BANK_DETAILS_MISSING: "पासबुक के पहले पन्ने पर नाम, खाता विवरण और IFSC स्पष्ट दिखाएँ।",
+        KHATAUNI_FIELDS_MISSING: "खातेदार का नाम और खाता या गाटा संख्या सहित खतौनी अपलोड करें।",
+      };
+      const msg = /[ऀ-ॿ]/u.test(f.message_localized || "") ? f.message_localized : (f.actual || f.label);
+      const fix = /[ऀ-ॿ]/u.test(f.fix_localized || "") ? f.fix_localized : remedies[f.rule_id] || rem.action_step || f.fix_en || "";
       lines.push(`${idx + 1}. [${f.label || f.rule_id}] ${msg}`);
       if (fix) lines.push(`   सुधार: ${fix}`);
       if (rem.where) lines.push(`   कहाँ जाएं: ${rem.where} ${rem.portal_url ? `(${rem.portal_url})` : ""}`);
@@ -3100,12 +3889,11 @@ function buildHindiFixSlipText() {
     });
   }
   lines.push("");
-  lines.push("सुधार के बाद साफ़ दस्तावेज़ दोबारा अपलोड कर स्टेप 3 अनलॉक करें।");
+  lines.push("सुधार के बाद साफ़ दस्तावेज़ दोबारा अपलोड करें और जाँच का परिणाम देखें।");
   return lines.join("\n");
 }
 
-async function copyHindiFixSlip() {
-  const text = buildHindiFixSlipText();
+async function copyHindiFixSlip(text = buildHindiFixSlipText()) {
   try {
     await navigator.clipboard.writeText(text);
   } catch (_) {
@@ -3123,11 +3911,11 @@ async function copyHindiFixSlip() {
   }
 }
 
-function printHindiFixSlip() {
-  const slipText = buildHindiFixSlipText().replace(/</g, "&lt;").replace(/>/g, "&gt;");
+function printHindiFixSlip(text = buildHindiFixSlipText()) {
+  const slipText = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const win = window.open("", "_blank", "width=620,height=720");
   if (!win) {
-    copyHindiFixSlip();
+    copyHindiFixSlip(text);
     return;
   }
   win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>e-Sathi CSC Hindi Fix Slip</title><style>body{font-family:sans-serif;padding:24px;white-space:pre-wrap;line-height:1.5;font-size:14px;}</style></head><body>${slipText}</body></html>`);
@@ -3170,17 +3958,39 @@ function syncSimSliderLabels() {
   if (d != null) document.getElementById("simDisabilityVal").textContent = `${d}%`;
 }
 
+let simulatorOpener;
+
+function handleSimulatorKey(event) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closePolicySimulatorModal();
+    return;
+  }
+  if (event.key !== "Tab") return;
+  const controls = event.currentTarget.querySelectorAll("button:enabled, input:enabled, select:enabled, summary, a[href]");
+  const first = controls[0], last = controls[controls.length - 1];
+  if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
+
 function openPolicySimulatorModal() {
   const modal = document.getElementById("policySimulatorModal");
   if (!modal) return;
+  simulatorOpener = document.activeElement;
   modal.classList.remove("hidden");
+  modal.addEventListener("keydown", handleSimulatorKey);
+  document.getElementById("closeSimulatorBtn").focus();
   syncSimSliderLabels();
   runPolicySimulator();
 }
 
 function closePolicySimulatorModal() {
   const modal = document.getElementById("policySimulatorModal");
-  if (modal) modal.classList.add("hidden");
+  modal?.classList.add("hidden");
+  modal?.removeEventListener("keydown", handleSimulatorKey);
+  simulatorOpener?.focus();
 }
 
 function applySimPreset(key) {
@@ -3240,10 +4050,10 @@ async function runPolicySimulator() {
     const certBadge = document.getElementById("simCertStatusBadge");
     if (certBadge) {
       if (data.income_cert_valid) {
-        certBadge.textContent = "Income Cert Active (<= 3 yrs)";
+        certBadge.textContent = UI_STRINGS[state.targetLang].certValid;
         certBadge.className = "px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]";
       } else {
-        certBadge.textContent = "Income Cert Expired (> 3 yrs)";
+        certBadge.textContent = UI_STRINGS[state.targetLang].certExpired;
         certBadge.className = "px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[11px]";
       }
     }
@@ -3252,7 +4062,7 @@ async function runPolicySimulator() {
       grid.innerHTML = (data.schemes || []).map((s) => `
         <div class="p-2.5 rounded-lg border ${s.eligible ? "bg-emerald-50 border-emerald-300 text-emerald-950" : "bg-slate-50 border-slate-200 text-slate-700"}">
           <div class="flex items-center justify-between gap-1 mb-1">
-            <span class="font-bold text-[11px] truncate">${s.scheme_name}</span>
+            <span class="font-bold text-[11px] truncate">${UI_STRINGS[state.targetLang][s.scheme_id] || s.scheme_name}</span>
             <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase flex-shrink-0 ${s.eligible ? "bg-emerald-700 text-white" : "bg-slate-300 text-slate-800"}">${s.eligible ? "ELIGIBLE" : "BLOCKED"}</span>
           </div>
           <div class="text-[10px] leading-snug">${s.reason || ""}</div>

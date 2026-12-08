@@ -26,8 +26,8 @@ Government welfare portals across Uttar Pradesh (e-District UP, SSPY, UP Scholar
                  ▼
   [ Local Privacy Shield (RAM Only) ]
   ├── 1. Auto-Deskew & Contrast Normalization (CLAHE)
-  ├── 2. Laplacian Blur Check (Score < 80.0)
-  ├── 3. Physical ID Number Masking (Zero UID Digits Sent to API)
+  ├── 2. Laplacian Blur Check (Score < 60.0)
+  ├── 3. Local masking of detected ID numbers and identity QR codes
   └── 4. Adaptive JPEG Compression (Guaranteed ≤ 100 KB)
                  │
                  ▼
@@ -41,15 +41,15 @@ Government welfare portals across Uttar Pradesh (e-District UP, SSPY, UP Scholar
   └── 3. Declarative 2026 UP Welfare Scheme Rules (rules/up_schemes.json)
                  │
                  ▼
-  [ Pan-India Vernacular Layer: BHASHINI + Dialect Engine ]
+  [ Pan-India Vernacular Layer: Gemini / Groq translation ]
   ├── All 22 Scheduled Languages + Bhojpuri (bho) + Awadhi (awa) + Urdu (ur, RTL)
-  ├── Spoken Vernacular Audio Guidance (BHASHINI / Edge Neural TTS)
+  ├── Spoken Vernacular Audio Guidance (Edge Neural TTS)
   └── "साथी" (Sathi): Conversational plain-language explainer
                  │
                  ▼
-  [ End-to-End Closure: Filed, Not Just Info ]
+  [ Sandbox Assisted Filing Package ]
   ├── Official Pre-Filled UP Scheme Application (PDF)
-  └── Official e-District Acknowledgement Receipt (PDF + Scannable QR Code)
+  └── Sandbox pre-audit package receipt (PDF + Scannable QR Code)
 ```
 
 ---
@@ -89,7 +89,7 @@ Government welfare portals across Uttar Pradesh (e-District UP, SSPY, UP Scholar
 ```bash
 pip install -r requirements.txt
 ```
-Optionally copy `.env.example` to `.env` and add your `GEMINI_API_KEY` (and optional BHASHINI credentials) for live OCR and translation fallbacks.
+Optionally copy `.env.example` to `.env` and add your `GEMINI_API_KEY` (or `GROQ_API_KEY`) for live OCR and translation fallbacks.
 
 ### 2. Run Pytest Verification
 ```bash
@@ -116,4 +116,13 @@ Open **[http://localhost:8000](http://localhost:8000)** in your browser.
 | **00:00 - 00:10** | Show top GIGW 3.0 header with UP Family ID (`UP-FID-2026-881942`). Click between font sizes `A- / A / A+` and High Contrast. | *"e-Sathi is an authentic Government of Uttar Pradesh civic platform built to GIGW 3.0 standards. Instead of starting with blind uploads, we link directly with the citizen's UP Family ID to proactively surface eligible schemes for all household members."* |
 | **00:10 - 00:25** | Target Ramesh Kumar. Select **"🔴 Flawed Scans (Trap Demo)"** with **Bhojpuri (`bho`)** or **Hindi (`hi`)**. Hit ▶️ on Audio Player. | *"Our in-memory preprocessor locally masks the citizen ID number and auto-deskews the scan. Our pure-Python symbolic layer catches two fatal traps: an unpardonable name mismatch and an expired income certificate. Notice the spoken alert in authentic Bhojpuri."* |
 | **00:25 - 00:38** | Click the preset question in **साथी (Sathi)**: *"Why did my Income Certificate expire?"* | *"Rural citizens don't read bureaucratic circulars. Our conversational Sathi explainer answers their questions in plain, comforting regional language with live speech playback."* |
-| **00:38 - 00:60** | Switch to **"🟢 Clean Scans"**. Score flips to **100/100**. Click both download buttons to preview the generated **Application Form PDF** and **e-District Receipt with QR Code**. | *"With clean documents, the system achieves 100% rejection-proof status and provides complete closure: generating a pre-filled UP Application PDF and an official e-District Acknowledgement Receipt complete with a scannable verification QR code."* |
+| **00:38 - 00:60** | Switch to **"🟢 Clean Scans"**. Score flips to **100/100**. Click both download buttons to preview the generated **Application Form PDF** and **e-District Receipt with QR Code**. | *"With clean documents, the system achieves the configured audit threshold and provides complete closure: generating a pre-filled UP Application PDF and a sandbox pre-audit package receipt complete with a scannable verification QR code."* |
+
+
+### Audit estimates and receipt signing
+
+The unit-economics panel models costs at USD 0.075 per million input tokens and USD 0.30 per million output tokens, using INR 86/USD. The 10,000-applicant projection and 14/21-day savings are modeled estimates. The demo does not measure government turnaround times or reconcile provider invoices.
+
+Set `VERIFY_HMAC_SECRET` in production. Local runs use a random process-scoped key, so restarting invalidates locally signed QR links. Finalizing a sandbox package does not submit an application to the government portal.
+
+To rebuild the bundled demo images locally from the clean synthetic archive, run `python scripts/build_20_family_kits.py --frontend-specimens "path/to/Dummy Data.zip"`.

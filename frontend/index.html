@@ -7,9 +7,24 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- GIGW 3.0 & Custom Stylesheet -->
-  <link rel="stylesheet" href="/styles.css?v=11">
+  <link rel="stylesheet" href="/styles.css?v=12">
+  <link rel="stylesheet" href="/static/civic.css?v=1">
 </head>
-<body class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
+<body data-workspace="citizen" class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
+
+  <dialog id="languageWelcome" aria-labelledby="languageWelcomeTitle">
+    <header class="language-welcome-heading">
+      <h1 id="languageWelcomeTitle" lang="hi" tabindex="-1" autofocus>अपनी भाषा चुनें</h1>
+      <p><span lang="en">Choose your language</span><span aria-hidden="true">·</span><span lang="ur" dir="rtl">اپنی زبان منتخب کریں</span></p>
+    </header>
+    <div class="language-choices">
+      <button type="button" value="hi"><strong lang="hi">हिन्दी</strong><small lang="en">Hindi</small></button>
+      <button type="button" value="bho"><strong lang="bho">भोजपुरी</strong><small lang="en">Bhojpuri</small></button>
+      <button type="button" value="awa"><strong lang="awa">अवधी</strong><small lang="en">Awadhi</small></button>
+      <button type="button" value="ur"><strong lang="ur" dir="rtl">اردو</strong><small lang="en">Urdu</small></button>
+      <button type="button" class="language-english" value="en" lang="en">Continue in English</button>
+    </div>
+  </dialog>
 
   <!-- 1. UP Gov Chrome: Tricolor Top Hairline -->
   <div class="tricolor-hairline" role="presentation"></div>
@@ -19,13 +34,12 @@
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <!-- Portal Official Tagline -->
       <div class="flex items-center space-x-2 text-xs sm:text-sm font-medium text-slate-700">
-        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-        <span id="govTagline" data-i18n="govTagline">उत्तर प्रदेश सरकार | Government of Uttar Pradesh</span>
+        <a id="civicSkip" href="#civicWorkspace" data-i18n="skipToMain">Skip to Main Content</a>
+        <span data-civic="attribution">Government of Uttar Pradesh • Citizen Welfare Copilot (Prototype Sandbox)</span>
       </div>
 
       <!-- Accessibility Utilities & Language Switcher -->
       <div class="flex items-center space-x-3 text-xs">
-        <a href="#citizenContentContainer" data-i18n="skipToMain" class="sr-only focus:not-sr-only focus:p-1 bg-white border border-slate-400">Skip to Main Content</a>
 
         <!-- Font Scaler A- | A | A+ -->
         <div class="flex items-center bg-white border border-slate-300 rounded overflow-hidden shadow-sm" aria-label="Font Size Adjuster">
@@ -46,8 +60,8 @@
             <svg class="w-3.5 h-3.5 text-[#1D0A69]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
             <span id="voiceGuideLabel">Voice Guide: OFF</span>
           </button>
-          <button type="button" id="voiceGuideReplayBtn" class="hidden px-2 py-1 bg-indigo-50 border border-indigo-200 rounded text-[11px] font-bold text-[#1D0A69] hover:bg-indigo-100" title="Replay last spoken guidance">Replay</button>
-          <button type="button" id="voiceGuideStopBtn" class="hidden px-2 py-1 bg-red-50 border border-red-200 rounded text-[11px] font-bold text-red-700 hover:bg-red-100" title="Stop spoken guidance">Stop</button>
+          <button type="button" id="voiceGuideReplayBtn" class="hidden px-2 py-1 bg-indigo-50 border border-indigo-200 rounded text-[11px] font-bold text-[#1D0A69] hover:bg-indigo-100" title="Replay last spoken guidance"><span data-i18n="replay">Replay</span></button>
+          <button type="button" id="voiceGuideStopBtn" class="hidden px-2 py-1 bg-red-50 border border-red-200 rounded text-[11px] font-bold text-red-700 hover:bg-red-100" title="Stop spoken guidance"><span data-i18n="stopAudio">Stop</span></button>
         </div>
 
         <!-- Trimmed Language Switcher: 5 fully localized languages -->
@@ -101,14 +115,14 @@
           <span data-i18n="navHomeLabel">Home</span>
         </button>
         <span id="serverWarmupPill" class="hidden inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
-          Waking backend server...
+          <span data-i18n="loadingServer">Waking backend server...</span>
         </span>
         <span data-i18n="hackathonBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-[#1D0A69] border border-indigo-200">
           GIGW 3.0 • UP Citizen Portal
         </span>
-        <button type="button" id="openSimulatorBtn" onclick="openPolicySimulatorModal()" class="gov-btn px-3 py-1.5 bg-emerald-700 text-white rounded-lg shadow text-xs font-bold hover:bg-emerald-800 flex items-center space-x-1.5 transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-          <span>Policy Rules &amp; What-If Simulator</span>
+        <button type="button" id="openSimulatorBtn" onclick="openPolicySimulatorModal()" class="gov-btn px-3 py-1.5 bg-emerald-700 text-white rounded shadow text-xs sm:text-sm font-bold hover:bg-emerald-800 flex items-center space-x-1.5 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+          <span><span data-i18n="policyButton">Policy Rules &amp; What-If Simulator</span></span>
         </button>
         <button id="openDrawerBtn" class="gov-btn px-3 py-1.5 bg-[#1D0A69] text-white rounded-lg shadow text-xs font-bold hover:bg-[#2A1187] flex items-center space-x-1.5 transition">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
@@ -118,8 +132,41 @@
     </div>
   </div>
 
+  <nav class="workspace-nav" aria-label="Workspace">
+    <div><button id="citizenMode" type="button" aria-pressed="true" data-civic="citizen">Citizen Copilot</button>
+    <button id="operatorMode" type="button" aria-pressed="false" data-civic="operator">CSC Operator Workbench</button></div>
+  </nav>
+
+  <main id="civicWorkspace" tabindex="-1">
+    <header class="civic-intro"><h1 data-civic="title">Citizen Welfare Copilot</h1>
+      <p data-civic="intro">Find welfare schemes for your household and prepare your application.</p></header>
+    <div class="civic-layout">
+      <aside class="civic-rail" aria-labelledby="journeyLabel">
+        <button class="rail-toggle" type="button" id="railToggle" aria-controls="railBody" aria-expanded="true"><strong id="journeyLabel" data-civic="journey">Your application journey</strong><span aria-hidden="true">⌄</span></button>
+        <div id="railBody">
+          <ol id="civicStages"></ol><p id="civicVerification" role="status"></p>
+          <section class="benefit-panel"><h2 data-civic="benefit">Household benefit unlocked</h2><strong id="benefitAmount">—</strong><p id="benefitNote"></p></section>
+          <section class="privacy-panel"><h2 data-civic="privacy">DPDP privacy</h2><p data-civic="disk">0 bytes retained on disk • Edge PII masking</p></section>
+          <div class="rail-tools"><button id="civicPolicy" type="button" data-i18n="policyButton">Policy Rules &amp; What-If Simulator</button>
+          <button id="civicTrace" type="button" data-i18n="btnTraceLabel">Technical Audit Trace</button></div>
+        </div>
+      </aside>
+      <section class="civic-chat" aria-labelledby="assistantName">
+        <header class="chat-head"><span class="assistant-mark" aria-hidden="true">स</span><div><h2 id="assistantName" data-civic="assistant">e-Sathi Assistant</h2><p data-civic="service">Household welfare guidance</p></div>
+          <span class="sandbox-tag" data-civic="sandbox">Prototype sandbox</span></header>
+        <div id="civicThread" tabindex="-1"></div>
+        <p id="civicStatus" class="civic-status" role="status" aria-live="polite"></p>
+        <form id="civicComposer"><label class="visually-hidden" for="civicQuery" data-civic="ask">Ask e-Sathi</label>
+          <input id="civicQuery" type="text" maxlength="1000" autocomplete="off" placeholder="Ask about a scheme or your application…">
+          <button id="civicMic" class="icon-button" type="button" aria-pressed="false" aria-label="Speak your question">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button>
+          <button class="civic-primary" type="submit" data-civic="send">Send</button></form>
+      </section>
+    </div>
+    <dialog id="civicTraceDialog"><div class="trace-head"><h2 data-i18n="btnTraceLabel">Technical Audit Trace</h2><button type="button" id="closeCivicTrace" data-civic="close">Close</button></div><div id="civicTraceBody"></div></dialog>
+  </main>
   <!-- 4. Main Citizen Content Container -->
-  <main id="citizenContentContainer" class="w-full flex-1">
+  <main hidden tabindex="-1" id="citizenContentContainer" class="w-full flex-1">
 
     <!-- DEDICATED HOME VIEW (india.gov.in GIGW 3.0 / DBIM Civic Architecture) -->
     <section id="homeView" class="pb-0">
@@ -718,12 +765,12 @@
         <!-- Collapsible Judge-Friendly 20-Household Sandbox Picker -->
         <div class="mb-3">
           <button type="button" id="toggleSandboxPickerBtn" onclick="toggleSandboxPicker()" aria-expanded="false" class="w-full sm:w-auto px-3.5 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-lg text-xs font-bold text-[#1D0A69] flex items-center justify-between sm:justify-start space-x-2 transition">
-            <span>Try Sandbox Family IDs (20 UP Profiles · Groups 1–4)</span>
+            <span><span data-i18n="sandboxLabel">Try Sandbox Family IDs (20 UP Profiles · Groups 1–4)</span></span>
             <svg id="sandboxPickerChevron" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </button>
           <div id="sandboxPickerPanel" class="hidden mt-3 bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
             <div id="sandboxPickerGroups" class="space-y-4 text-xs">
-              <div class="text-slate-500">Loading 20 UP Sandbox Households...</div>
+              <div class="text-slate-500"><span data-i18n="loadingFamilies">Loading 20 UP Sandbox Households...</span></div>
             </div>
           </div>
         </div>
@@ -756,19 +803,19 @@
         <!-- Household Benefit Unlocked KPI Strip -->
         <div id="householdKpiStrip" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
           <div class="bg-white border-l-4 border-l-emerald-600 border border-slate-200 rounded-xl p-4 shadow-sm">
-            <div class="text-[11px] uppercase font-bold text-slate-500 tracking-wide">Total Potential Welfare Unlocked</div>
+            <div class="text-[11px] uppercase font-bold text-slate-500 tracking-wide"><span data-i18n="benefitTotal">Total Potential Welfare Unlocked</span></div>
             <div id="kpiTotalBenefit" class="text-2xl font-black text-emerald-700 mt-1">₹0</div>
-            <div id="kpiBenefitSub" class="text-[11px] text-slate-500 mt-0.5">Deterministic Family ID entitlement sum</div>
+            <div id="kpiBenefitSub" class="text-[11px] text-slate-500 mt-0.5"><span data-i18n="benefitSubtitle">Deterministic Family ID entitlement sum</span></div>
           </div>
           <div class="bg-white border-l-4 border-l-[#1D0A69] border border-slate-200 rounded-xl p-4 shadow-sm">
-            <div class="text-[11px] uppercase font-bold text-slate-500 tracking-wide">Eligible Schemes Matched</div>
+            <div class="text-[11px] uppercase font-bold text-slate-500 tracking-wide"><span data-i18n="matchedSchemes">Eligible Schemes Matched</span></div>
             <div id="kpiMatchedSchemes" class="text-2xl font-black text-[#1D0A69] mt-1">0</div>
-            <div id="kpiMatchedSub" class="text-[11px] text-slate-500 mt-0.5">Across verified household members</div>
+            <div id="kpiMatchedSub" class="text-[11px] text-slate-500 mt-0.5"><span data-i18n="matchedMembers">Across verified household members</span></div>
           </div>
           <div class="bg-white border-l-4 border-l-amber-600 border border-slate-200 rounded-xl p-4 shadow-sm">
-            <div class="text-[11px] uppercase font-bold text-slate-500 tracking-wide">Statutory Rejections Prevented</div>
+            <div class="text-[11px] uppercase font-bold text-slate-500 tracking-wide"><span data-i18n="blockedCases">Statutory Rejections Prevented</span></div>
             <div id="kpiBlockedTraps" class="text-2xl font-black text-amber-700 mt-1">0</div>
-            <div id="kpiBlockedSub" class="text-[11px] text-slate-500 mt-0.5">Boundary &amp; eligibility traps caught early</div>
+            <div id="kpiBlockedSub" class="text-[11px] text-slate-500 mt-0.5"><span data-i18n="blockedSubtitle">Boundary &amp; eligibility traps caught early</span></div>
           </div>
         </div>
 
@@ -836,7 +883,7 @@
         <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-200 mb-4">
           <div>
             <span id="modeBadge" data-i18n="activeCitizenApp" class="text-xs uppercase font-bold text-blue-900 bg-blue-100 px-2.5 py-0.5 rounded">Active Citizen Application</span>
-            <h2 id="applicantBannerName" class="text-xl font-black text-slate-900 mt-1">Citizen Applicant</h2>
+            <h2 id="applicantBannerName" class="text-xl font-black text-slate-900 mt-1"><span data-i18n="applicant">Citizen Applicant</span></h2>
             <p id="targetSchemeBanner" class="text-xs sm:text-sm font-semibold text-amber-800">Target Scheme: UP Welfare Scheme</p>
           </div>
 
@@ -854,14 +901,14 @@
                 <option value="OBC" selected>OBC</option>
                 <option value="SC">SC</option>
                 <option value="ST">ST</option>
-                <option value="General">General / EWS</option>
+                <option value="General" data-i18n="generalEws">General / EWS</option>
               </select>
             </div>
             <div>
               <label for="directAreaSelect" class="block text-slate-500 font-bold mb-0.5" data-i18n="directAreaLabel">Domicile Area:</label>
               <select id="directAreaSelect" class="bg-white border border-slate-300 rounded px-2 py-1 font-semibold text-slate-700">
-                <option value="Rural" selected>Rural</option>
-                <option value="Urban">Urban</option>
+                <option value="Rural" selected data-i18n="rural">Rural</option>
+                <option value="Urban" data-i18n="urban">Urban</option>
               </select>
             </div>
           </div>
@@ -871,7 +918,7 @@
         <div id="portalLinkHeaderBar" class="mb-5 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div class="flex items-center space-x-2">
             <span id="schemeFormStatusBadge" class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-bold uppercase text-[10px]">VERIFIED_PORTAL_SPEC</span>
-            <span id="schemeSlotsCountLabel" class="text-slate-700 font-semibold">Loading required documents...</span>
+            <span id="schemeSlotsCountLabel" class="text-slate-700 font-semibold"><span data-i18n="loadingSlots">Loading required documents...</span></span>
           </div>
           <div id="schemePortalLinksRow" class="flex flex-wrap items-center gap-2"></div>
         </div>
@@ -879,18 +926,18 @@
         <!-- Live Jury Sandbox Strip (Real /specimens files -> Live /api/audit, ZERO mocks) -->
         <div id="jurySandboxStrip" class="mb-5 bg-indigo-50/90 border border-indigo-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex items-center space-x-2">
-            <span class="px-2 py-0.5 rounded bg-[#1D0A69] text-white font-bold uppercase text-[10px] tracking-wide">Live Jury Sandbox</span>
-            <span id="jurySandboxStatus" class="text-xs font-semibold text-slate-700">1-click prefill real specimen scans and run full server audit (Zero mocks):</span>
+            <span class="px-2 py-0.5 rounded bg-[#1D0A69] text-white font-bold uppercase text-[10px] tracking-wide"><span data-i18n="demoPanel">Live Jury Sandbox</span></span>
+            <span id="jurySandboxStatus" class="text-xs font-semibold text-slate-700"><span data-i18n="demoHelp">1-click prefill real specimen scans and run full server audit (Zero mocks):</span></span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btnJuryBlurry" onclick="loadJurySpecimen('ramesh_blurry')" class="px-2.5 py-1 rounded-lg bg-red-600 text-white font-bold text-[11px] hover:bg-red-700 transition shadow-sm">
-              Load Blurry Fail Specimen
+              <span data-i18n="demoBlur">Load Blurry Fail Specimen</span>
             </button>
             <button type="button" id="btnJuryValidObc" onclick="loadJurySpecimen('ramesh_valid')" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold text-[11px] hover:bg-emerald-800 transition shadow-sm">
-              Load Valid OBC Specimen
+              <span data-i18n="demoObc">Load Valid OBC Specimen</span>
             </button>
             <button type="button" id="btnJuryWidow" onclick="loadJurySpecimen('sunita_widow')" class="px-2.5 py-1 rounded-lg bg-indigo-800 text-white font-bold text-[11px] hover:bg-indigo-900 transition shadow-sm">
-              Load Valid Widow Pension Specimen
+              <span data-i18n="demoWidow">Load Valid Widow Pension Specimen</span>
             </button>
           </div>
         </div>
@@ -914,10 +961,10 @@
           <!-- 4-Stage Pre-Submission Audit Progress Stepper -->
           <div id="auditProgressStepper" class="hidden max-w-3xl mx-auto mt-4 bg-white border border-indigo-200 rounded-xl p-3 shadow-sm text-left">
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-bold">
-              <div id="progStage1" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500">1. Edge PII Masking</div>
-              <div id="progStage2" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500">2. Regional 4×4 Blur Scan</div>
-              <div id="progStage3" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500">3. Concurrent Vision OCR</div>
-              <div id="progStage4" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500">4. Statutory Rules &amp; Matrix</div>
+              <div id="progStage1" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500"><span data-i18n="maskStage">1. Edge PII Masking</span></div>
+              <div id="progStage2" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500"><span data-i18n="blurStage">2. Regional 4×4 Blur Scan</span></div>
+              <div id="progStage3" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500"><span data-i18n="ocrStage">3. Concurrent Vision OCR</span></div>
+              <div id="progStage4" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500"><span data-i18n="ruleStage">4. Statutory Rules &amp; Matrix</span></div>
             </div>
           </div>
         </div>
@@ -1032,30 +1079,30 @@
         <div id="portalFilingKitCard" class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
             <div>
-              <h4 class="font-bold text-base text-[#1D0A69]">Portal-Ready Filing Kit &amp; Official Submission Portals</h4>
-              <p class="text-xs text-slate-600 mt-0.5">Every uploaded document is formatted &amp; compressed strictly under official UP portal KB/format caps in memory.</p>
+              <h4 class="font-bold text-base text-[#1D0A69]"><span data-i18n="kitTitle">Portal-Ready Filing Kit &amp; Official Submission Portals</span></h4>
+              <p class="text-xs text-slate-600 mt-0.5"><span data-i18n="kitDesc">Every uploaded document is formatted &amp; compressed strictly under official UP portal KB/format caps in memory.</span></p>
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
             <a id="kitDownloadPortalZip" href="#" target="_blank" class="p-4 rounded-xl bg-[#1D0A69] text-white hover:bg-[#2A1187] transition flex items-center justify-between shadow-sm">
               <div>
-                <div class="font-bold text-sm">Download Portal-Ready Attachments (.ZIP)</div>
-                <div class="text-[11px] text-indigo-200 mt-0.5">Contains 00_Filled_Application_Form.pdf + exact-order KB-capped scans</div>
+                <div class="font-bold text-sm"><span data-i18n="zipLabel">Download Portal-Ready Attachments (.ZIP)</span></div>
+                <div class="text-[11px] text-indigo-200 mt-0.5"><span data-i18n="kitFiles">Contains 00_Filled_Application_Form.pdf + exact-order KB-capped scans</span></div>
               </div>
               <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
             </a>
             <a id="kitDownloadAppPdf" href="#" target="_blank" class="p-4 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 hover:bg-slate-100 transition flex items-center justify-between">
               <div>
-                <div class="font-bold text-sm">Download Filled Application Form (.PDF)</div>
-                <div class="text-[11px] text-slate-600 mt-0.5">Devanagari-safe official section replica + numbered Enclosures checklist</div>
+                <div class="font-bold text-sm"><span data-i18n="pdfLabel">Download Filled Application Form (.PDF)</span></div>
+                <div class="text-[11px] text-slate-600 mt-0.5"><span data-i18n="kitForm">Devanagari-safe official section replica + numbered Enclosures checklist</span></div>
               </div>
               <svg class="w-5 h-5 text-[#1D0A69] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
             </a>
           </div>
 
           <div class="border-t border-slate-200 pt-3">
-            <div class="text-[11px] font-bold uppercase text-slate-500 mb-2">Direct Official Government Portal Links (Submit Manually Without Scraping)</div>
+            <div class="text-[11px] font-bold uppercase text-slate-500 mb-2"><span data-i18n="linkTitle">Direct Official Government Portal Links (Submit Manually Without Scraping)</span></div>
             <div id="step3PortalLinks" class="flex flex-wrap gap-2"></div>
           </div>
         </div>
@@ -1063,8 +1110,8 @@
         <!-- Portal-Order Copy-Paste Assist Panel -->
         <div id="copyPasteAssistCard" class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
           <div class="mb-4">
-            <h4 class="font-bold text-base text-[#1D0A69]">Portal-Order Copy-Paste Assist Panel</h4>
-            <p class="text-xs text-slate-600 mt-0.5">Fields ordered identically to the official government online portal sections for zero-typo 1-click entry.</p>
+            <h4 class="font-bold text-base text-[#1D0A69]"><span data-i18n="copyPanel">Portal-Order Copy-Paste Assist Panel</span></h4>
+            <p class="text-xs text-slate-600 mt-0.5"><span data-i18n="copyHelp">Fields ordered identically to the official government online portal sections for zero-typo 1-click entry.</span></p>
           </div>
           <div id="copyPasteSectionsContainer" class="space-y-4"></div>
         </div>
@@ -1072,8 +1119,8 @@
         <div id="receiptResultCard" class="hidden bg-emerald-50 border-2 border-emerald-500 rounded-xl p-6 shadow-md">
           <div class="flex flex-col md:flex-row items-center justify-between gap-6">
             <div>
-              <span class="bg-emerald-700 text-white font-bold text-xs px-2.5 py-1 rounded" data-i18n="receiptSubmittedBadge">SUBMITTED &amp; VERIFIED</span>
-              <h3 class="text-xl font-black text-emerald-950 mt-2" data-i18n="receiptHeading">Official e-District Acknowledgement Receipt</h3>
+              <span class="bg-emerald-700 text-white font-bold text-xs px-2.5 py-1 rounded" data-i18n="receiptSubmittedBadge">PRE-AUDIT PACKAGE FINALIZED</span>
+              <h3 class="text-xl font-black text-emerald-950 mt-2" data-i18n="receiptHeading">Sandbox Pre-Audit Receipt</h3>
               <p class="text-xs text-emerald-900 mt-1">
                 <span data-i18n="receiptTrackingPrefix">Tracking Number:</span>
                 <code id="receiptTrackingNo" class="font-bold text-sm bg-white px-2 py-0.5 rounded border border-emerald-300">-</code>
@@ -1088,11 +1135,11 @@
               </a>
               <a id="btnDownloadPortalZip" href="#" target="_blank" class="px-4 py-2.5 bg-[#1D0A69] text-white font-bold text-xs rounded-lg hover:bg-[#2A1187] shadow-sm flex items-center space-x-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-                <span>Portal-Ready ZIP</span>
+                <span><span data-i18n="zipShort">Portal-Ready ZIP</span></span>
               </a>
               <a id="btnDownloadReceiptPdf" href="#" target="_blank" class="px-4 py-2.5 bg-emerald-700 text-white font-bold text-xs rounded-lg hover:bg-emerald-800 shadow-sm flex items-center space-x-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-                <span data-i18n="btnDownloadReceiptPdfText">Official Receipt PDF</span>
+                <span data-i18n="btnDownloadReceiptPdfText">Sandbox Receipt PDF</span>
               </a>
             </div>
           </div>
@@ -1101,14 +1148,14 @@
         <!-- Step 3 Post-Completion Navigation Actions (Zero Dead End) -->
         <div id="step3PostActions" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div class="text-xs text-slate-600 font-medium">
-            Need to audit another household member or verify a different UP Family ID?
+            <span data-i18n="anotherQuestion">Need to audit another household member or verify a different UP Family ID?</span>
           </div>
           <div class="flex flex-wrap gap-3">
             <button id="btnVerifyAnotherMember" type="button" onclick="verifyAnotherFamilyMember()" class="px-4 py-2.5 bg-[#1D0A69] text-white font-bold text-xs rounded-lg hover:bg-[#2A1187] shadow-sm transition">
-              Verify Another Member of This Family
+              <span data-i18n="anotherMember">Verify Another Member of This Family</span>
             </button>
             <button id="btnCheckDifferentFamily" type="button" onclick="checkDifferentFamilyId()" class="px-4 py-2.5 bg-white border border-slate-300 text-slate-800 font-bold text-xs rounded-lg hover:bg-slate-100 shadow-sm transition">
-              Check Different Family ID
+              <span data-i18n="anotherId">Check Different Family ID</span>
             </button>
           </div>
         </div>
@@ -1160,7 +1207,7 @@
 
     <div id="sathiListeningBadge" class="hidden px-3 py-1.5 bg-red-50 border-t border-red-200 text-red-700 text-[11px] font-bold flex items-center space-x-2">
       <span class="inline-block w-2 h-2 rounded-full bg-red-600 animate-ping"></span>
-      <span>Listening... Speak now in Hindi or English</span>
+      <span><span data-i18n="listening">Listening... Speak now in Hindi or English</span></span>
     </div>
 
     <div class="p-3 border-t border-slate-200 bg-white flex items-center space-x-1.5">
@@ -1189,57 +1236,57 @@
     <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs font-mono">
       <div id="pipelineTelemetryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
         <div class="bg-slate-800 p-2.5 rounded border border-slate-700">
-          <div class="text-slate-400 text-[10px] uppercase">Pre-Flight</div>
+          <div class="text-slate-400 text-[10px] uppercase"><span data-i18n="preflight">Pre-Flight</span></div>
           <div id="telPreflightMs" class="text-cyan-300 font-bold text-sm mt-0.5">— ms</div>
         </div>
         <div class="bg-slate-800 p-2.5 rounded border border-slate-700">
-          <div class="text-slate-400 text-[10px] uppercase">Vision OCR</div>
+          <div class="text-slate-400 text-[10px] uppercase"><span data-i18n="vision">Vision OCR</span></div>
           <div id="telOcrMs" class="text-amber-300 font-bold text-sm mt-0.5">— ms</div>
         </div>
         <div class="bg-slate-800 p-2.5 rounded border border-slate-700">
-          <div class="text-slate-400 text-[10px] uppercase">Symbolic Rules</div>
+          <div class="text-slate-400 text-[10px] uppercase"><span data-i18n="rulesLabel">Symbolic Rules</span></div>
           <div id="telRulesMs" class="text-emerald-400 font-bold text-sm mt-0.5">— ms</div>
         </div>
         <div class="bg-slate-800 p-2.5 rounded border border-slate-700">
-          <div class="text-slate-400 text-[10px] uppercase">PII Retained</div>
+          <div class="text-slate-400 text-[10px] uppercase"><span data-i18n="retained">PII Retained</span></div>
           <div id="telPiiZero" class="text-emerald-300 font-bold text-sm mt-0.5">0 B · DPDP</div>
         </div>
       </div>
 
       <div id="edgePrivacyProofSection" class="bg-slate-800 p-3 rounded border border-emerald-700/70 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-1.5">
-          <div class="text-emerald-400 font-bold text-[11px] uppercase">Responsible AI &amp; Edge Privacy Proof — What the AI Actually Saw</div>
+          <div class="text-emerald-400 font-bold text-[11px] uppercase"><span data-i18n="privacyProof">Responsible AI &amp; Edge Privacy Proof — What the AI Actually Saw</span></div>
         </div>
         <div class="flex flex-wrap gap-1.5 font-sans text-[10px]">
           <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700 font-bold">
-            Local Edge Masking Active • 0 Raw ID Digits Sent to External LLMs • 0 Bytes Retained
+            <span data-i18n="privacyInfo">Local Edge Masking Active • 0 Raw ID Digits Sent to External LLMs • 0 Bytes Retained</span>
           </span>
           <span class="px-2 py-0.5 rounded bg-indigo-950 text-cyan-300 border border-indigo-700 font-semibold">
-            Vision LLM = Pixel Extraction Only | Deterministic Python Engine = 100% of Statutory Eligibility Decisions
+            <span data-i18n="privacyRules">Vision LLM = Pixel Extraction Only | Deterministic Python Engine = 100% of Statutory Eligibility Decisions</span>
           </span>
         </div>
-        <div id="edgeRedactionSummary" class="text-[11px] text-slate-300 font-sans">Awaiting audit...</div>
+        <div id="edgeRedactionSummary" class="text-[11px] text-slate-300 font-sans"><span data-i18n="waiting">Awaiting audit...</span></div>
         <div id="aiInputProofGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
       </div>
 
       <!-- Unit Economics & Civic Savings Telemetry -->
       <div id="unitEconomicsCard" class="bg-slate-800 p-3 rounded border border-cyan-800/70 space-y-2">
-        <div class="text-cyan-400 font-bold text-[11px] uppercase">Unit Economics &amp; Civic Turnaround Savings</div>
+        <div class="text-cyan-400 font-bold text-[11px] uppercase"><span data-i18n="economics">Unit Economics &amp; Civic Turnaround Savings</span></div>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
           <div class="bg-slate-900 p-2 rounded border border-slate-700">
-            <div class="text-slate-400 text-[10px]">Cost / Application</div>
+            <div class="text-slate-400 text-[10px]"><span data-i18n="costPer">Cost / Application</span></div>
             <div id="unitEconCostInr" class="text-emerald-300 font-bold">₹—</div>
           </div>
           <div class="bg-slate-900 p-2 rounded border border-slate-700">
-            <div class="text-slate-400 text-[10px]">10,000 Citizens</div>
+            <div class="text-slate-400 text-[10px]"><span data-i18n="citizens">10,000 Citizens</span></div>
             <div id="unitEcon10kInr" class="text-cyan-300 font-bold">₹—</div>
           </div>
           <div class="bg-slate-900 p-2 rounded border border-slate-700">
-            <div class="text-slate-400 text-[10px]">Vision Tokens</div>
+            <div class="text-slate-400 text-[10px]"><span data-i18n="tokens">Vision Tokens</span></div>
             <div id="unitEconTokens" class="text-amber-300 font-bold">—</div>
           </div>
           <div class="bg-slate-900 p-2 rounded border border-slate-700">
-            <div class="text-slate-400 text-[10px]">Tehsil Days Saved</div>
+            <div class="text-slate-400 text-[10px]"><span data-i18n="savedDays">Tehsil Days Saved</span></div>
             <div id="unitEconDaysSaved" class="text-emerald-300 font-bold">— days</div>
           </div>
         </div>
@@ -1334,16 +1381,16 @@
     <div class="bg-white border border-slate-300 rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
       <div class="bg-[#1D0A69] text-white px-5 py-3.5 flex items-center justify-between gap-3">
         <div>
-          <h2 id="policySimulatorHeading" class="text-base sm:text-lg font-black">UP Policy Rules &amp; Interactive What-If Simulator</h2>
+          <h2 id="policySimulatorHeading" class="text-base sm:text-lg font-black"><span data-i18n="simHeading">UP Policy Rules &amp; Interactive What-If Simulator</span></h2>
           <p class="text-[11px] text-indigo-200">100% deterministic Python rule evaluation across all 11 schemes (<code class="text-emerald-300">/api/simulate-eligibility</code>, &lt; 5 ms, Zero LLM)</p>
         </div>
-        <button type="button" id="closeSimulatorBtn" onclick="closePolicySimulatorModal()" class="px-3 py-1 rounded bg-white/15 hover:bg-white/25 text-xs font-bold">Close ✕</button>
+        <button type="button" id="closeSimulatorBtn" onclick="closePolicySimulatorModal()" class="px-3 py-1 rounded bg-white/15 hover:bg-white/25 text-xs font-bold"><span data-i18n="closeModal">Close ✕</span></button>
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
         <!-- Quick Boundary Presets -->
         <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-[11px]">
-          <span class="font-bold text-slate-600 uppercase text-[10px]">Boundary Presets:</span>
+          <span class="font-bold text-slate-600 uppercase text-[10px]"><span data-i18n="presets">Boundary Presets:</span></span>
           <button type="button" onclick="applySimPreset('rural_oap_pass')" class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 font-bold hover:bg-emerald-200">Rural Senior INR 46,080 (Pass)</button>
           <button type="button" onclick="applySimPreset('rural_oap_fail')" class="px-2.5 py-1 rounded bg-red-100 text-red-900 font-bold hover:bg-red-200">Rural Senior INR 46,081 (Fail)</button>
           <button type="button" onclick="applySimPreset('krishak_75')" class="px-2.5 py-1 rounded bg-emerald-100 text-emerald-900 font-bold hover:bg-emerald-200">Krishak Claim Day 75 (Pass)</button>
@@ -1354,64 +1401,64 @@
         <!-- Sliders & Controls -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simAgeSlider">Age (yrs)</label><span id="simAgeVal" class="text-[#1D0A69]">20</span></div>
+            <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simAgeSlider"><span data-i18n="ageYears">Age (yrs)</span></label><span id="simAgeVal" class="text-[#1D0A69]">20</span></div>
             <input id="simAgeSlider" type="range" min="1" max="85" value="20" class="w-full accent-[#1D0A69]">
           </div>
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simIncomeSlider">Annual Income (INR)</label><span id="simIncomeVal" class="text-[#1D0A69]">42,000</span></div>
+            <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simIncomeSlider"><span data-i18n="annualIncome">Annual Income (INR)</span></label><span id="simIncomeVal" class="text-[#1D0A69]">42,000</span></div>
             <input id="simIncomeSlider" type="range" min="12000" max="400000" step="100" value="42000" class="w-full accent-[#1D0A69]">
           </div>
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simCertAgeSlider">Income Cert Age (yrs)</label><span id="simCertAgeVal" class="text-[#1D0A69]">1.0</span></div>
+            <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simCertAgeSlider"><span data-i18n="certAge">Income Cert Age (yrs)</span></label><span id="simCertAgeVal" class="text-[#1D0A69]">1.0</span></div>
             <input id="simCertAgeSlider" type="range" min="0.5" max="5.0" step="0.5" value="1.0" class="w-full accent-[#1D0A69]">
           </div>
           <div class="bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simDisabilitySlider">Disability (%)</label><span id="simDisabilityVal" class="text-[#1D0A69]">0%</span></div>
+            <div class="flex justify-between font-bold text-slate-700 mb-1"><label for="simDisabilitySlider"><span data-i18n="disability">Disability (%)</span></label><span id="simDisabilityVal" class="text-[#1D0A69]">0%</span></div>
             <input id="simDisabilitySlider" type="range" min="0" max="100" step="5" value="0" class="w-full accent-[#1D0A69]">
           </div>
 
           <div>
-            <label for="simCategorySelect" class="block font-bold text-slate-600 mb-1">Caste Category</label>
+            <label for="simCategorySelect" class="block font-bold text-slate-600 mb-1"><span data-i18n="category">Caste Category</span></label>
             <select id="simCategorySelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white">
               <option value="OBC" selected>OBC</option>
               <option value="SC">SC</option>
               <option value="ST">ST</option>
-              <option value="General">General</option>
+              <option value="General" data-i18n="general">General</option>
             </select>
           </div>
           <div>
-            <label for="simAreaSelect" class="block font-bold text-slate-600 mb-1">Residence Area</label>
+            <label for="simAreaSelect" class="block font-bold text-slate-600 mb-1"><span data-i18n="residence">Residence Area</span></label>
             <select id="simAreaSelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white">
-              <option value="Rural" selected>Rural</option>
-              <option value="Urban">Urban</option>
+              <option value="Rural" selected data-i18n="rural">Rural</option>
+              <option value="Urban" data-i18n="urban">Urban</option>
             </select>
           </div>
           <div>
-            <label for="simGenderSelect" class="block font-bold text-slate-600 mb-1">Gender</label>
+            <label for="simGenderSelect" class="block font-bold text-slate-600 mb-1"><span data-i18n="gender">Gender</span></label>
             <select id="simGenderSelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white">
-              <option value="Male" selected>Male</option>
-              <option value="Female">Female</option>
+              <option value="Male" selected data-i18n="male">Male</option>
+              <option value="Female" data-i18n="female">Female</option>
             </select>
           </div>
           <div>
-            <label for="simMaritalSelect" class="block font-bold text-slate-600 mb-1">Marital Status</label>
+            <label for="simMaritalSelect" class="block font-bold text-slate-600 mb-1"><span data-i18n="marital">Marital Status</span></label>
             <select id="simMaritalSelect" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold bg-white">
-              <option value="Single" selected>Single</option>
-              <option value="Married">Married</option>
-              <option value="Widow">Widow</option>
+              <option value="Single" selected data-i18n="single">Single</option>
+              <option value="Married" data-i18n="married">Married</option>
+              <option value="Widow" data-i18n="widow">Widow</option>
             </select>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs bg-slate-50 border border-slate-200 rounded-xl p-3">
-          <label class="flex items-center space-x-2 font-semibold text-slate-700"><input id="simStudentCheck" type="checkbox" checked class="accent-[#1D0A69]"><span>Enrolled Post-10 Student</span></label>
-          <label class="flex items-center space-x-2 font-semibold text-slate-700"><input id="simKhatauniCheck" type="checkbox" class="accent-[#1D0A69]"><span>Has Khatauni Land Record</span></label>
+          <label class="flex items-center space-x-2 font-semibold text-slate-700"><input id="simStudentCheck" type="checkbox" checked class="accent-[#1D0A69]"><span><span data-i18n="student">Enrolled Post-10 Student</span></span></label>
+          <label class="flex items-center space-x-2 font-semibold text-slate-700"><input id="simKhatauniCheck" type="checkbox" class="accent-[#1D0A69]"><span><span data-i18n="hasLand">Has Khatauni Land Record</span></span></label>
           <div>
-            <label for="simAccidentDays" class="block text-[11px] font-bold text-slate-600">Accident Claim Days Ago</label>
+            <label for="simAccidentDays" class="block text-[11px] font-bold text-slate-600"><span data-i18n="claimDays">Accident Claim Days Ago</span></label>
             <input id="simAccidentDays" type="number" min="0" max="120" placeholder="e.g. 45" class="w-full border border-slate-300 rounded px-2 py-1 mt-0.5 text-xs">
           </div>
           <div>
-            <label for="simToolkitMonths" class="block text-[11px] font-bold text-slate-600">VSSY Trade / Toolkit Mo</label>
+            <label for="simToolkitMonths" class="block text-[11px] font-bold text-slate-600"><span data-i18n="toolkit">VSSY Trade / Toolkit Mo</span></label>
             <div class="flex gap-1.5 mt-0.5">
               <input id="simTradeInput" type="text" placeholder="Tailor" class="w-1/2 border border-slate-300 rounded px-2 py-1 text-xs">
               <input id="simToolkitMonths" type="number" min="0" max="60" placeholder="Mo" class="w-1/2 border border-slate-300 rounded px-2 py-1 text-xs">
@@ -1422,11 +1469,11 @@
         <!-- Live Simulator Output KPI Bar -->
         <div class="flex flex-wrap items-center justify-between gap-3 bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2.5 text-xs">
           <div class="flex flex-wrap items-center gap-4">
-            <span>Eligible Schemes: <b id="simEligibleCount" class="text-emerald-700 text-sm">—</b> / 11</span>
-            <span>Annual Benefit Pool: <b id="simBenefitTotal" class="text-[#1D0A69] text-sm">—</b></span>
+            <span><span data-i18n="eligible">Eligible Schemes:</span> <b id="simEligibleCount" class="text-emerald-700 text-sm">—</b> / 11</span>
+            <span><span data-i18n="benefitPool">Annual Benefit Pool:</span> <b id="simBenefitTotal" class="text-[#1D0A69] text-sm">—</b></span>
             <span id="simCertStatusBadge" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[11px]">Income Cert Active</span>
           </div>
-          <span class="font-mono text-[11px] text-slate-600">Python Eval: <b id="simEvalMs">—</b> ms</span>
+          <span class="font-mono text-[11px] text-slate-600"><span data-i18n="evaluation">Python Eval:</span> <b id="simEvalMs">—</b> ms</span>
         </div>
 
         <!-- 11-Scheme Live Grid -->
@@ -1434,20 +1481,20 @@
 
         <!-- Reference Table of Statutory Thresholds -->
         <details class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px]">
-          <summary class="font-bold text-[#1D0A69] cursor-pointer">View Statutory Policy Thresholds (rules/up_schemes.json — All 11 Schemes)</summary>
+          <summary class="font-bold text-[#1D0A69] cursor-pointer"><span data-i18n="policyTable">View Statutory Policy Thresholds (rules/up_schemes.json — All 11 Schemes)</span></summary>
           <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-700">
-            <div>• <b>OBC Post-Matric:</b> Income &lt;= ₹2,00,000, Post-Class 10</div>
-            <div>• <b>SC/ST Post-Matric:</b> Income &lt;= ₹2,50,000, Post-Class 10</div>
-            <div>• <b>Old Age Pension:</b> Age &gt;= 60; Rural ₹46,080 / Urban ₹56,460</div>
-            <div>• <b>Divyang Pension:</b> Disability &gt;= 40%; Rural ₹46,080 / Urban ₹56,460</div>
-            <div>• <b>Widow Pension:</b> Age &gt;= 18, Female Widow, Income &lt;= ₹2,00,000</div>
-            <div>• <b>Kanya Sumangala (MKSY):</b> Income &lt;= ₹3,00,000, &lt;= 2 Children</div>
-            <div>• <b>Samuhik Vivah:</b> Bride Age &gt;= 18, Income &lt;= ₹3,00,000</div>
-            <div>• <b>PM-KISAN + AgriStack:</b> UP Khatauni Landowner, Non-Taxpayer</div>
-            <div>• <b>Krishak Durghatna:</b> Age 18–70, Claim &lt;= 75 Days Hard Cap</div>
-            <div>• <b>CM-YUVA Udyami:</b> Age 21–40, Class 8+, Skill Cert Required</div>
-            <div>• <b>Vishwakarma Shram Samman 2.0:</b> 25 Trades, 24-Mo Toolkit Cooldown</div>
-            <div>• <b>UP Statutory Certificate Rule:</b> Income &amp; Caste valid 3.0 yrs from issue</div>
+            <div>• <b data-i18n="up_post_matric_obc">OBC Post-Matric:</b> <span data-i18n="up_post_matric_obcCriteria">Income &lt;= ₹2,00,000, Post-Class 10</span></div>
+            <div>• <b data-i18n="up_post_matric_sc_st">SC/ST Post-Matric:</b> <span data-i18n="up_post_matric_sc_stCriteria">Income &lt;= ₹2,50,000, Post-Class 10</span></div>
+            <div>• <b data-i18n="up_old_age_pension">Old Age Pension:</b> <span data-i18n="up_old_age_pensionCriteria">Age &gt;= 60; Rural ₹46,080 / Urban ₹56,460</span></div>
+            <div>• <b data-i18n="up_divyang_pension">Divyang Pension:</b> <span data-i18n="up_divyang_pensionCriteria">Disability &gt;= 40%; Rural ₹46,080 / Urban ₹56,460</span></div>
+            <div>• <b data-i18n="up_widow_pension">Widow Pension:</b> <span data-i18n="up_widow_pensionCriteria">Age &gt;= 18, Female Widow, Income &lt;= ₹2,00,000</span></div>
+            <div>• <b data-i18n="up_kanya_sumangala">Kanya Sumangala (MKSY):</b> <span data-i18n="up_kanya_sumangalaCriteria">Income &lt;= ₹3,00,000, &lt;= 2 Children</span></div>
+            <div>• <b data-i18n="up_samuhik_vivah">Samuhik Vivah:</b> <span data-i18n="up_samuhik_vivahCriteria">Bride Age &gt;= 18, Income &lt;= ₹3,00,000</span></div>
+            <div>• <b data-i18n="up_pm_kisan_agristack">PM-KISAN + AgriStack:</b> <span data-i18n="up_pm_kisan_agristackCriteria">UP Khatauni Landowner, Non-Taxpayer</span></div>
+            <div>• <b data-i18n="up_krishak_durghatna">Krishak Durghatna:</b> <span data-i18n="up_krishak_durghatnaCriteria">Age 18–70, Claim &lt;= 75 Days Hard Cap</span></div>
+            <div>• <b data-i18n="up_cm_yuva">CM-YUVA Udyami:</b> <span data-i18n="up_cm_yuvaCriteria">Age 21–40, Class 8+, Skill Cert Required</span></div>
+            <div>• <b data-i18n="up_vishwakarma_2">Vishwakarma Shram Samman 2.0:</b> <span data-i18n="up_vishwakarma_2Criteria">25 Trades, 24-Mo Toolkit Cooldown</span></div>
+            <div>• <b data-i18n="certificateRule">UP Statutory Certificate Rule:</b> <span data-i18n="certificateRuleCriteria">Income &amp; Caste valid 3.0 yrs from issue</span></div>
           </div>
         </details>
       </div>
@@ -1572,6 +1619,8 @@
   </div>
 
   <!-- Frontend JavaScript -->
-  <script src="/app.js?v=9&r=11"></script>
+  <script src="/app.js?v=12"></script>
+  <script src="/static/civic-i18n.js?v=1"></script>
+  <script src="/static/civic.js?v=2"></script>
 </body>
 </html>
