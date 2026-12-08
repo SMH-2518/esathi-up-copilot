@@ -713,11 +713,15 @@ const state = {
   isRecording: false,
   recognition: null,
   sathiOpen: false,
+  voiceGuideEnabled: false,
+  lastVoicePromptEn: "",
+  lastVoicePromptHi: "",
 };
 
 document.addEventListener("DOMContentLoaded", () => {
   setupLanguageSwitcher();
   setupAccessibilityControls();
+  setupVoiceGuideControls();
   setupFamilyInputListeners();
   loadSchemesDropdown();
   loadSandboxFamiliesPicker();
@@ -1238,6 +1242,101 @@ async function translateExistingAudit(langCode) {
   }
 }
 
+function stopGuidedSpeech() {
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  } catch (_) {}
+}
+
+function speakGuidedPrompt(textEn, textHi = "") {
+  state.lastVoicePromptEn = textEn || "";
+  state.lastVoicePromptHi = textHi || textEn || "";
+  if (!state.voiceGuideEnabled || !("speechSynthesis" in window)) return;
+  const useHindi = ["hi", "bho", "awa"].includes(state.targetLang);
+  const spoken = useHindi ? (textHi || textEn) : (textEn || textHi);
+  if (!spoken) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(spoken);
+    utter.lang = useHindi ? "hi-IN" : (state.targetLang === "ur" ? "ur-IN" : "en-IN");
+    utter.rate = 0.96;
+    window.speechSynthesis.speak(utter);
+  } catch (_) {}
+}
+
+function announceCurrentStepVoice(stepNum) {
+  if (stepNum === 1) {
+    speakGuidedPrompt(
+      "Step 1: Enter your UP Family ID or select a household to discover eligible welfare schemes.",
+      "चरण 1: अपना यूपी फैमिली आईडी दर्ज करें या पात्र सरकारी योजनाएं देखने के लिए परिवार चुनें।"
+    );
+  } else if (stepNum === 2) {
+    speakGuidedPrompt(
+      `Step 2: Upload required documents for ${state.selectedSchemeName || "your welfare scheme"} or use a Live Jury Specimen, then click Run Pre-Submission Audit.`,
+      `चरण 2: ${state.selectedSchemeName || "चयनित योजना"} के आवश्यक दस्तावेज़ अपलोड करें और प्री-सबमिशन ऑडिट चलाएँ।`
+    );
+  } else if (stepNum === 3) {
+    const isReady = Boolean(state.auditId && state.auditResult && state.auditResult.overall_status === "APPLICATION_READY");
+    if (isReady) {
+      speakGuidedPrompt(
+        "Step 3 unlocked. Your application passed 100 percent of statutory checks. You can download your official PDF, portal ZIP pack, or submit on simulated e-District.",
+        "चरण 3 खुल गया है। आपका आवेदन सभी जांच में सफल रहा है। अब आप आधिकारिक पीडीएफ और पोर्टल पैक डाउनलोड कर सकते हैं।"
+      );
+    } else {
+      speakGuidedPrompt(
+        "Step 3 is locked until Step 2 documents achieve a zero-rejection pass.",
+        "चरण 3 तब तक लॉक है जब तक चरण 2 के सभी दस्तावेज़ सही न हो जाएं।"
+      );
+    }
+  }
+}
+
+function setupVoiceGuideControls() {
+  const toggleBtn = document.getElementById("voiceGuideToggleBtn");
+  const labelEl = document.getElementById("voiceGuideLabel");
+  const replayBtn = document.getElementById("voiceGuideReplayBtn");
+  const stopBtn = document.getElementById("voiceGuideStopBtn");
+  if (!toggleBtn) return;
+
+  const syncUi = () => {
+    const on = Boolean(state.voiceGuideEnabled);
+    toggleBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    toggleBtn.className = on
+      ? "px-2.5 py-1 bg-[#1D0A69] text-white border border-[#1D0A69] rounded shadow-sm font-bold flex items-center space-x-1.5"
+      : "px-2.5 py-1 bg-white border border-slate-300 rounded shadow-sm hover:bg-slate-100 font-semibold flex items-center space-x-1.5 text-slate-700";
+    if (labelEl) labelEl.textContent = on ? "Voice Guide: ON" : "Voice Guide: OFF";
+    if (replayBtn) replayBtn.classList.toggle("hidden", !on);
+    if (stopBtn) stopBtn.classList.toggle("hidden", !on);
+  };
+
+  toggleBtn.addEventListener("click", () => {
+    state.voiceGuideEnabled = !state.voiceGuideEnabled;
+    syncUi();
+    if (state.voiceGuideEnabled) {
+      announceCurrentStepVoice(state.currentStep || 1);
+    } else {
+      stopGuidedSpeech();
+    }
+  });
+
+  if (replayBtn) {
+    replayBtn.addEventListener("click", () => {
+      if (state.lastVoicePromptEn || state.lastVoicePromptHi) {
+        speakGuidedPrompt(state.lastVoicePromptEn, state.lastVoicePromptHi);
+      } else {
+        announceCurrentStepVoice(state.currentStep || 1);
+      }
+    });
+  }
+
+  if (stopBtn) {
+    stopBtn.addEventListener("click", () => stopGuidedSpeech());
+  }
+  syncUi();
+}
+
 // 3. 3-Step Navigation
 function switchStep(stepNum) {
   state.currentStep = stepNum;
@@ -1272,6 +1371,7 @@ function switchStep(stepNum) {
       unlockedArea.classList.add("hidden");
     }
   }
+  announceCurrentStepVoice(stepNum);
 }
 
 // 4. Step 1: UP Family ID Lookup & Member Table
@@ -1426,6 +1526,11 @@ async function loadDemoFamily(familyId) {
       verifiedBanner.classList.remove("hidden");
     }
     if (displayArea) displayArea.classList.remove("hidden");
+    const eligSchemes = (state.familyData.members || []).reduce((acc, m) => acc + (m.eligible_schemes || []).length, 0);
+    speakGuidedPrompt(
+      `Household verified for ${state.familyData.household_head} in ${state.familyData.district}. Discovered ${eligSchemes} eligible scheme recommendations.`,
+      `${state.familyData.district} के ${state.familyData.household_head} का परिवार सत्यापित हो गया है। कुल ${eligSchemes} पात्र योजनाएं मिली हैं।`
+    );
   } catch (err) {
     if (verifiedBanner) verifiedBanner.classList.add("hidden");
     showFamilyError(err.message);
@@ -1868,6 +1973,21 @@ async function runDocumentAudit() {
 
     renderConsistencyMatrix(state.auditResult?.consistency_matrix || []);
     renderAuditScoreCard(state.auditResult);
+
+    if (state.auditResult.overall_status === "APPLICATION_READY") {
+      speakGuidedPrompt(
+        `Audit passed with score ${state.auditResult.readiness_score} out of 100. All documents are clean and verified. Proceed to Step 3 to download your portal pack.`,
+        `ऑडिट सफल रहा। स्कोर ${state.auditResult.readiness_score} में से 100 है। सभी दस्तावेज़ सही हैं, अब चरण 3 में आवेदन डाउनलोड करें।`
+      );
+    } else {
+      const topFail = (state.auditResult.document_checks || []).find((c) => !c.passed);
+      const reasonEn = topFail ? `${topFail.label}: ${topFail.message_en}` : "Document discrepancy detected.";
+      const reasonHi = topFail ? `${topFail.label}: ${topFail.fix_localized || topFail.message_localized || topFail.message_en}` : "दस्तावेज़ में त्रुटि पाई गई है।";
+      speakGuidedPrompt(
+        `Rejection risk detected. Score ${state.auditResult.readiness_score} out of 100. ${reasonEn}`,
+        `अस्वीकृति का जोखिम मिला है। स्कोर ${state.auditResult.readiness_score} है। ${reasonHi}`
+      );
+    }
 
     // Floating Sathi rejection alert dot
     const errDot = document.getElementById("sathiErrorDot");
