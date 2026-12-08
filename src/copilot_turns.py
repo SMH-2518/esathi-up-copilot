@@ -14,6 +14,14 @@ from src.rule_engine import load_schemes_config
 from src.sandbox_auth import grant_for
 
 LANGS = ("en", "hi", "bho", "awa", "ur")
+NEXT_STEP = re.compile(
+    r"(?:please\s+)?(?:continue|proceed|apply now|next(?: step)?|what(?:'s| is) next|"
+    r"(?:(?:i (?:want|need|would like) to|i(?:'m| am) ready to|(?:where|how) (?:do|can) i|can i|let me|please) )?"
+    r"(?:upload|attach)(?: (?:my |the |missing |required |supporting )*(?:documents?|papers?|files?))?|"
+    r"(?:generate|prepare|create) (?:my |the |an? )?(?:application )?pack|"
+    r"आगे बढ़ें|आगे बढ़ीं|आगे बढ़ौ|अगला कदम|(?:कागज|कागज़|दस्तावेज़?) अपलोड (?:करें|करना है|करीं|करौ)|"
+    r"اگلا قدم|آگے بڑھیں|دستاویزات اپ لوڈ کریں)"
+)
 URDU = json.loads((Path(__file__).resolve().parents[1]/"data/copilot_urdu_labels.json").read_text("utf8"))
 
 # Relationships in the registry are relative to the household head. Match whole
@@ -102,7 +110,7 @@ COPY = {
     "a": ("Ready now", "अभी तैयार", "अभी तइयार", "अभी तैयार", "ابھی تیار"),
     "b": ("Upload required", "कागज़ चाहिए", "कागज चाहीं", "कागज चाहीं", "کاغذات درکار"),
     "blocked": ("Statutory block", "नियम की रोक", "नियम के रोक", "नियम की रोक", "قانونی رکاوٹ"),
-    "scheme": ("Type the scheme number to prepare its pack or upload its missing papers.", "पैक बनाने या बाकी कागज़ अपलोड करने के लिए योजना क्रमांक लिखें।", "पैक बनावे भा बाकी कागज चढ़ावे खातिर योजना नंबर लिखीं।", "पैक बनावै या बाकी कागज चढ़ावै खातिर योजना नंबर लिखौ।", "پیک بنانے یا باقی کاغذات اپ لوڈ کرنے کے لیے اسکیم کا نمبر لکھیں۔"),
+    "scheme": ("Choose a scheme below to continue, or enter its number here.", "आगे बढ़ने के लिए नीचे योजना चुनें या यहाँ उसका क्रमांक लिखें।", "आगे बढ़े खातिर नीचे योजना चुनीं भा इहाँ ओकर नंबर लिखीं।", "आगे बढ़ै खातिर नीचे योजना चुनौ या हियाँ ओकर नंबर लिखौ।", "آگے بڑھنے کے لیے نیچے اسکیم منتخب کریں یا یہاں اس کا نمبر درج کریں۔"),
     "other": ("Type another member’s name to check their options.", "दूसरे सदस्य की योजनाएँ देखने के लिए उनका नाम लिखें।", "दोसर सदस्य के योजना देखे खातिर ओकर नाव लिखीं।", "दूसरे सदस्य की योजना खातिर उनका नाँव लिखौ।", "دوسرے رکن کی اسکیمیں دیکھنے کے لیے ان کا نام لکھیں۔"),
     "ready": ("Your verified official portal-ready package can be prepared.", "आपका सत्यापित आधिकारिक पोर्टल पैक बनाने के लिए तैयार है।", "रउरा सत्यापित सरकारी पोर्टल पैक बने खातिर तइयार बा।", "आपका सत्यापित सरकारी पोर्टल पैक बनै खातिर तैयार अहै।", "آپ کا تصدیق شدہ سرکاری پورٹل پیک بننے کے لیے تیار ہے۔"),
     "generate": ("Click Generate to prepare the assisted-filing package.", "सहायता से दाखिल करने का पैक बनाने के लिए जनरेट दबाएँ।", "सहायता से दाखिल करे के पैक बनावे खातिर जनरेट दबाईं।", "सहायता से दाखिल करै का पैक बनावै खातिर जनरेट दबावौ।", "معاونت سے جمع کرانے کا پیک بنانے کے لیے جنریٹ دبائیں۔"),
@@ -144,6 +152,7 @@ def turn_reply(req, request, vernacular):
         return COPY[key][LANGS.index(lang)].format(**params)
 
     query = req.message.strip()
+    wants_next = bool(NEXT_STEP.fullmatch(query.casefold().strip(" .?!؟।")))
     typed = re.search(r"\bUP-FID-[\w-]+", query, re.I)
     fid = typed.group().upper() if typed else req.family_id
     example = "UP-FID-2026-410285 · Harihar Ram"
@@ -214,7 +223,7 @@ def turn_reply(req, request, vernacular):
             exact_scheme = any(words in (s["scheme_id"], s["scheme_name"].casefold(), s["scheme_name_hi"]) for s in registry)
             list_options = bool(re.search(r"\b(which|what|show|list|eligible|qualify)\b.*\b(schemes?|options|qualify|eligible)\b|योजनाएँ|कौन सी योजना|کون سی اسکیم", words))
             connect = words in {"digilocker","connect digilocker","डिजिलॉकर","डीजीलॉकर","ڈیجی لاکر"}
-            if not (words.isdecimal() or words == "+" or exact_scheme or list_options or connect):
+            if not (wants_next or words.isdecimal() or words == "+" or exact_scheme or list_options or connect):
                 if re.search(r"digilocker|डिजिलॉकर|ڈیجی لاکر", words):
                     return say(tr("digital_help"))
                 # Free prose is an ordinary conversation turn. Only the local
@@ -268,13 +277,18 @@ def turn_reply(req, request, vernacular):
     idx = int(query)-1 if query.isdecimal() and len(query)<4 else -1
     selected = choices[idx] if 0 <= idx < len(choices) else next((r for r in choices if
             query.casefold() in (r["scheme_id"], r["scheme_name"].casefold(), scheme_name(r).casefold())), None)
+    if wants_next:
+        selected = next((r for r in choices if r["scheme_id"] == req.scheme_id), None)
+        if not selected and len(choices) == 1:
+            selected = choices[0]
     if selected and previous == member and req.event == "turn":
         slots = selected["missing_slots"]
         def slot_name(slot):
             return URDU.get(slot["label_en"], slot["label_en"]) if lang=="ur" else slot["label_en" if lang=="en" else "label_hi"]
         facts = [slot_name(slot) for slot in registry[selected["scheme_id"]]["document_slots"] if slot["slot_id"] in slots] or [scheme_name(selected)]
-        return result(tr("upload" if slots else "ready"), facts, tr("attach" if slots else "generate"),
-                      action="upload" if slots else "pack", scheme_id=selected["scheme_id"])
+        needs_upload = selected in preview["track_b_needs_upload"]
+        return result(tr("upload" if needs_upload else "ready"), facts, tr("attach" if needs_upload else "generate"),
+                      action="upload" if needs_upload else "pack", scheme_id=selected["scheme_id"])
     if conversational_match:
         facts = [f"{scheme_name(r)} — {tr('b' if r['missing_slots'] else 'a')}" for r in choices]
     else:
