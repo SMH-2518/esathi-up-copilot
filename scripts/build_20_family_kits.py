@@ -29,6 +29,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import cv2
 import fitz
+import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -392,6 +393,43 @@ def _clean_previous_kits() -> None:
             shutil.rmtree(item)
 
 
+def _clean_erase_region(img: np.ndarray, box: List[int]) -> np.ndarray:
+    """Use paper-median + subtle Gaussian grain for large wipes (>4000 px) to eliminate grey Telea smears."""
+    x0, y0, x1, y1 = [int(v) for v in box]
+    h, w = img.shape[:2]
+    x0, y0 = max(0, x0), max(0, y0)
+    x1, y1 = min(w, x1), min(h, y1)
+    bw, bh = x1 - x0, y1 - y0
+    if bw <= 0 or bh <= 0:
+        return img
+    if bw * bh <= 4000:
+        return inpaint_region(img, [x0, y0, x1, y1])
+
+    pad = 6
+    samples: List[np.ndarray] = []
+    if y0 - pad >= 0:
+        samples.append(img[max(0, y0 - pad) : y0, x0:x1].reshape(-1, 3))
+    if y1 + pad <= h:
+        samples.append(img[y1 : min(h, y1 + pad), x0:x1].reshape(-1, 3))
+    if x0 - pad >= 0:
+        samples.append(img[y0:y1, max(0, x0 - pad) : x0].reshape(-1, 3))
+    if x1 + pad <= w:
+        samples.append(img[y0:y1, x1 : min(w, x1 + pad)].reshape(-1, 3))
+
+    if samples:
+        ring = np.concatenate(samples, axis=0)
+        med = np.median(ring, axis=0)
+    else:
+        med = np.array([242.0, 242.0, 240.0])
+
+    rng = np.random.default_rng(abs((x0 * 31 + y0 * 17 + bw)) % 100000)
+    grain = rng.normal(0.0, 2.5, (bh, bw, 3))
+    patch = np.clip(med.reshape(1, 1, 3) + grain, 0, 255).astype(np.uint8)
+    out = img.copy()
+    out[y0:y1, x0:x1] = patch
+    return out
+
+
 def build_all_kits(refresh_zones: bool = False, only_families: Optional[List[str]] = None) -> Dict[str, Any]:
     templates = unzip_friend_templates()
     tpl_status = _acquire_web_and_custom_templates(templates)
@@ -406,11 +444,11 @@ def build_all_kits(refresh_zones: bool = False, only_families: Optional[List[str
             continue
         z = zones.get(tpl_key, {})
         for rbox in z.get("redact_boxes", []):
-            img = inpaint_region(img, rbox)
+            img = _clean_erase_region(img, rbox)
         if z.get("qr_box"):
-            img = inpaint_region(img, z["qr_box"])
+            img = _clean_erase_region(img, z["qr_box"])
         for _, box in z.get("boxes", {}).items():
-            img = inpaint_region(img, box)
+            img = _clean_erase_region(img, box)
         blank_canvases[tpl_key] = img
 
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
@@ -509,6 +547,19 @@ def build_all_kits(refresh_zones: bool = False, only_families: Optional[List[str
                     blur_file = mem_dir / "02_income_cert_BLURRY.jpg"
                     cv2.imwrite(str(blur_file), blur_img, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
                     generated.append(str(blur_file.relative_to(fam_dir).as_posix()))
+                    total_files += 1
+
+                    # Intentionally partially smeared scan (~40% interior smudged while border & remaining interior stay sharp)
+                    smeared_img = img.copy()
+                    sh, sw = smeared_img.shape[:2]
+                    sy0, sy1 = int(sh * 0.34), int(sh * 0.68)
+                    sx0, sx1 = int(sw * 0.14), int(sw * 0.84)
+                    roi = cv2.GaussianBlur(smeared_img[sy0:sy1, sx0:sx1], (31, 31), 9.0)
+                    wash = np.full_like(roi, (175, 175, 175))
+                    smeared_img[sy0:sy1, sx0:sx1] = cv2.addWeighted(roi, 0.45, wash, 0.55, 0)
+                    smear_file = mem_dir / "02_income_cert_SMEARED.jpg"
+                    cv2.imwrite(str(smear_file), smeared_img, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                    generated.append(str(smear_file.relative_to(fam_dir).as_posix()))
                     total_files += 1
 
             fam_summary["members"].append({
