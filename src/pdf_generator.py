@@ -706,6 +706,7 @@ def generate_scheme_application_pdf(
     tracking_id: Optional[str] = None,
     family_id: Optional[str] = None,
     extracted_slots: Optional[Dict[str, Any]] = None,
+    verify_base_url: Optional[str] = None,
 ) -> bytes:
     """
     Generate an official Pre-Filled Uttar Pradesh Welfare Scheme Application Form PDF.
@@ -886,10 +887,11 @@ def generate_scheme_application_pdf(
         "</div>"
     )
 
-    scheme_ref = str(scheme_info.get("scheme_id") or scheme_name or "up_scheme")
+    scheme_ref = scheme_name if verify_base_url else str(scheme_info.get("scheme_id") or scheme_name or "up_scheme")
     qr_data = build_verify_url(
         tracking_id=actual_tracking_id,
         scheme=scheme_ref,
+        base_url=verify_base_url,
         score=audit_result.readiness_score,
         status=audit_result.overall_status,
     )
@@ -918,6 +920,7 @@ def generate_edistrict_receipt_pdf(
     audit_result: AuditResult,
     tracking_id: Optional[str] = None,
     family_id: Optional[str] = None,
+    verify_base_url: Optional[str] = None,
 ) -> bytes:
     """
     Generate a sandbox pre-audit receipt with the applicant name and verification QR.
@@ -939,6 +942,7 @@ def generate_edistrict_receipt_pdf(
     qr_data = build_verify_url(
         tracking_id=actual_tracking_id,
         scheme=scheme_name,
+        base_url=verify_base_url,
         score=audit_result.readiness_score,
         status=audit_result.overall_status,
     )

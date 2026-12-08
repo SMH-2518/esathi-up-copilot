@@ -1,0 +1,28 @@
+{
+  "passbook_history": {
+    "UP-FID-2026-881942": [
+      {"member_id": "UP-M-881942-2", "scheme_id": "up_post_matric_obc", "period": "2024-25", "status": "historical sandbox entry"}
+    ],
+    "UP-FID-2026-410285": []
+  },
+  "issuer_records": {
+    "UP-M-881942-2": {
+      "id_card": {"full_name": "Ramesh Kumar", "date_of_birth_iso": "2004-03-12", "gender": "Male", "state": "Uttar Pradesh", "district": "Lucknow", "id_number_masked": "[Aadhaar Redacted]"},
+      "income_cert": {"applicant_name": "Ramesh Kumar", "annual_income_inr": 185000, "issue_date_iso": "2025-11-01", "issuing_state": "Uttar Pradesh", "issuing_authority": "Tehsildar, Sadar"},
+      "caste_cert": {"holder_name": "Ramesh Kumar", "caste_category": "OBC", "issuing_state": "Uttar Pradesh"}
+    },
+    "UP-M-410285-1": {
+      "id_card": {"full_name": "Harihar Ram", "date_of_birth_iso": "1958-02-12", "gender": "Male", "state": "Uttar Pradesh", "district": "Varanasi", "id_number_masked": "[Aadhaar Redacted]"},
+      "income_cert": {"applicant_name": "Harihar Ram", "annual_income_inr": 44000, "issue_date_iso": "2025-11-03", "issuing_state": "Uttar Pradesh", "issuing_authority": "Tehsildar, Pindra"},
+      "bank_passbook": {"account_holder_name": "Harihar Ram", "bank_name": "Bank of Baroda", "branch_name": "Pindra", "ifsc_code": "BARB0VARANA", "account_last4": "0285"}
+    },
+    "UP-M-410285-2": {
+      "id_card": {"full_name": "Sunita Devi", "date_of_birth_iso": "1984-02-21", "gender": "Female", "state": "Uttar Pradesh", "district": "Varanasi", "id_number_masked": "[Aadhaar Redacted]"},
+      "income_cert": {"applicant_name": "Sunita Devi", "annual_income_inr": 44000, "issue_date_iso": "2019-11-03", "issuing_state": "Uttar Pradesh"}
+    },
+    "UP-M-307925-4": {
+      "id_card": {"full_name": "Aarti Maurya", "date_of_birth_iso": "2009-01-15", "gender": "Female", "state": "Uttar Pradesh", "district": "Jaunpur", "id_number_masked": "[Aadhaar Redacted]"},
+      "caste_cert": {"holder_name": "Aarti Maurya", "caste_category": "OBC", "issuing_state": "Uttar Pradesh"}
+    }
+  }
+}

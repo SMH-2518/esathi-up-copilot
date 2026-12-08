@@ -53,6 +53,7 @@ from src.family_id import (
     proactive_family_audit,
     simulate_citizen_eligibility,
 )
+from src.guided_copilot import make_copilot_router
 from src.languages import LANGUAGES_REGISTRY, is_rtl_language
 from src.local_ocr import extract_raw_text_local
 from src.pdf_generator import (
@@ -71,7 +72,7 @@ from src.preprocessor import (
 )
 from src.rule_engine import audit_citizen_application, load_schemes_config
 from src.verify_token import verify_signature
-from src.vernacular_client import VernacularClient
+from src.vernacular_client import CopilotContext, VernacularClient, suggested_action
 
 load_dotenv()
 
@@ -82,6 +83,8 @@ DEMO_ASSETS_DIR = ROOT / "demo_assets"
 AUDIT_SESSION_TTL_SECONDS = 10 * 60
 AUDIT_SESSION_MAX_ITEMS = 3
 AUDIT_SESSIONS: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
+DIGITAL_SESSION_MAX_ITEMS = 128
+DIGITAL_AUDIT_SESSIONS: "OrderedDict[str, Dict[str, Any]]" = OrderedDict()
 _AUDIT_SEMAPHORE = asyncio.Semaphore(1)
 
 app = FastAPI(
@@ -116,38 +119,53 @@ if (FRONTEND_DIR / "styles.css").exists() or (FRONTEND_DIR / "app.js").exists():
 def _prune_audit_sessions() -> None:
     """Evict expired in-memory audit sessions."""
     now = time.time()
-    expired_keys = [
-        k for k, v in AUDIT_SESSIONS.items()
-        if (now - v.get("created_at", 0)) > AUDIT_SESSION_TTL_SECONDS
-    ]
-    for k in expired_keys:
-        AUDIT_SESSIONS.pop(k, None)
+    for sessions in (AUDIT_SESSIONS, DIGITAL_AUDIT_SESSIONS):
+        expired = [key for key, value in sessions.items() if now - value.get("created_at", 0) > AUDIT_SESSION_TTL_SECONDS]
+        for key in expired:
+            sessions.pop(key, None)
 
 
 def _save_audit_session(payload: Dict[str, Any]) -> str:
-    """Store an audit session in RAM under a UUID key."""
+    """Bound small digital record sessions independently from uploaded image packets."""
     _prune_audit_sessions()
+    if payload.get("digital_records") and not payload.get("slot_files"):
+        while len(DIGITAL_AUDIT_SESSIONS) >= DIGITAL_SESSION_MAX_ITEMS:
+            DIGITAL_AUDIT_SESSIONS.popitem(last=False)
+        return _store_session(DIGITAL_AUDIT_SESSIONS, payload)
     while len(AUDIT_SESSIONS) >= AUDIT_SESSION_MAX_ITEMS:
         AUDIT_SESSIONS.popitem(last=False)
+    return _store_session(AUDIT_SESSIONS, payload)
+
+
+def _store_session(sessions, payload):
     audit_id = str(uuid.uuid4())
     payload["created_at"] = time.time()
-    AUDIT_SESSIONS[audit_id] = payload
+    sessions[audit_id] = payload
     return audit_id
+
+
+def _lookup_audit_session(audit_id):
+    _prune_audit_sessions()
+    return AUDIT_SESSIONS.get(audit_id) or DIGITAL_AUDIT_SESSIONS.get(audit_id)
 
 
 def _get_valid_audit_session(audit_id: Optional[str]) -> Dict[str, Any]:
     """Retrieve a valid, non-expired audit session or raise HTTP 400."""
-    _prune_audit_sessions()
-    if not audit_id or audit_id not in AUDIT_SESSIONS:
+    session = _lookup_audit_session(audit_id)
+    if session is None:
         raise HTTPException(
             status_code=400,
             detail="Invalid or expired audit_id. Please run a document audit in Step 2 first.",
         )
-    return AUDIT_SESSIONS[audit_id]
+    return session
+
+
+app.include_router(make_copilot_router(_save_audit_session))
 
 
 # Pydantic Request Models
 class ChatRequest(BaseModel):
+    copilot_context: Optional[CopilotContext] = None
     query: str
     conversation_history: List[Dict[str, str]] = []
     audit_result: Optional[Dict[str, Any]] = None
@@ -1010,20 +1028,24 @@ async def chat_with_sathi(req: ChatRequest):
     """Grounded multi-turn Sathi assistant with real audit_result & conversation_history."""
     active_audit = req.audit_result
     active_scheme = req.selected_scheme or ({"scheme_id": req.scheme_id} if req.scheme_id else None)
-    if req.audit_id and req.audit_id in AUDIT_SESSIONS:
-        sess = AUDIT_SESSIONS[req.audit_id]
+    sess = _lookup_audit_session(req.audit_id) if req.audit_id else None
+    if sess:
         active_audit = sess["audit_result"]
         if not active_scheme and sess.get("scheme_id"):
             active_scheme = {"scheme_id": sess["scheme_id"]}
 
-    ans = vernacular.explain_fine_print_conversational(
-        citizen_query=req.query,
-        audit_result=active_audit,
-        household_data=req.household_data,
-        conversation_history=(req.conversation_history or [])[-6:],
-        target_lang=req.target_lang,
-        selected_scheme=active_scheme,
-    )
+    history = (req.conversation_history or [])[-6:]
+    action = suggested_action(req.query)
+    if req.copilot_context is not None:
+        ans = await asyncio.to_thread(
+            vernacular.guided_chat, req.query, req.copilot_context, history, req.target_lang, action,
+        )
+    else:
+        ans = await asyncio.to_thread(
+            vernacular.explain_fine_print_conversational, citizen_query=req.query, audit_result=active_audit,
+            household_data=req.household_data, conversation_history=history,
+            target_lang=req.target_lang, selected_scheme=active_scheme,
+        )
 
     reply_text = ans.get("reply_text") or ans.get("reply") or ""
     audio_bytes = ans.get("audio_bytes")
@@ -1039,6 +1061,7 @@ async def chat_with_sathi(req: ChatRequest):
 
     return {
         "reply": reply_text,
+        "suggested_action": action,
         "audio_data_url": audio_data_url,
         "mime_type": audio_mime,
         "provider": provider,
@@ -1132,6 +1155,7 @@ async def download_scheme_application_pdf(
         tracking_id=actual_tracking_id,
         family_id=session["family_id"],
         extracted_slots=session.get("extracted_slots"),
+        verify_base_url=session.get("verify_base_url"),
     )
     return Response(
         content=pdf_bytes,
@@ -1189,6 +1213,7 @@ async def download_edistrict_receipt_pdf(
         audit_result=audit_res,
         tracking_id=actual_tracking_id,
         family_id=session["family_id"],
+        verify_base_url=session.get("verify_base_url"),
     )
     return Response(
         content=pdf_bytes,

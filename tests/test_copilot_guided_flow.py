@@ -1,0 +1,207 @@
+from datetime import date
+from io import BytesIO
+from unittest.mock import Mock
+from zipfile import ZipFile
+
+from fastapi.testclient import TestClient
+import fitz
+import pytest
+
+import server
+from src import guided_copilot as guided, pdf_generator
+from src.rule_engine import load_schemes_config
+
+PREVIEW = "/api/copilot/digilocker-preview"
+PACK = "/api/copilot/fast-track-pack"
+PENSION = "up_old_age_pension"
+DIGITAL = ["id_card", "income_cert", "bank_passbook"]
+
+
+def citizen(house="410285", member=1):
+    return {"family_id": f"UP-FID-2026-{house}", "member_id": f"UP-M-{house}-{member}", "consent_granted": True}
+
+
+@pytest.fixture
+def client(monkeypatch):
+    class DemoDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2026, 12, 8)
+
+    monkeypatch.setattr(guided, "date", DemoDate)
+    return TestClient(server.app)
+
+
+def preview(client, who, scopes):
+    response = client.post(PREVIEW, json=dict(who, consented_docs=scopes))
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+@pytest.mark.parametrize("flag", [False, None, 1, "true", "false", "absent"])
+def test_requires_explicit_boolean_consent(client, flag):
+    who = citizen()
+    if flag == "absent":
+        del who["consent_granted"]
+    else:
+        who["consent_granted"] = flag
+    assert client.post(PREVIEW, json=dict(who, consented_docs=DIGITAL)).status_code == 400
+    assert client.post(PACK, json=dict(who, scheme_id=PENSION)).status_code == 400
+
+
+def test_lucknow_scholarship_slots_and_blocked_senior(client):
+    who = citizen("881942", 2)
+    data = preview(client, who, ["identity_ekyc", "edistrict_income_cert", "caste_cert", "bank_passbook"])
+    layer = data["family_id_layer"]
+    assert "not legal proof of income or caste" in layer["proof_limitation"]
+    assert layer["address"]["residence_area"] == "Urban"
+    assert len(layer["roster"]) == 4
+    assert layer["roster"][1]["masked_id_status"] == "[Aadhaar Redacted]"
+    assert layer["family_passbook"]["benefit_history"][0]["member_id"] == who["member_id"]
+    assert "annual_income_inr" not in layer and "caste_category" not in layer
+    assert data["digilocker_layer"]["unavailable_docs"] == ["bank_passbook"]
+    assert not data["track_a_fast_track"]
+    scholarship = next(r for r in data["track_b_needs_upload"] if r["scheme_id"] == "up_post_matric_obc")
+    assert set(scholarship["missing_slots"]) == {"prev_marksheet", "fee_bonafide", "bank_passbook"}
+    shanti = citizen("881942", 4)
+    data = preview(client, shanti, DIGITAL)
+    blocked = next(r for r in data["blocked_statutory"] if r["scheme_id"] == PENSION)
+    assert "185,000 > Rs. 56,460 Urban cap" in blocked["reason"]
+    assert client.post(PACK, json=dict(shanti, scheme_id=PENSION)).status_code == 409
+
+
+def test_jaunpur_statutory_reasons_and_absent_income(client):
+    data = preview(client, citizen("307925", 3), DIGITAL)
+    assert data["track_a_fast_track"] == data["track_b_needs_upload"] == []
+    assert "35% < 40%" in next(r["reason"] for r in data["blocked_statutory"] if r["scheme_id"] == "up_divyang_pension")
+    data = preview(client, citizen("307925", 4), ["id_card", "income_cert", "caste_cert"])
+    assert data["digilocker_layer"]["unavailable_docs"] == ["income_cert"]
+    assert "income_cert" in data["track_b_needs_upload"][0]["missing_slots"]
+    assert any("17 < 18" in r["reason"] for r in data["blocked_statutory"])
+
+
+def test_expired_certificate_requests_renewal(client):
+    data = preview(client, citizen(member=2), DIGITAL)
+    widow = next(r for r in data["track_b_needs_upload"] if r["scheme_id"] == "up_widow_pension")
+    assert set(widow["missing_slots"]) == {"income_cert", "death_cert", "bank_passbook"}
+    assert next(s["action"] for s in widow["missing_details"] if s["slot_id"] == "income_cert") == "renew_and_upload"
+
+
+def test_grant_belongs_to_caller_member_scope_and_lifetime(client, monkeypatch):
+    who = citizen()
+    body = dict(who, scheme_id=PENSION)
+    preview(client, who, DIGITAL)
+    assert TestClient(server.app).post(PACK, json=body).status_code == 403
+    assert client.post(PACK, json=dict(citizen(member=2), scheme_id=PENSION)).status_code == 403
+    assert client.post(PREVIEW, json=dict(who, member_id="UP-M-881942-2", consented_docs=DIGITAL)).status_code == 404
+    narrow = preview(client, who, ["id_card", "income_cert"])
+    assert narrow["track_b_needs_upload"][0]["missing_slots"] == ["bank_passbook"]
+    assert "bank_passbook" not in narrow["digilocker_layer"]["records"]
+    assert client.post(PACK, json=body).status_code == 409
+    assert client.post(PREVIEW, json=dict(who, consent_granted=False)).status_code == 400
+    assert client.post(PACK, json=body).status_code == 403
+    preview(client, who, DIGITAL)
+    future = guided.monotonic() + guided.GRANT_TTL + 1
+    monkeypatch.setattr(guided, "monotonic", lambda: future)
+    assert client.post(PACK, json=body).status_code == 403
+
+
+def test_ready_pack_runs_real_audit_and_exports_signed_receipt(client, monkeypatch):
+    who = citizen()
+    data = preview(client, who, DIGITAL)
+    assert [r["scheme_id"] for r in data["track_a_fast_track"]] == [PENSION]
+    engine = Mock(wraps=guided.audit_citizen_application)
+    monkeypatch.setattr(guided, "audit_citizen_application", engine)
+    response = client.post(PACK, json=dict(who, scheme_id=PENSION))
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert engine.call_count == 1
+    assert set(engine.call_args.kwargs["uploaded_slot_ids"]) == set(DIGITAL)
+    assert result["overall_status"] == "APPLICATION_READY" and result["readiness_score"] == 100
+    assert len(result["consistency_matrix"]) == 5
+    assert result["pipeline_telemetry"]["ocr_calls"] == result["pipeline_telemetry"]["llm_calls"] == 0
+    assert result["unit_economics"]["modeled_estimate"] is True
+    links = result["links"]
+    qr = Mock(wraps=pdf_generator._generate_qr_code_bytes)
+    monkeypatch.setattr(pdf_generator, "_generate_qr_code_bytes", qr)
+    for key in ("application", "receipt"):
+        pdf = client.get(links[key])
+        assert pdf.status_code == 200
+        with fitz.open(stream=pdf.content, filetype="pdf") as doc:
+            assert "Harihar Ram" in " ".join(p.get_text() for p in doc)
+    assert qr.call_args.args == (links["verify"],)
+    scheme = next(s for s in load_schemes_config() if s["scheme_id"] == PENSION)
+    response = client.get(links["portal_pack"])
+    assert response.status_code == 200
+    with ZipFile(BytesIO(response.content)) as archive:
+        for slot in (s for s in scheme["document_slots"] if s["required"]):
+            raw = archive.read(slot["export_filename"])
+            assert len(raw) <= slot["max_kb"] * 1024
+            with fitz.open(stream=raw, filetype="pdf") as doc:
+                assert "Simulated issuer data" in doc[0].get_text()
+    server.DIGITAL_AUDIT_SESSIONS.pop(result["audit_id"])
+    assert "Pre-Submission Audit Verified" in client.get(links["verify"]).text
+    assert "Verification Signature Invalid" in client.get(links["verify"].replace("score=100", "score=10")).text
+
+
+def test_issuer_disagreement_prevents_session_creation(client, monkeypatch):
+    who = citizen()
+    preview(client, who, DIGITAL)
+    cert = guided.FIXTURES["issuer_records"][who["member_id"]]["income_cert"]
+    monkeypatch.setitem(cert, "applicant_name", "Different Applicant")
+    before = set(server.DIGITAL_AUDIT_SESSIONS)
+    result = client.post(PACK, json=dict(who, scheme_id=PENSION))
+    assert result.status_code == 409
+    assert result.json()["detail"]["missing_slots"] == ["income_cert"]
+    assert set(server.DIGITAL_AUDIT_SESSIONS) == before
+
+
+def test_digital_sessions_share_ttl_but_have_a_separate_capacity(client, monkeypatch):
+    from collections import OrderedDict
+    monkeypatch.setattr(server, "AUDIT_SESSIONS", OrderedDict())
+    monkeypatch.setattr(server, "DIGITAL_AUDIT_SESSIONS", OrderedDict())
+    monkeypatch.setattr(server, "AUDIT_SESSION_MAX_ITEMS", 1)
+    monkeypatch.setattr(server, "DIGITAL_SESSION_MAX_ITEMS", 4)
+    upload_id = server._save_audit_session({"slot_files": {"id_card": b"scan"}})
+    who = citizen()
+    preview(client, who, DIGITAL)
+    ids = [client.post(PACK, json=dict(who, scheme_id=PENSION)).json()["audit_id"] for _ in range(4)]
+    assert all(server._get_valid_audit_session(i)["member_id"] == who["member_id"] for i in ids)
+    client.post(PACK, json=dict(who, scheme_id=PENSION)).raise_for_status()
+    assert server._lookup_audit_session(ids[0]) is None
+    assert server._get_valid_audit_session(upload_id)["slot_files"]
+    server.DIGITAL_AUDIT_SESSIONS[ids[1]]["created_at"] -= server.AUDIT_SESSION_TTL_SECONDS + 1
+    assert client.get("/api/pdf/application", params={"audit_id": ids[1]}).status_code == 400
+
+
+@pytest.mark.parametrize(("query", "action"), [
+    ("apply for my son", "select_member"), ("मेरे बेटे के लिए आवेदन", "select_member"),
+    ("दस्तावेज़ अपलोड करें", "open_uploader"), ("show fast track", "show_fast_track"), ("hello", "none"),
+])
+def test_chat_navigation_and_six_message_window(client, monkeypatch, query, action):
+    model = Mock(return_value=("Navigation reply", "Mock Groq"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    monkeypatch.setattr(server.vernacular, "synthesize_speech", lambda *args: (None, "Unavailable", None))
+    who = citizen()
+    result = client.post("/api/chat", json={
+        "query": query, "conversation_history": [{"role": "user", "content": f"turn {i}"} for i in range(8)],
+        "copilot_context": {"family_id": who["family_id"], "active_member": who["member_id"],
+                            "digilocker_connected": True, "track_a_ids": [PENSION], "track_b_ids": []},
+    })
+    assert result.status_code == 200
+    assert result.json()["suggested_action"] == action
+    prompt = model.call_args.args[0]
+    assert "turn 0" not in prompt and "turn 1" not in prompt and all(f"turn {i}" in prompt for i in range(2, 8))
+    assert who["family_id"] not in prompt and who["member_id"] not in prompt and len(prompt) < 1600
+
+
+def test_gemini_fallback_uses_only_text_client(monkeypatch):
+    from src import vernacular_client as vc
+    monkeypatch.setattr(vc, "_GEMINI_CHAT_GEO_BLOCKED", False)
+    client = vc.VernacularClient(groq_api_key="fake-groq", gemini_api_key="")
+    client._gemini_client = Mock()
+    client._chat_gemini_client = Mock()
+    client._chat_gemini_client.models.generate_content.return_value.text = "Fallback reply"
+    monkeypatch.setattr(vc.requests, "post", Mock(side_effect=OSError("offline")))
+    assert client._call_llm_text("help") == ("Fallback reply", f"Gemini ({client.chat_gemini_model})")
+    client._gemini_client.models.generate_content.assert_not_called()

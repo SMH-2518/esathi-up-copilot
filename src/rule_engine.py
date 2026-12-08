@@ -27,6 +27,7 @@ class RuleCheck(BaseModel):
     severity: str = "CRITICAL"  # CRITICAL, WARNING, INFO
     message_en: str
     fix_en: str
+    affected_slots: List[str] = Field(default_factory=list)
     message_localized: Optional[str] = None
     fix_localized: Optional[str] = None
     remediation: Optional[Dict[str, Any]] = None
@@ -211,6 +212,11 @@ def _classify_scheme_rule_code(rule_text: str) -> str:
     return "CATEGORY_OR_GENDER_MISMATCH"
 
 
+def income_certificate_current(issue_date: Optional[str], as_of: date) -> bool:
+    issued = _parse_date(issue_date)
+    return issued is not None and 0 <= (as_of - issued).days <= 1095
+
+
 def audit_citizen_application(
     id_doc: IdentityDocData,
     income_doc: Optional[IncomeCertData],
@@ -323,6 +329,8 @@ def audit_citizen_application(
                 label="Cross-Document Name Verification",
                 passed=False,
                 expected="Valid applicant name on uploaded documents",
+                affected_slots=[slot for slot, missing in (("id_card", not name_id),
+                                ("income_cert", requires_income_doc and not name_inc)) if missing],
                 actual=f"ID: '{name_id or 'Missing'}'" + (f" | Cert: '{name_inc or 'Missing'}'" if requires_income_doc else ""),
                 severity="CRITICAL",
                 message_en="Applicant name is missing on one or more required credentials. Cannot execute cross-document verification.",
@@ -370,6 +378,8 @@ def audit_citizen_application(
                     passed=False,
                     expected="Name similarity >= 85.0%",
                     actual=f"{bad_sc:.1f}% ('{name_id}' vs '{bad_name}' on {bad_lbl})",
+                    affected_slots=["income_cert" if label == "Income Certificate" else label
+                                    for label, _, _ in mismatches],
                     severity="CRITICAL",
                     message_en=(
                         f"Name mismatch detected between Identity Card ('{name_id}') and "
@@ -393,6 +403,7 @@ def audit_citizen_application(
         doc_checks.append(
             RuleCheck(
                 rule_id="DOB_MISSING",
+                affected_slots=["id_card"],
                 label="Date of Birth Verification",
                 passed=False,
                 expected="Valid ISO YYYY-MM-DD Date of Birth",
@@ -426,6 +437,7 @@ def audit_citizen_application(
             doc_checks.append(
                 RuleCheck(
                     rule_id="INCOME_MISSING",
+                    affected_slots=["income_cert"],
                     label="Income Assessment Verification",
                     passed=False,
                     expected="Valid integer annual income in INR",
@@ -457,6 +469,7 @@ def audit_citizen_application(
                     label="Income Certificate Validity Period",
                     passed=False,
                     expected="Valid issuance date within last 1095 days (3 years)",
+                    affected_slots=["income_cert"],
                     actual="Unreadable or missing issuance date",
                     severity="CRITICAL",
                     message_en="Could not determine the issuance date of the Income Certificate.",
@@ -465,7 +478,7 @@ def audit_citizen_application(
             )
         else:
             cert_age_days = (today - inc_issue_date).days
-            cert_valid = 0 <= cert_age_days <= 1095
+            cert_valid = income_certificate_current(income_doc.issue_date_iso, today)
             if cert_valid:
                 doc_checks.append(
                     RuleCheck(
@@ -488,6 +501,7 @@ def audit_citizen_application(
                         passed=False,
                         expected="Issued within 1095 days (3 years)",
                         actual=f"Issued on {inc_issue_date} ({cert_age_days} days ago ~ {years_old} yrs)",
+                        affected_slots=["income_cert"],
                         severity="CRITICAL",
                         message_en=(
                             f"Income Certificate expired! It was issued on {inc_issue_date} "
@@ -531,6 +545,8 @@ def audit_citizen_application(
                 label="Domicile & Issuing State Verification",
                 passed=False,
                 expected="Uttar Pradesh" + (" on both documents" if requires_income_doc else ""),
+                affected_slots=[slot for slot, invalid in (("id_card", not is_up_id),
+                                ("income_cert", requires_income_doc and not is_up_inc)) if invalid],
                 actual=f"ID: {id_doc.state or 'Missing'}" + (f" | Cert: {(income_doc.issuing_state if income_doc else None) or 'Missing'}" if requires_income_doc else ""),
                 severity="CRITICAL",
                 message_en="State jurisdiction verification failed. Uploaded credentials must belong to Uttar Pradesh.",
@@ -791,6 +807,7 @@ def audit_citizen_application(
                         doc_checks.append(
                             RuleCheck(
                                 rule_id="BANK_DETAILS_MISSING",
+                                affected_slots=["bank_passbook"],
                                 label="DBT Bank Passbook Verification",
                                 passed=False,
                                 expected="Valid Account Holder and 11-char IFSC Code",
@@ -1000,13 +1017,19 @@ def audit_citizen_application(
             "status": "FAIL",
             "detail": blur_fails[0].message_en,
         }
-    else:
+    elif sm_vals:
         sharpness_row = {
             "criterion": "Document Sharpness & Smudge Gate",
             "source_a": f"Min Laplacian {min_blur_seen:.1f}" if min_blur_seen is not None else "Sharpness Checked",
             "source_b": f"{total_bad_tiles} blurred/smudged tiles",
             "status": "PASS",
             "detail": "All 4x4 interior document zones passed Laplacian sharpness & smudge checks.",
+        }
+    else:
+        sharpness_row = {
+            "criterion": "Document Sharpness & Smudge Gate",
+            "source_a": "No scanned pages measured", "source_b": "N/A", "status": "NA",
+            "detail": "No image sharpness measurements were supplied.",
         }
 
     oversize_slots = [sid for sid, sm in (slot_metrics or {}).items() if not sm.get("under_limit", True)]

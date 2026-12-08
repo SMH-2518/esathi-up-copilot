@@ -417,7 +417,7 @@ def test_sathi_chat_obc_scholarship_payout_timeline_never_uses_stale_refusal():
     assert "scholarship.up.gov.in" in reply or "pfms.nic.in" in reply
 
 
-def test_sathi_chat_routes_fallback_to_llama_3_1_8b_instant():
+def test_sathi_chat_routes_first_to_llama_3_1_8b_instant():
     import src.vernacular_client as vc_mod
 
     vc = VernacularClient(gemini_api_key="fake-gem", groq_api_key="fake-groq")
@@ -436,5 +436,5 @@ def test_sathi_chat_routes_fallback_to_llama_3_1_8b_instant():
     assert "scholarship.up.gov.in" in (text or "")
     assert "llama-3.1-8b-instant" in provider
     assert mock_post.call_args.kwargs["json"]["model"] == "llama-3.1-8b-instant"
-    assert vc._gemini_client.models.generate_content.call_count == 1
+    vc._gemini_client.models.generate_content.assert_not_called()
     vc_mod._GEMINI_CHAT_GEO_BLOCKED = False

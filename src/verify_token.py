@@ -61,7 +61,7 @@ def build_verify_url(
     scheme: str,
     score: int | str,
     status: str,
-    base_url: str = "https://esathi-up-copilot.vercel.app",
+    base_url: str | None = None,
 ) -> str:
     """Build a zero-PII signed verification URL suitable for QR embedding."""
     sig = compute_verify_signature(tracking_id, scheme, score, status)
@@ -72,5 +72,5 @@ def build_verify_url(
         "status": str(status),
         "sig": sig,
     }
-    clean_base = base_url.rstrip("/")
+    clean_base = ("https://esathi-up-copilot.vercel.app" if base_url is None else base_url).rstrip("/")
     return f"{clean_base}/verify?{urlencode(params)}"
