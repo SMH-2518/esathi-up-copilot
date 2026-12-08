@@ -1,5 +1,35 @@
 // Ordered translations for the five languages supported by the civic utility bar.
 const CIVIC_LANGUAGES = ["en", "hi", "bho", "awa", "ur"];
+
+function consentErrorMessage(status, detail, language) {
+  const localHost = ["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+  let labels;
+  if (status === 404 && localHost) {
+    labels = ["This local server is missing the OTP service. Restart the current project backend on this port, then refresh.",
+      "इस स्थानीय सर्वर पर ओटीपी सेवा उपलब्ध नहीं है। इसी पोर्ट पर नया बैकएंड चलाकर पेज फिर खोलें।",
+      "ए लोकल सर्वर पर ओटीपी सेवा नइखे। एही पोर्ट पर नया बैकएंड चला के पन्ना फेर खोलीं।",
+      "ई लोकल सर्वर मा ओटीपी सेवा नाहीं है। यही पोर्ट पर नया बैकएंड चलाइके पन्ना फिर खोलौ।",
+      "اس مقامی سرور پر او ٹی پی سروس موجود نہیں۔ اسی پورٹ پر موجودہ بیک اینڈ چلائیں اور صفحہ تازہ کریں۔"];
+  } else if (status === 503 || status === 404) {
+    labels = ["Verification is unavailable on this server. Contact the portal operator and try again after service is restored.",
+      "सर्वर पर सत्यापन सेवा उपलब्ध नहीं है। पोर्टल संचालक से संपर्क करें।",
+      "सर्वर पर जाँच सेवा नइखे। पोर्टल संचालक से संपर्क करीं।","सर्वर पर जाँच सेवा नाहीं है। पोर्टल संचालक से बात करौ।",
+      "سرور پر تصدیقی سروس دستیاب نہیں۔ پورٹل آپریٹر سے رابطہ کریں۔"];
+  } else if (status === 400 && detail === "Incorrect sandbox OTP or challenge.") {
+    labels = ["Incorrect or expired demo OTP. Request a new code and try again.","डेमो ओटीपी गलत है या उसकी अवधि समाप्त हो गई। नया कोड लेकर फिर प्रयास करें।",
+      "डेमो ओटीपी गलत बा भा समय बीत गइल। नया कोड लेके फेर कोशिश करीं।","डेमो ओटीपी गलत है या समय बीत गवा। नवा कोड लइके फिर कोशिश करौ।",
+      "ڈیمو او ٹی پی غلط ہے یا اس کی مدت ختم ہو گئی ہے۔ نیا کوڈ لے کر دوبارہ کوشش کریں۔"];
+  } else if (status === 400 && detail === "Unknown sandbox household or member.") {
+    labels = ["This household or member could not be found. Check the Family ID or choose a demo profile.","यह परिवार या सदस्य नहीं मिला। परिवार आईडी जाँचें या डेमो प्रोफ़ाइल चुनें।",
+      "ई परिवार भा सदस्य ना मिलल। परिवार आईडी जाँचीं भा डेमो प्रोफ़ाइल चुनीं।","ई परिवार या सदस्य नाहीं मिला। परिवार आईडी जाँचौ या डेमो प्रोफ़ाइल चुनौ।",
+      "یہ گھرانہ یا فرد نہیں ملا۔ فیملی آئی ڈی دیکھیں یا ڈیمو پروفائل منتخب کریں۔"];
+  } else if (status === 0 || !detail) {
+    labels = ["Could not reach the verification service. Check the connection and try again.","सत्यापन सेवा से संपर्क नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+      "जाँच सेवा से संपर्क ना भइल। कनेक्शन जाँच के फेर कोशिश करीं।","जाँच सेवा से संपर्क नाहीं भवा। कनेक्शन जाँचिके फिर कोशिश करौ।",
+      "تصدیقی سروس سے رابطہ نہیں ہوا۔ کنکشن دیکھ کر دوبارہ کوشش کریں۔"];
+  }
+  return labels ? labels[CIVIC_LANGUAGES.indexOf(language)] || labels[0] : detail;
+}
 const CIVIC_COPY = {
   inlineConsent: ["Open consent on this page","इसी पेज पर सहमति दें","एही पन्ना पर मंजूरी दीं","यही पन्ना पर सहमति देव","اسی صفحے پر اجازت دیں"],
   demoCode: ["Demo OTP","डेमो ओटीपी","डेमो ओटीपी","डेमो ओटीपी","ڈیمو او ٹی پی"],
@@ -10,7 +40,7 @@ const CIVIC_COPY = {
   householdMembers: ["household members","सदस्य","सदस्य","सदस्य","افراد خانہ"],
   readyTrack: ["Track A · Ready now","ट्रैक A · अभी तैयार","ट्रैक A · अबहीं तइयार","ट्रैक A · अबहीं तैयार","ٹریک A · ابھی تیار"],
   uploadTrack: ["Track B · Needs physical documents","ट्रैक B · कागज़ आवश्यक","ट्रैक B · कागज चाहीं","ट्रैक B · कागज चाही","ٹریک B · کاغذات درکار"],
-  chooseMember: ["Which member would you like to help? Type their name or choose them in the directory.","किस सदस्य के लिए आगे बढ़ें? नाम लिखें या सूची में चुनें।","कवना सदस्य खातिर आगे बढ़ीं? नाम लिखीं भा सूची से चुनीं।","कउन सदस्य खातिर आगे बढ़ी? नाम लिखौ या सूची से चुनौ।","کس فرد کی مدد کریں؟ نام لکھیں یا فہرست سے منتخب کریں۔"],
+  chooseMember: ["What would you like to know? You can ask about someone in your family or a scheme you’re interested in.","आप क्या जानना चाहेंगे? परिवार के किसी सदस्य या किसी योजना के बारे में अपने शब्दों में पूछिए।","रउआ का जानल चाहत बानी? अपना परिवार के सदस्य भा कवनो योजना के बारे में पूछीं।","आप का जानब चाहत हैं? अपने परिवार के सदस्य या कउनो योजना के बारे मा पूछौ।","آپ کیا جاننا چاہیں گے؟ اپنے گھر کے کسی فرد یا کسی اسکیم کے بارے میں اپنے الفاظ میں پوچھیں۔"],
   expired: ["Verification expired. Please verify your Family ID again.","सत्यापन समाप्त हुआ। परिवार आईडी फिर जाँचें।","समय पूरा भइल। परिवार आईडी फेर जाँचीं।","समय पूरा भवा। परिवार आईडी फिर जाँचौ।","تصدیق کی مدت ختم ہو گئی۔ دوبارہ تصدیق کریں۔"],
   cancelled: ["Authorization cancelled.","सहमति रद्द हुई।","मंजूरी रद्द भइल।","मंजूरी रद्द भई।","اجازت منسوخ ہو گئی۔"],
   switchHint: ["Use Sign Out / Switch Family to verify another household.","दूसरे परिवार के लिए ‘परिवार बदलें’ चुनें।","दोसर परिवार खातिर ‘परिवार बदलीं’ चुनीं।","दूसरे परिवार खातिर ‘परिवार बदलौ’ चुनौ।","دوسرے گھرانے کے لیے گھرانہ بدلیں منتخب کریں۔"],

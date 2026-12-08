@@ -410,7 +410,7 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
     # OCR commonly emits the English/bilingual table label and value on successive lines.
     text = re.sub(
         r"(?im)^(Applicant\s*Name|Student\s*Name|Account\s*Holder\s*Name|Issue\s*Date)"
-        r"[ \t]*(?:/[^\r\n]*)?[ \t]*\r?\n", r"\1: ", text,
+        r"[ \t]*(?:/[ \t\u0900-\u097f]*)?[ \t]*\r?\n", r"\1: ", text,
     )
     low = text.lower()
 
@@ -432,7 +432,7 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
             re.IGNORECASE,
         )
         pan_match = re.search(r"\b([A-Z]{5}[0-9]{4}[A-Z])\b", text)
-        state = "Uttar Pradesh" if re.search(r"\buttar\s*pradesh\b|\bu\.?p\.?\b", low) else None
+        state = "Uttar Pradesh" if re.search(r"\buttar[\s|<>-]*pradesh\b|\bu\.?p\.?\b|उत्तर\s*प्रदेश", low) else None
         return IdentityDocData(
             full_name=name_match.group(1).strip().splitlines()[0] if name_match else "",
             date_of_birth_iso=_normalize_date_to_iso(dob_match.group(1)) if dob_match else None,
@@ -444,7 +444,11 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
         )
 
     if doc_kind == "income_cert":
+        # Certificates also identify the applicant in the attestation above the table.
         name_match = re.search(
+            r"(?:certif(?:ies|ied)\s+that|किया\s+जाता\s+है\s+कि)\s+"
+            r"([A-Za-z][A-Za-z .'-]{1,60}?)(?=\s*[,(\n])", text, re.IGNORECASE,
+        ) or re.search(
             r"(?:Applicant\s*Name|Applicant|Name|Shri|Smt\.?|Km\.?)\s*[:\-]\s*([A-Za-z][A-Za-z .'-]{1,60})",
             text,
             re.IGNORECASE,
@@ -455,12 +459,23 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
             re.IGNORECASE,
         )
         if not income_match:
-            income_match = re.search(r"(?:Rs\.?|INR|₹)\s*([\d,]{4,10})", text, re.IGNORECASE)
+            income_match = re.search(r"(?:Rs\.?|INR\.?|₹)\s*([\d,]{4,10})", text, re.IGNORECASE)
         issue_match = re.search(
             r"(?:Issue\s*Date|Date\s*of\s*Issue|Issued\s*(?:On|Date)?)\s*[:\-]?\s*(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})",
             text,
             re.IGNORECASE,
         )
+        if not issue_match:
+            issue_match = re.search(
+                r"(?:Issue\s*Date|जारी\s*दिनांक)[^A-Za-z0-9\r\n]{0,18}\s*"
+                r"(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})", text, re.IGNORECASE,
+            )
+        if not issue_match:
+            # A box-based engine may read the bilingual header and date as separate lines.
+            issue_match = re.search(
+                r"(?im)^Issue[ \t]*Date[ \t]*/[^\r\n]*\r?\n[ \t]*"
+                r"(\d{4}-\d{2}-\d{2}|\d{2}[/-]\d{2}[/-]\d{4})\b", text,
+            )
         auth_match = re.search(
             r"(Tehsildar[^\n\r]{0,50}|Sub-Divisional Magistrate[^\n\r]{0,50})",
             text,
@@ -586,7 +601,8 @@ def _parse_local_ocr_regex(raw_text: str, doc_kind: str) -> BaseModel:
         )
 
     if doc_kind == "bank_or_photo":
-        name_match = re.search(r"(?:खाताधारक|Account\s*Holder|Holder|Name)\s*[:\-]\s*([^\n\r,;]{2,60})", text, re.IGNORECASE)
+        name_match = re.search(r"(?:खाताधारक|Account\s*Holder(?:\s*Name)?|Holder|Name)[ \t]*[:|\-][ \t]*"
+                               r"([^\n\r,;|+:]{2,60})", text, re.IGNORECASE)
         ifsc_match = re.search(r"\b([A-Z]{4}0[A-Z0-9]{6})\b", text)
         # IFSC position five is always a zero. Only correct an O beside an explicit IFSC label.
         ifsc = ifsc_match.group(1) if ifsc_match else None
@@ -903,7 +919,7 @@ class DocumentExtractor:
         def _ensure_local_ocr() -> Dict[str, Any]:
             nonlocal local_ocr, local_hint
             if local_ocr is None:
-                local_ocr = extract_raw_text_local(image_bytes)
+                local_ocr = extract_raw_text_local(image_bytes, sparse_layout=doc_kind in ("id_card", "identity"))
                 local_hint = local_ocr.get("raw_text", "")
             return local_ocr
 
@@ -1379,7 +1395,7 @@ class DocumentExtractor:
             text_blocks: List[str] = []
             engines_used: List[str] = []
             for sl_id, spec, img_b, _mime in ocr_items:
-                loc = extract_raw_text_local(img_b)
+                loc = extract_raw_text_local(img_b, sparse_layout=spec.get("extractor_type") == "identity")
                 local_by_slot[sl_id] = loc
                 txt = (loc.get("raw_text") or "").strip()
                 if txt:

@@ -119,6 +119,7 @@ const UI_STRINGS = {
     widow: "Widow",
     slots: "{required} Mandatory / {total} Total Portal Slots",
     copy: "Copy",
+    manualCopy: "Selected — copy manually",
     copied: "Copied!",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "Skip to Main Content",
@@ -218,7 +219,7 @@ const UI_STRINGS = {
     lblThreshold: "Threshold:",
     lblHowToFix: "How to Fix:",
     appReadyTitle: "100% REJECTION-PROOF PASS",
-    readyToSubmitTitle: "Ready for 1-Click Submission",
+    readyToSubmitTitle: "Application pack ready for assisted filing",
     readyDesc: "Zero name discrepancies, income is within statutory limits, and certificate issue date is verified.",
     btnProceedToFile: "Proceed to Review & File",
     audioAdvisoryTitle: "Spoken Vernacular Advisory",
@@ -237,7 +238,7 @@ const UI_STRINGS = {
     listenLabel: "Listen",
     chatErrorPrefix: "Sorry, service interrupted:",
     speechUnsupportedMsg: "Speech recognition is not supported in this browser. Please use the clip button to upload a voice recording.",
-    voiceTranscribeError: "Could not transcribe voice audio clip.",
+    voiceTranscribeError: "Couldn’t transcribe the recording. You can type your question.",
     step3LockedTitle: "Application Filing Locked",
     step3LockedDesc: "Government of Uttar Pradesh regulations require a 100% Zero-Rejection Pass before an application can be filed on the e-District portal.",
     btnResolveRejections: "Go to Step 2 to Resolve Rejections",
@@ -397,6 +398,7 @@ const UI_STRINGS = {
     widow: "विधवा",
     slots: "कुल {total} दस्तावेज़, {required} अनिवार्य",
     copy: "कॉपी करें",
+    manualCopy: "चयनित — स्वयं कॉपी करें",
     copied: "कॉपी हो गया",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाएँ",
@@ -496,7 +498,7 @@ const UI_STRINGS = {
     lblThreshold: "मानक नियम:",
     lblHowToFix: "सुधार का तरीका:",
     appReadyTitle: "100% अस्वीकृति-मुक्त उत्तीर्ण",
-    readyToSubmitTitle: "1-क्लिक आवेदन हेतु पूर्णतः तैयार",
+    readyToSubmitTitle: "सहायता से आवेदन हेतु पैकेज तैयार",
     readyDesc: "नाम में कोई भिन्नता नहीं है, आय निर्धारित सीमा के भीतर है तथा प्रमाण पत्र वैधता सत्यापित है।",
     btnProceedToFile: "समीक्षा एवं दाखिला हेतु आगे बढ़ें",
     audioAdvisoryTitle: "बोली जाने वाली स्थानीय सलाह",
@@ -515,7 +517,7 @@ const UI_STRINGS = {
     listenLabel: "सुनें",
     chatErrorPrefix: "क्षमा करें, सेवा में त्रुटि आई:",
     speechUnsupportedMsg: "इस ब्राउज़र में वॉइस इनपुट समर्थित नहीं है। कृपया क्लिप बटन से ऑडियो अपलोड करें।",
-    voiceTranscribeError: "ऑडियो क्लिप का अनुलेखन नहीं हो सका।",
+    voiceTranscribeError: "रिकॉर्डिंग समझ नहीं आई। आप अपना सवाल लिख सकते हैं।",
     step3LockedTitle: "आवेदन दाखिला अभी लॉक है",
     step3LockedDesc: "उत्तर प्रदेश सरकार के नियमानुसार ई-डिस्ट्रिक्ट पोर्टल पर आवेदन करने से पूर्व 100% अस्वीकृति-मुक्त उत्तीर्ण होना अनिवार्य है।",
     btnResolveRejections: "त्रुटि सुधार हेतु चरण 2 पर जाएँ",
@@ -675,6 +677,7 @@ const UI_STRINGS = {
     widow: "विधवा",
     slots: "कुल {total} कागज, {required} जरूरी",
     copy: "कॉपी करीं",
+    manualCopy: "चुनल बा — कॉपी करीं",
     copied: "कॉपी हो गइल",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाईं",
@@ -774,7 +777,7 @@ const UI_STRINGS = {
     lblThreshold: "नियम:",
     lblHowToFix: "सुधार के उपाय:",
     appReadyTitle: "100% पास - कवनो रोक नइखे",
-    readyToSubmitTitle: "दाखिल करे खातिर तैयार बा",
+    readyToSubmitTitle: "मदद से आवेदन करे के पैकेज तइयार बा",
     readyDesc: "नाम सही बा, आय सीमा में बा आउर प्रमाण पत्र वैध बा।",
     btnProceedToFile: "फार्म देखे आ जमा करे खातिर आगे बढ़ीं",
     audioAdvisoryTitle: "भोजपुरी आवाज में सलाह",
@@ -793,7 +796,7 @@ const UI_STRINGS = {
     listenLabel: "सुनीं",
     chatErrorPrefix: "माफ़ करीं, सेवा में दिक्कत आइल:",
     speechUnsupportedMsg: "एह ब्राउज़र में बोल के लिखे के सुविधा नइखे। कृपया क्लिप बटन से ऑडियो अपलोड करीं।",
-    voiceTranscribeError: "आवाज वाला फाइल पढ़ल ना जा सकल।",
+    voiceTranscribeError: "रिकॉर्डिंग समझ में ना आइल। रउआ आपन सवाल लिख सकत बानी।",
     step3LockedTitle: "फार्म जमा कइल अभी बंद बा",
     step3LockedDesc: "उत्तर प्रदेश सरकार के नियम अनुसार कागजात 100% सही होखे के चाहीं।",
     btnResolveRejections: "कागजात सुधारे खातिर चरण 2 पर जाईं",
@@ -953,6 +956,7 @@ const UI_STRINGS = {
     widow: "विधवा",
     slots: "कुल {total} कागज, {required} जरूरी",
     copy: "कॉपी करा",
+    manualCopy: "चुना अहै — कॉपी करौ",
     copied: "कॉपी होइ गवा",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जावा",
@@ -1052,7 +1056,7 @@ const UI_STRINGS = {
     lblThreshold: "नियम:",
     lblHowToFix: "सुधार का तरीका:",
     appReadyTitle: "100% पास - कउनो खोट नाहीं",
-    readyToSubmitTitle: "दाखिल करे का एकदम तैयार",
+    readyToSubmitTitle: "सहायता से आवेदन करै का पैकेज तैयार अहै",
     readyDesc: "नाम सही अहइ, कमाई सीमा मा बाटै अउर प्रमाण पत्र वैध अहइ।",
     btnProceedToFile: "फार्म देखे अउर जमा करे बदे आगे बढ़ा",
     audioAdvisoryTitle: "अवधी बोली मा सलाह",
@@ -1071,7 +1075,7 @@ const UI_STRINGS = {
     listenLabel: "सुनौ",
     chatErrorPrefix: "माफ़ करा, सेवा मा रुकावट आइ:",
     speechUnsupportedMsg: "ई ब्राउज़र मा बोल के लिखे के सुविधा नाहीं बाटै। कृपया क्लिप बटन से ऑडियो अपलोड करा।",
-    voiceTranscribeError: "आवाज वाली फाइल पढ़ी नाहीं जा सकी।",
+    voiceTranscribeError: "रिकॉर्डिंग समझ मा नाहीं आइ। आप आपन सवाल लिखि सकत हय।",
     step3LockedTitle: "आवेदन दाखिला अबहीं बंद बाटै",
     step3LockedDesc: "उत्तर प्रदेश सरकार के नियमानुसार कागजात 100% सही होवे का चाही।",
     btnResolveRejections: "कागजात सुधारे बदे चरण 2 पर जावा",
@@ -1231,6 +1235,7 @@ const UI_STRINGS = {
     widow: "بیوہ",
     slots: "کل {total} دستاویزات، {required} لازمی",
     copy: "نقل کریں",
+    manualCopy: "منتخب ہے — خود کاپی کریں",
     copied: "نقل ہو گیا",
     govTagline: "حکومت اتر پردیش | Government of Uttar Pradesh",
     skipToMain: "مرکزی مواد پر جائیں",
@@ -1330,7 +1335,7 @@ const UI_STRINGS = {
     lblThreshold: "سرکاری معیار:",
     lblHowToFix: "اصلاح کا طریقہ:",
     appReadyTitle: "۱۰۰٪ مسترد ہونے سے پاک کامیابی",
-    readyToSubmitTitle: "۱-کلک ادخال کے لیے مکمل تیار",
+    readyToSubmitTitle: "معاون درخواست کے لیے پیک تیار ہے",
     readyDesc: "نام میں کوئی تضاد نہیں، آمدنی مقررہ حد کے اندر ہے اور سرٹیفکیٹ کارآمد ہے۔",
     btnProceedToFile: "جائزہ اور ادخال کی طرف بڑھیں",
     audioAdvisoryTitle: "آواز میں رہنمائی",
@@ -1349,7 +1354,7 @@ const UI_STRINGS = {
     listenLabel: "سنیں",
     chatErrorPrefix: "معذرت، سروس میں خلل آیا:",
     speechUnsupportedMsg: "اس براؤزر میں آواز کی شناخت دستیاب نہیں ہے۔ براہ کرم کلپ بٹن سے آڈیو اپ لوڈ کریں۔",
-    voiceTranscribeError: "آڈیو کلپ کی تحریر مکمل نہیں ہو سکی۔",
+    voiceTranscribeError: "ریکارڈنگ سمجھ نہیں آئی۔ آپ اپنا سوال لکھ سکتے ہیں۔",
     step3LockedTitle: "درخواست کا ادخال فی الحال مقفل ہے",
     step3LockedDesc: "اتر پردیش حکومت کے قواعد کے تحت ای-ڈسٹرکٹ پورٹل پر جمع کرانے سے قبل ۱۰۰٪ تصدیق لازمی ہے۔",
     btnResolveRejections: "اصلاح کے لیے مرحلہ ۲ پر جائیں",
@@ -1466,6 +1471,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if (document.getElementById("techDrawer").classList.contains("open")) toggleDrawer(false);
       if (state.sathiOpen) toggleSathiPopover(false);
       const modal = document.getElementById("welcomeModal");
       if (modal && !modal.classList.contains("hidden")) {
@@ -3628,15 +3634,24 @@ async function uploadVoiceClip(e) {
 }
 
 // 8. Step 3: Portal-Ready Filing Kit, Copy-Paste Assist & Simulated e-District Receipt
-function copyFieldText(text, btnEl) {
+async function copyFieldText(text, btnEl, valueEl) {
   if (!text) return;
-  navigator.clipboard?.writeText(text).catch(() => {});
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(valueEl);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    btnEl.textContent = UI_STRINGS[state.targetLang].manualCopy;
+    return;
+  }
   if (btnEl) {
-    const prev = btnEl.textContent;
     btnEl.textContent = UI_STRINGS[state.targetLang].copied;
     btnEl.classList.add("bg-emerald-700", "text-white");
     setTimeout(() => {
-      btnEl.textContent = prev;
+      btnEl.textContent = UI_STRINGS[state.targetLang].copy;
       btnEl.classList.remove("bg-emerald-700", "text-white");
     }, 1200);
   }
@@ -3701,13 +3716,16 @@ function populateStep3Form() {
           const row = document.createElement("div");
           row.className = "flex items-center justify-between gap-3 px-3.5 py-2 text-xs bg-white";
           const left = document.createElement("div");
-          left.innerHTML = `<span class="text-slate-500 font-semibold">${f.label}:</span> <span class="font-mono font-bold text-slate-900 ml-1">${f.value || "—"}</span>`;
+          const label=document.createElement("span"), value=document.createElement("span");
+          label.className="text-slate-500 font-semibold"; label.textContent=f.label+": ";
+          value.className="font-mono font-bold text-slate-900 ml-1"; value.textContent=f.value || "—";
+          left.append(label,value);
           const copyBtn = document.createElement("button");
           copyBtn.type = "button";
           copyBtn.className = "px-2.5 py-1 rounded border border-slate-300 bg-slate-50 hover:bg-slate-200 text-slate-700 font-semibold text-[11px] flex-shrink-0 transition";
           copyBtn.textContent = strings.copy;
           copyBtn.disabled = !f.value;
-          copyBtn.addEventListener("click", () => copyFieldText(f.value, copyBtn));
+          copyBtn.addEventListener("click", () => copyFieldText(f.value, copyBtn, value));
           row.appendChild(left);
           row.appendChild(copyBtn);
           body.appendChild(row);
@@ -3791,9 +3809,14 @@ async function fileApplicationOnEdistrict() {
 // 9. Technical Drawer Slide-over
 function toggleDrawer(open) {
   const drawer = document.getElementById("techDrawer");
+  const trigger = document.getElementById("openDrawerBtn");
+  trigger.setAttribute("aria-expanded", String(open));
+  if (!open && drawer.contains(document.activeElement)) trigger.focus();
+  drawer.inert = !open;
   if (open) {
     drawer.classList.remove("closed");
     drawer.classList.add("open");
+    drawer.querySelector("button").focus();
   } else {
     drawer.classList.remove("open");
     drawer.classList.add("closed");

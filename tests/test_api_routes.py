@@ -438,3 +438,28 @@ def test_sathi_chat_routes_first_to_llama_3_1_8b_instant():
     assert mock_post.call_args.kwargs["json"]["model"] == "llama-3.1-8b-instant"
     vc._gemini_client.models.generate_content.assert_not_called()
     vc_mod._GEMINI_CHAT_GEO_BLOCKED = False
+
+
+def test_audit_reports_unreadable_uploaded_slot():
+    with TestClient(server.app) as client:
+        broken = ("unreadable.jpg", b"Unreadable image file " * 10, "image/jpeg")
+        result = client.post(
+            "/api/audit", data={"scheme_id": "up_post_matric_obc"},
+            files={"slot_id_card": broken, "slot_income_cert": broken},
+        )
+    assert result.status_code == 400 and "id_card" in result.json()["detail"]
+
+
+def test_transcription_reports_configuration_and_empty_clip(monkeypatch):
+    monkeypatch.setattr(server.extractor, "client", None)
+    with TestClient(server.app) as client:
+        empty = client.post("/api/transcribe", files={"audio": ("clip.wav", b"", "audio/wav")})
+        clip = {"audio": ("clip.wav", b"RIFF", "audio/wav")}
+        offline = client.post("/api/transcribe", files=clip)
+        monkeypatch.setattr(server.extractor, "client", object())
+        monkeypatch.setattr(server.extractor, "transcribe_vernacular_audio", lambda *args, **kw: "")
+        silent = client.post("/api/transcribe", files=clip)
+    assert empty.status_code == 400
+    assert offline.status_code == 503 and offline.json()["success"] is False
+    assert "type your question" in offline.json()["error"]
+    assert silent.status_code == 422 and silent.json()["success"] is False
