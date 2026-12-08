@@ -44,6 +44,7 @@ class ConsentRequest(BaseModel):
 
 class PreviewRequest(ConsentRequest):
     consented_docs: list[Identifier] = Field(default_factory=list, max_length=24)
+    verified_session: bool = False
 
 
 class PackRequest(ConsentRequest):
@@ -133,6 +134,8 @@ def _granted_scopes(request, family_id, member_id):
     signed_scopes = grant_for(request, "digilocker", family_id, member_id)
     if signed_scopes:
         return signed_scopes
+    if grant_for(request, "family_otp", family_id):
+        raise HTTPException(403, "Authorize the selected member's documents again.")
     grant = _grants.get(request.cookies.get(COOKIE, ""))
     if not grant or grant[0] <= monotonic() or grant[1:3] != (family_id, member_id):
         raise HTTPException(403, "Authorize the selected member's documents again.")
@@ -140,7 +143,10 @@ def _granted_scopes(request, family_id, member_id):
 
 
 def guided_upload_evidence(request, family_id, member_id, scheme_id, required, physical):
-    scopes = _granted_scopes(request, family_id, member_id)
+    if grant_for(request, "family_otp", family_id):
+        scopes = grant_for(request, "digilocker", family_id, member_id) or ()
+    else:
+        scopes = _granted_scopes(request, family_id, member_id)
     today = date.today()
     family, _, member = _household(ConsentRequest(family_id=family_id, member_id=member_id), today)
     if not any(s["scheme_id"] == scheme_id for s in member["eligible_schemes"]):
@@ -205,6 +211,12 @@ def make_copilot_router(save_session, get_session):
 
     @router.post("/digilocker-preview")
     async def preview(req: PreviewRequest, request: Request, response: Response):
+        if req.verified_session:
+            if not grant_for(request, "family_otp", req.family_id):
+                raise HTTPException(403, "Verify Family ID and OTP again.")
+            scopes = grant_for(request, "digilocker", req.family_id, req.member_id) or ()
+            response.headers["Cache-Control"] = "no-store"
+            return preview_data(req, scopes)
         previous = check_consent(req, request)
         scopes = tuple(dict.fromkeys(DOC_ALIASES.get(s, s) for s in req.consented_docs))
         if any(s not in ISSUERS for s in scopes):

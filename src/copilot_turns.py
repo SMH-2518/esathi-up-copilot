@@ -87,6 +87,7 @@ class Turn(BaseModel):
     purpose: Literal["family_otp", "digilocker"] | None = None
     consent_token: str | None = Field(None, max_length=2400)
     page: int = Field(0, ge=0, le=30)
+    manual_mode: bool = False
     history: list[PreviousTurn] = Field(default_factory=list, max_length=6)
 
 
@@ -158,12 +159,12 @@ def turn_reply(req, request, vernacular):
     mid = member["member_id"]
     data["member_id"] = mid
     scopes = grant_for(request, "digilocker", fid, mid)
-    if not scopes or (previous != member and req.event == "turn") or re.search(r"digilocker|डिजिलॉकर|ڈیجی لاکر",query,re.I):
+    if (not scopes and not req.manual_mode) or re.search(r"digilocker|डिजिलॉकर|ڈیجی لاکر",query,re.I):
         return result(tr("consent", name=member["name"]), [tr("docs")], tr("gateway"), action="digilocker")
 
     today = date.today()
     registry = {s["scheme_id"]: s for s in load_schemes_config()}
-    records = _records(mid, scopes, today)
+    records = _records(mid, scopes or (), today)
     preview = {"track_a_fast_track": [], "track_b_needs_upload": [], "blocked_statutory": list(member["blocked_statutory"])}
     for candidate in member["eligible_schemes"]:
         track, row, _ = _evaluate(registry[candidate["scheme_id"]], family, records, today)

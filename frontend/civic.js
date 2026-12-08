@@ -2,15 +2,10 @@
 (() => {
   const $ = id => document.getElementById(id);
   const t = key => CIVIC_COPY[key]?.[CIVIC_LANGUAGES.indexOf(state.targetLang)] || UI_STRINGS[state.targetLang]?.[key] || CIVIC_COPY[key]?.[0] || key;
-  const stages = ["familyStage", "memberStage", "consentStage", "schemeStage", "uploadStage"];
-  const showcases = [
-    ["881942", "Ram Prasad", "Lucknow"], ["410285", "Harihar Ram", "Varanasi"],
-    ["614720", "Mahendra Singh Yadav", "Jhansi · PM-KISAN"], ["307925", "Jaunpur", "Statutory boundary cases"],
-  ];
   const fresh = () => ({fid:"", family:null, member:null, preview:null, option:null,
-    uploading:false, files:{}, result:null, links:null, turns:[], progress:0, action:"none", page:0});
+    uploading:false, files:{}, result:null, links:null, turns:[], progress:0, action:"none", page:0, verified:false, workspace:false, dossier:null, selectedId:"", connectedId:"", manual:false});
   let flow = fresh(), mode = "citizen", controller = new AbortController(), pending = false, recognition;
-  let gateway = null, typing = false;
+  let gateway = null, typing = false, challenge = null;
   const local = (...values) => values[CIVIC_LANGUAGES.indexOf(state.targetLang)] || values[0];
   const gatewayLabel = () => local("Open Secure Consent Gateway (OTP / DigiLocker)","सुरक्षित सहमति विंडो खोलें (ओटीपी / डिजिलॉकर)","सुरक्षित सहमति विंडो खोलीं","सुरक्षित सहमति विंडो खोलौ","محفوظ رضامندی ونڈو کھولیں");
   const checking = () => local("eSathi is checking…","ई-साथी जाँच कर रहा है…","ई-साथी जाँच करत बा…","ई-साथी जाँच करत अहै…","ای ساتھی جانچ کر رہا ہے…");
@@ -28,8 +23,8 @@
     return node;
   }
   function message(text = "", error = false) {
-    $("civicStatus").textContent = text;
-    $("civicStatus").classList.toggle("error", error);
+    const status=$(flow.workspace ? "civicStatus" : "gateStatus");
+    status.textContent=text; status.classList.toggle("error",error);
   }
   function announce(text, force = false) {
     if (!text) return;
@@ -56,14 +51,15 @@
   }
   const eligible = () => [...(flow.preview?.track_a_fast_track || []), ...(flow.preview?.track_b_needs_upload || [])];
   const displayScheme = row => t(row.scheme_id) === row.scheme_id ? row.scheme_name : t(row.scheme_id);
-  const step = () => flow.uploading ? 5 : flow.preview ? 4 : flow.member ? 3 : flow.family ? 2 : 1;
   function remember() {
-    history.replaceState({...history.state, civicVisit:{ mode, fid:flow.fid, verified:!!flow.family,
-      member:flow.member?.member_id, consented:!!flow.preview, scheme:flow.option?.scheme_id,
-      uploading:flow.uploading, audit:flow.result?.audit_id }}, "");
+    history.replaceState({...history.state, civicVisit:{mode, fid:flow.verified ? flow.fid : "", workspace:flow.workspace,
+      selected:flow.selectedId, manual:flow.manual, member:flow.member?.member_id, scheme:flow.option?.scheme_id,
+      uploading:flow.uploading, audit:flow.result?.audit_id}}, "");
   }
   function clearContext(keep = {}) {
-    closeGateway(); typing=false;
+    closeGateway(); typing=false; challenge=null;
+    $("gateOtpForm").reset(); $("gateHint").textContent=""; $("gateStatus").textContent="";
+    $("gateInline").replaceChildren(); $("gateMember").replaceChildren(); $("civicStatus").textContent="";
     controller.abort(); controller = new AbortController(); pending = false;
     $("civicThread").removeAttribute("aria-busy");
     if (recognition) { recognition.onresult = null; recognition.abort(); recognition = null; }
@@ -82,7 +78,10 @@
     else if (body) { init.method = "POST"; init.headers = {"Content-Type":"application/json"}; init.body = JSON.stringify(body); }
     const res = await fetch(path, init);
     const data = await res.json();
-    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : data.detail?.message || res.statusText);
+    if (!res.ok) {
+      const error = new Error(typeof data.detail === "string" ? data.detail : data.detail?.message || res.statusText);
+      error.status=res.status; throw error;
+    }
     signal.throwIfAborted();
     return data;
   }
@@ -90,48 +89,138 @@
     if (pending) return;
     const signal = controller.signal;
     pending = true; message(typing ? "" : t("wait")); $("civicThread").setAttribute("aria-busy","true");
-    Promise.resolve().then(() => task(signal)).then(() => {
+    paintGate();
+    return Promise.resolve().then(() => task(signal)).then(() => {
       if (!signal.aborted) { message(); remember(); render(true); }
     }).catch(err => { if (!signal.aborted) { render(); message(err.message, true); } })
-      .finally(() => { if (!signal.aborted) { pending = false; $("civicThread").removeAttribute("aria-busy"); } });
+      .finally(() => { if (!signal.aborted) { pending = false; $("civicThread").removeAttribute("aria-busy"); paintGate(); } });
   }
   function subject() { return {family_id:flow.fid, member_id:flow.member.member_id, consent_granted:true}; }
-  function welcomeCard() {
-    const node=card(t("welcome"));
-    const examples=el("ul",null,"copilot-facts");
-    for (const [id,name] of showcases) examples.append(el("li",name+" · UP-FID-2026-"+id));
-    node.append(examples,el("p",local("Type a Family ID below to begin.","शुरू करने के लिए नीचे परिवार आईडी लिखें।","शुरू करे खातिर नीचे परिवार आईडी लिखीं।","शुरू करै खातिर नीचे परिवार आईडी लिखौ।","شروع کرنے کے لیے نیچے فیملی آئی ڈی لکھیں۔")));
-    return node;
-  }
   function closeGateway() {
     if (gateway?.popup && !gateway.popup.closed) gateway.popup.close();
-    gateway=null;
+    gateway?.frame?.remove(); gateway=null;
+    $("gateInline").replaceChildren();
   }
-  function launchGateway(inline=false) {
-    if (!["family_otp","digilocker"].includes(flow.action)) return;
+  function launchGateway(inline=false, fromGate=false) {
+    const purpose=fromGate ? "digilocker" : flow.action;
+    if (!["family_otp","digilocker"].includes(purpose)) return;
     closeGateway();
-    gateway=openConsentGateway({family_id:flow.fid, member_id:flow.member?.member_id || "",
-      purpose:flow.action, lang:state.targetLang},inline);
+    const member=fromGate ? flow.selectedId : flow.member?.member_id || "";
+    gateway={...openConsentGateway({family_id:flow.fid, member_id:member, purpose, lang:state.targetLang},inline),
+      member,purpose,fromGate};
     if (!gateway.popup) {
       gateway.frame=el("iframe",null,"copilot-consent-frame");
       gateway.frame.title=gatewayLabel(); gateway.frame.src=gateway.url;
-      render(true);
-    } else gateway.popup.focus();
+      if (fromGate) $("gateInline").replaceChildren(gateway.frame); else render(true);
+    } else {
+      gateway.popup.focus();
+      if (fromGate) $("gateInline").replaceChildren(button(t("inlineConsent"),()=>launchGateway(true,true),"gate-link"));
+    }
   }
   window.addEventListener("message",event => {
     const data=event.data;
-    if (!gateway || event.origin!==window.location.origin ||
-        event.source!==(gateway.popup || gateway.frame?.contentWindow) ||
-        !data || data.request_id!==gateway.id || data.purpose!==flow.action) return;
-    if (data.type==="ESATHI_AUTH_DENIED") {
-      closeGateway(); render(); message(local("Authorization cancelled.","सहमति रद्द हुई।","मंजूरी रद्द भइल।","मंजूरी रद्द भई।","اجازت منسوخ ہو گئی۔")); return;
-    }
+    if (!gateway || event.origin!==location.origin || event.source!==(gateway.popup || gateway.frame?.contentWindow) ||
+        !data || data.request_id!==gateway.id || data.purpose!==gateway.purpose) return;
+    const {purpose,fromGate,member}=gateway;
+    if (data.type==="ESATHI_AUTH_DENIED") { closeGateway(); render(); message(t("cancelled")); return; }
     if (data.type!=="ESATHI_AUTH_COMPLETE" || data.family_id!==flow.fid ||
-        (data.member_id || "")!==(flow.member?.member_id || "") || typeof data.consent_token!=="string") return;
-    const purpose=flow.action;
+        (data.member_id || "")!==member || typeof data.consent_token!=="string") return;
     closeGateway();
-    sendTurn("",{event:"authorized",purpose,consent_token:data.consent_token});
+    if (fromGate) {
+      run(async signal=>{
+        const preview=await verifiedPreview(member,signal);
+        if (preview.digilocker_layer.consented_docs.length) { flow.connectedId=member; flow.manual=false; }
+      });
+    } else {
+      if (purpose==="digilocker") { flow.connectedId=member; flow.selectedId=member; flow.manual=false; }
+      sendTurn("",{event:"authorized",purpose,consent_token:data.consent_token});
+    }
   });
+  const verifiedPreview=(member,signal)=>api("/api/copilot/digilocker-preview",
+    {family_id:flow.fid,member_id:member,verified_session:true},signal);
+  function paintGate() {
+    $("verificationGate").hidden=flow.workspace; $("verifiedWorkspace").hidden=!flow.workspace;
+    if (flow.workspace) return;
+    $("gateSend").disabled=pending || flow.verified;
+    $("gateVerify").disabled=pending;
+    $("gateOtpFields").hidden=!challenge || flow.verified;
+    $("gateOtp").required=!!challenge && !flow.verified;
+    $("gateVerified").hidden=!flow.verified;
+    $("gateFamilyId").readOnly=flow.verified;
+    $("gateMemberField").hidden=!flow.verified;
+    const connected=!!flow.connectedId && flow.connectedId===flow.selectedId;
+    $("gateConnected").hidden=!connected;
+    $("gateConnect").hidden=connected;
+    $("gateConnect").disabled=pending || !flow.verified;
+    $("gateSkip").disabled=pending || !flow.verified;
+    $("gateSkip").hidden=connected || flow.manual;
+    $("gateContinue").disabled=pending || !flow.verified;
+  }
+  function directoryOptions(family,preferred) {
+    const select=$("gateMember"); select.replaceChildren();
+    for (const m of family.members) select.add(new Option(m.name,m.member_id));
+    select.value=family.members.some(m=>m.member_id===preferred) ? preferred : family.members[0].member_id;
+    flow.selectedId=select.value;
+  }
+  async function startOtp(signal) {
+    const fid=$("gateFamilyId").value.trim().toUpperCase();
+    if (!/^UP-FID-\d{4}-\d{6}$/.test(fid)) throw new Error(t("familyNotFoundMsg"));
+    flow.fid=fid; challenge=null; $("gateOtp").value="";
+    $("gateIdentity").value="[Aadhaar Redacted]";
+    const verifier=pkceVerifier();
+    const result=await api("/api/auth/sandbox-init",{family_id:fid,purpose:"family_otp",code_challenge:await pkceChallenge(verifier)},signal);
+    challenge={state:result.state,nonce:result.challenge_nonce,verifier};
+    $("gateHint").textContent=t("demoCode")+" "+result.sandbox_otp_hint;
+    paintGate(); $("gateOtp").focus();
+  }
+  async function verifyOtp(signal) {
+    if (!challenge) return;
+    const docs=["family_roster"];
+    const code=await api("/api/auth/sandbox-init",{state:challenge.state,challenge_nonce:challenge.nonce,
+      otp:$("gateOtp").value,consented_docs:docs},signal);
+    await api("/api/auth/sandbox-exchange",{state:challenge.state,auth_code:code.auth_code,
+      family_id:flow.fid,consented_docs:docs,code_verifier:challenge.verifier},signal);
+    challenge=null; $("gateOtp").value=""; $("gateHint").textContent="";
+    const family=await api("/api/family/"+encodeURIComponent(flow.fid),null,signal);
+    flow.verified=true; flow.dossier=family.data; directoryOptions(family.data);
+  }
+  function openingTurn(preview) {
+    const name=flow.dossier.members.find(m=>m.member_id===preview.member_id).name;
+    const tracks=(rows)=>rows.map(displayScheme).join(", ") || t("noMatches");
+    return {role:"assistant",opening:t("welcomeFamily").replace("{name}",flow.dossier.household_head),
+      bullets:[flow.dossier.district+" · "+flow.dossier.members.length+" "+t("householdMembers"),
+        name+" · "+t("readyTrack")+" — "+tracks(preview.track_a_fast_track),
+        name+" · "+t("uploadTrack")+" — "+tracks(preview.track_b_needs_upload)],
+      prompt:t("chooseMember")};
+  }
+  async function enterWorkspace(signal,visit=null) {
+    let preview,household;
+    try {
+      [preview,household]=await Promise.all([verifiedPreview(flow.selectedId,signal),
+        api("/api/family/"+encodeURIComponent(flow.fid),null,signal)]);
+    } catch (err) {
+      if (err.status===403) { clearContext(); render(); message(t("expired"),true); return; }
+      throw err;
+    }
+    flow.dossier=household.data; flow.family=household.data; flow.verified=true;
+    flow.connectedId=preview.digilocker_layer.consented_docs.length ? flow.selectedId : "";
+    flow.manual=!flow.connectedId; flow.workspace=true; flow.action="members";
+    flow.turns=[openingTurn(preview)];
+    if (visit?.member) {
+      const restored=await api("/api/copilot/message",{event:"restore",target_lang:state.targetLang,
+        family_id:flow.fid,member_id:visit.member,manual_mode:flow.manual},signal);
+      adoptReply(restored);
+      flow.option=eligible().find(row=>row.scheme_id===visit.scheme) || null;
+      if (flow.option) {
+        flow.uploading=Boolean(visit.uploading); flow.action=flow.uploading ? "upload":"pack";
+        if (visit.audit) {
+          flow.result={...await api("/api/audit/resume",{audit_id:visit.audit},signal),audit_id:visit.audit};
+          if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
+        }
+      }
+    }
+    render(); $("civicQuery").focus({preventScroll:true});
+  }
   function missingLabel(row,id) {
     const slot=state.schemesList.find(s=>s.scheme_id===row.scheme_id)?.document_slots.find(s=>s.slot_id===id);
     const label=slot ? documentLabel(slot) : row.missing_details?.find(s=>s.slot_id===id)?.label || t(id);
@@ -256,16 +345,22 @@
     return node;
   }
   function render(focus = false) {
-    const stage=step(); const rail=$("civicStages"); rail.replaceChildren();
-    stages.forEach((key,i) => {
-      const li=el("li"); if (i+1===stage) li.setAttribute("aria-current","step"); else if (i+1<stage) li.className="stage-done";
-      li.append(el("span",i+1<stage ? "✓" : String(i+1),"stage-number"),el("span",t(key))); rail.append(li);
-    });
-    $("benefitAmount").textContent=flow.family?.total_benefit_unlocked_formatted || "—";
-    $("benefitNote").textContent=t(flow.family ? "estimate":"afterOtp");
+    paintGate();
+    if (!flow.workspace) { $("civicThread").replaceChildren(); $("memberDirectory").replaceChildren(); return; }
+    const family=flow.dossier;
+    $("dossierName").textContent=family.household_head; $("dossierDistrict").textContent=family.district+" · Uttar Pradesh";
+    $("benefitAmount").textContent=family.total_benefit_unlocked_formatted;
+    const connected=family.members.find(m=>m.member_id===flow.connectedId);
+    $("dossierConnection").textContent="DigiLocker · "+(connected ? t("connectionOn")+" · "+connected.name : t("manual"));
+    const directory=$("memberDirectory"); directory.replaceChildren();
+    for (const m of family.members) {
+      const row=el("li"), pick=button(m.name,()=>{
+        $("civicQuery").value=m.name; $("civicQuery").focus();
+      },"directory-member");
+      pick.append(el("small",[m.relationship,m.age+" "+t("years"),m.eligible_schemes.length+" "+t("schemes")].join(" · ")));
+      row.append(pick); directory.append(row);
+    }
     const thread=$("civicThread"), nodes=[];
-    $("civicVerification").textContent=flow.preview ? local("OTP & DigiLocker Verified","ओटीपी व डिजिलॉकर सत्यापित","ओटीपी आ डिजिलॉकर सत्यापित","ओटीपी अउर डिजिलॉकर सत्यापित","او ٹی پی اور ڈیجی لاکر کی تصدیق ہو گئی") : flow.family ? t("verified") : "";
-    if (!flow.turns.length) nodes.push(welcomeCard());
     for (const turn of flow.turns) {
       if (turn.role==="user") { nodes.push(el("p",turn.content,"user-turn")); continue; }
       const node=card(turn.opening);
@@ -277,6 +372,7 @@
       const actions=el("div",null,"civic-actions");
       if (gateway?.frame) actions.append(gateway.frame);
       else actions.append(button(gatewayLabel(),()=>launchGateway(),"civic-primary"));
+      if (flow.action==="digilocker") actions.append(button(t("manual"),()=>{flow.manual=true; sendTurn("");}));
       nodes.push(actions);
     }
     if (flow.action==="pack" && !flow.result) nodes.push(button(t("generate"),()=>run(async signal=>{
@@ -312,7 +408,8 @@
   }
   function sendTurn(query, extra={}) {
     if (pending) return;
-    if (query && /\bUP-FID-/i.test(query) && flow.fid && !query.toUpperCase().includes(flow.fid)) clearContext();
+    if (/\bUP-FID-/i.test(query)) { message(t("switchHint")); return; }
+    if (flow.action==="digilocker" && /^(skip|manual|छोड़ें|छोड़ीं|छोड़ौ|چھوڑیں)$/iu.test(query.trim())) flow.manual=true;
     // Explicitly switching members clears the previous person's audit and transcript once resolved.
     const history=flow.turns.slice(-6).map(turn=>({role:turn.role,
       content:(turn.content || [turn.opening,...turn.bullets,turn.prompt].join(" ")).slice(0,240)}));
@@ -324,8 +421,9 @@
     run(async signal=>{
       try {
         const data=await pacedCopilotMessage(()=>api("/api/copilot/message",{message:query,target_lang:state.targetLang,history,
-          family_id:flow.fid,member_id:flow.member?.member_id || "",page:flow.page,...extra},signal));
+          family_id:flow.fid,member_id:flow.member?.member_id || "",manual_mode:flow.manual,page:flow.page,...extra},signal));
         if (flow.member && data.member_id && flow.member.member_id!==data.member_id) flow.turns=query ? [{role:"user",content:query}] : [];
+        if (data.action==="family_otp") { clearContext(); render(); message(t("expired"),true); return; }
         adoptReply(data); announce(data.reply);
       } finally { if (!signal.aborted) typing=false; }
     });
@@ -366,13 +464,37 @@
   }
   function localize() {
     document.querySelectorAll("[data-civic]").forEach(n => { n.textContent=t(n.dataset.civic); });
+    for (const node of document.querySelectorAll("[data-gate]")) {
+      node.dataset.english ??= node.textContent;
+      node.textContent=GATE_COPY[node.dataset.gate]?.[CIVIC_LANGUAGES.indexOf(state.targetLang)-1] || node.dataset.english;
+    }
     $("civicQuery").placeholder=t("ask")+"…"; $("civicMic").setAttribute("aria-label",t("speak")); render();
   }
   document.addEventListener("DOMContentLoaded",() => {
     const visit=history.state?.civicVisit;
     $("citizenMode").onclick=() => { if (mode!=="citizen") setMode("citizen"); };
     $("operatorMode").onclick=() => { if (mode!=="operator") setMode("operator"); };
-    $("navHomeBtn").onclick=() => { if (mode!=="operator") setMode("operator"); navigateTo("home"); };
+    $("gateSend").onclick=()=>run(startOtp);
+    $("gateOtpForm").onsubmit=e=>{e.preventDefault(); run(challenge ? verifyOtp : startOtp);};
+    $("gateFamilyId").oninput=()=>{
+      if (challenge || pending) {
+        const value=$("gateFamilyId").value;
+        clearContext(); $("gateFamilyId").value=value; render();
+      } else message();
+    };
+    for (const link of document.querySelectorAll("[data-profile]")) link.onclick=()=>{
+      clearContext(); $("gateFamilyId").value="UP-FID-2026-"+link.dataset.profile;
+      $("gateIdentity").value="[Aadhaar Redacted]";
+      render(); $("gateSend").focus();
+    };
+    $("gateMember").onchange=e=>{ closeGateway(); flow.selectedId=e.target.value; flow.manual=false; paintGate(); };
+    $("gateConnect").onclick=()=>launchGateway(false,true);
+    $("gateSkip").onclick=()=>{ closeGateway(); flow.manual=true; paintGate(); message(t("manual")); };
+    $("gateContinue").onclick=()=>{closeGateway(); run(signal=>enterWorkspace(signal));};
+    $("gateSignOut").onclick=()=>{
+      clearContext(); render(); $("gateFamilyId").focus();
+      run(signal=>api("/api/auth/sandbox-signout",{},signal));
+    };
     $("civicComposer").onsubmit=submitChat; $("civicMic").onclick=mic;
     $("civicPolicy").onclick=openPolicySimulatorModal;
     $("civicTrace").onclick=() => { $("civicTraceBody").replaceChildren(); drawTrace($("civicTraceBody")); $("civicTraceDialog").showModal(); };
@@ -384,28 +506,9 @@
     document.addEventListener("civic-language",localize);
     $("voiceGuideToggleBtn").addEventListener("click",() => {if (mode==="citizen" && state.voiceGuideEnabled) announce($("civicThread").querySelector(".bot-card:last-of-type")?.innerText || t("welcome"));});
     localize(); setMode(visit?.mode==="operator" ? "operator":"citizen",false);
-    const fitWorkspace=() => {
-      if (mode==="citizen") {
-        const top=document.querySelector(".civic-chat").getBoundingClientRect().top + window.scrollY;
-        $("civicWorkspace").style.setProperty("--chat-top",Math.ceil(top)+"px");
-      }
-    };
-    const sizes=new ResizeObserver(fitWorkspace);
-    for (const node of document.querySelectorAll(".gigw-utility-bar,.up-masthead,.workspace-nav,.civic-intro,.civic-rail")) sizes.observe(node);
-    fitWorkspace();
-    if (mode==="citizen" && visit?.fid) {
-      flow.fid=visit.fid; render();
-      run(async signal => {
-        const data=await api("/api/copilot/message",{message:"",event:"restore",target_lang:state.targetLang,
-          family_id:visit.fid,member_id:visit.member || ""},signal);
-        adoptReply(data);
-        flow.option=eligible().find(r=>r.scheme_id===visit.scheme) || null;
-        if (flow.option) { flow.uploading=Boolean(visit.uploading); flow.action=flow.uploading ? "upload":"pack"; }
-        if (visit.audit && flow.option) {
-          flow.result={...await api("/api/audit/resume",{audit_id:visit.audit},signal),audit_id:visit.audit};
-          if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
-        }
-      });
+    if (mode==="citizen" && visit?.workspace && visit.fid && visit.selected) {
+      flow.fid=visit.fid; flow.selectedId=visit.selected;
+      run(signal=>enterWorkspace(signal,visit));
     }
   });
 })();

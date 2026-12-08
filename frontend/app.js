@@ -122,7 +122,7 @@ const UI_STRINGS = {
     copied: "Copied!",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "Skip to Main Content",
-    contrastLabel: "Dark Mode",
+    contrastLabel: "High Contrast",
     lightModeLabel: "Light Mode",
     navHomeLabel: "Home",
     btnBackHome: "Home",
@@ -400,7 +400,7 @@ const UI_STRINGS = {
     copied: "कॉपी हो गया",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाएँ",
-    contrastLabel: "डार्क मोड",
+    contrastLabel: "उच्च कंट्रास्ट",
     lightModeLabel: "लाइट मोड",
     navHomeLabel: "होम",
     btnBackHome: "होम",
@@ -678,7 +678,7 @@ const UI_STRINGS = {
     copied: "कॉपी हो गइल",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाईं",
-    contrastLabel: "डार्क मोड",
+    contrastLabel: "उच्च कंट्रास्ट",
     lightModeLabel: "लाइट मोड",
     navHomeLabel: "होम",
     btnBackHome: "होम",
@@ -956,7 +956,7 @@ const UI_STRINGS = {
     copied: "कॉपी होइ गवा",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जावा",
-    contrastLabel: "डार्क मोड",
+    contrastLabel: "उच्च कंट्रास्ट",
     lightModeLabel: "लाइट मोड",
     navHomeLabel: "होम",
     btnBackHome: "होम",
@@ -1234,7 +1234,7 @@ const UI_STRINGS = {
     copied: "نقل ہو گیا",
     govTagline: "حکومت اتر پردیش | Government of Uttar Pradesh",
     skipToMain: "مرکزی مواد پر جائیں",
-    contrastLabel: "ڈارک موڈ",
+    contrastLabel: "زیادہ تضاد",
     lightModeLabel: "لائٹ موڈ",
     navHomeLabel: "ہوم",
     btnBackHome: "ہوم",
@@ -1926,9 +1926,7 @@ function applyDarkMode(isDark, { persist = true } = {}) {
   const lblEl = document.getElementById("contrastLabel");
   if (lblEl) {
     const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
-    lblEl.textContent = isDark
-      ? (strings.lightModeLabel || "Light Mode")
-      : (strings.contrastLabel || "Dark Mode");
+    lblEl.textContent = strings.contrastLabel || "High Contrast";
   }
   if (persist) {
     try { localStorage.setItem("esathi_theme", isDark ? "dark" : "light"); } catch (_) {}
@@ -1951,6 +1949,18 @@ function openConsentGateway(params, inline = false) {
   const url = "/consent-gateway.html#" + new URLSearchParams({...params, request_id:id});
   const popup = inline ? null : window.open(url, "esathiConsent", "popup,width=460,height=640,resizable=yes,scrollbars=yes");
   return {id, url, popup};
+}
+
+function base64Url(bytes) {
+  return btoa(String.fromCharCode(...new Uint8Array(bytes))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+}
+
+function pkceVerifier() {
+  return base64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+async function pkceChallenge(verifier) {
+  return base64Url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
 }
 
 // 2. Language Switcher & Full-UI Localization with RTL
