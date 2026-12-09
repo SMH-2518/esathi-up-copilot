@@ -767,3 +767,74 @@ def test_only_model_reply_is_translated_not_history_or_household(client, monkeyp
     assert "receipt" in prompt and "Bhojpuri" in prompt
     assert who["family_id"] not in prompt and "Harihar Ram" not in prompt and "payment timing" not in prompt
     assert model.call_count == 2
+
+
+def test_clean_prose_on_original_and_translation(client, monkeypatch):
+    from src.vernacular_client import clean_prose
+    assert clean_prose('"**Check**\\n- Bank\\n- Age"') == "Check\n• Bank\n• Age"
+    assert clean_prose('## Proof\n**₹46,080** / ₹56,460') == "Proof\n₹46,080 / ₹56,460"
+    assert clean_prose("[Portal](https://example.org)") == "Portal (https://example.org)"
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", Mock(return_value=('"**नमस्ते**\\nजानकारी"', 'test')))
+    assert server.vernacular.translate_reply("Hello", "hi") == "नमस्ते\nजानकारी"
+
+
+def test_one_canonical_checklist_when_model_repeats_it(client, monkeypatch):
+    who = citizen()
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    model = Mock(return_value=("**Checklist**\n- Bank passbook\n- Optional photograph\n- Aadhaar", "test"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    data = client.post("/api/copilot/message", json=dict(who, message="What documents do I need for old age pension?")).json()
+    assert len(data["bullets"]) == 3 and "Optional photograph" not in data["reply"]
+    assert data["reply"].lower().count("passbook") == 1 and len(data["translations"]) == 5
+    assert all(len(v["bullets"]) == 3 for v in data["translations"].values())
+
+
+@pytest.mark.parametrize("draft", [False, True])
+def test_resume_model_translation_and_reject_untrusted_text(client, monkeypatch, tmp_path, draft):
+    monkeypatch.setenv("CHAT_SQLITE_PATH", str(tmp_path / "private.sqlite3"))
+    who = citizen()
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    path = "/api/copilot/history"
+    if not draft:
+        client.post(path, json=dict(who, action="new")).raise_for_status()
+    question = "What documents do I need for old age pension?"
+    model = Mock(return_value=("Here are the documents.", "Groq (test)"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    reply = client.post("/api/copilot/message", json=dict(who, message=question, turn_id="same")).json()
+    entry = dict(question=question, answer=reply["reply"], lang="en", model_opening=reply["opening"],
+                 translation_signature=reply["translation_signature"], translated_bullets=reply["translated_bullets"])
+    if draft:
+        client.post(path, json=dict(who, action="save", exchanges=[entry])).raise_for_status()
+    else:
+        client.post("/api/copilot/message", json=dict(who, message=question, turn_id="same")).raise_for_status()
+    restored = client.post(path, json=dict(who, action="load")).json()["exchanges"]
+    assert len(restored) == 1
+    saved = restored[0]
+    assert saved["translated_bullets"]["ur"] == reply["translated_bullets"]["ur"]
+    assert len(saved["translated_bullets"]["bho"]) == 3
+    model.return_value = ('"ई कागज तइयार रखीं।"', "test")
+    payload = dict(text=saved["model_opening"], signature=saved["translation_signature"], target_lang="bho")
+    assert client.post("/api/copilot/translate-reply", json=payload).json()["text"] == "ई कागज तइयार रखीं।"
+    assert question not in model.call_args.args[0] and who["family_id"] not in model.call_args.args[0]
+    bad = dict(entry, answer="arbitrary", model_opening="arbitrary")
+    assert client.post(path, json=dict(who, action="save", chat_id="", exchanges=[bad])).status_code == 400
+
+
+@pytest.mark.parametrize("lang, text", [
+    ("en", "Choose a member."), ("hi", "अपनी भाषा चुनें।"), ("ur", "اپنی زبان منتخب کریں۔"),
+    ("bho", "आपन सवाल पूछीं।"), ("awa", "आप का जानब चाहत हैं?")
+])
+def test_private_guide_audio(client, lang, text):
+    import wave
+    r = client.post("/api/copilot/guide-audio", json={"text":text, "lang":lang})
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    with wave.open(BytesIO(r.content)) as audio:
+        assert audio.getnframes() > audio.getframerate() / 4
+        assert len(set(audio.readframes(audio.getnframes()))) > 10
+
+
+def test_guide_validation(client):
+    url = "/api/copilot/guide-audio"
+    assert client.post(url, json=dict(text="x"*201, lang="hi")).status_code == 422
+    assert client.post(url, json=dict(text="x", lang="zz")).status_code == 422
+    assert client.post(url, json=dict(text="hello", lang="en"), headers={"Sec-Fetch-Site":"cross-site"}).status_code == 403

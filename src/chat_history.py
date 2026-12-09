@@ -1,6 +1,7 @@
 """Opt-in text conversations, scoped to a verified member and a private recovery code."""
 
 from hashlib import sha256
+import hmac
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ from cryptography.fernet import Fernet
 from pydantic import BaseModel, Field
 
 from src.database import transaction
+from src.verify_token import _get_verify_secret
 from src.family_id import get_family_record
 from src.chat_titles import summarize_chat
 from src.sandbox_auth import grant_for, set_cookie
@@ -27,11 +29,29 @@ LIBRARY_COOKIE = "esathi_chat_library"
 ChatLanguage = Literal["en", "hi", "bho", "awa", "ur"]
 
 
+def reply_signature(text):
+    # Separate this purpose from QR links and OTP grants. The production secret
+    # survives worker restarts. Only sign model output or verified stored output.
+    return hmac.digest(_get_verify_secret().encode(), b"chat-reply-v1\0" + text.encode(), "sha256").hex()
+
+
 class Exchange(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     answer: str = Field(min_length=1, max_length=4000)
     lang: ChatLanguage | None = None
     translations: dict[ChatLanguage, Annotated[str, Field(max_length=4000)]] | None = None
+    model_opening: str | None = Field(None, min_length=1, max_length=900)
+    translation_signature: str | None = Field(None, pattern=r"^[0-9a-f]{64}$")
+    translated_bullets: dict[ChatLanguage, Annotated[list[Annotated[str, Field(max_length=350)]], Field(max_length=24)]] | None = None
+
+    def for_storage(self):
+        entry = self.model_dump(exclude_none=True, exclude={"translation_signature"})
+        if self.model_opening and not (
+            self.answer.startswith(self.model_opening)
+            and hmac.compare_digest(self.translation_signature or "", reply_signature(self.model_opening))
+        ):
+            raise HTTPException(400, "Invalid model response.")
+        return entry
 
 
 class HistoryRequest(BaseModel):
@@ -79,7 +99,7 @@ def read_chat(key):
     return json.loads(row[0]) if row else None
 
 
-def append_exchange(key, question, answer, turn_id, lang="en", translations=None):
+def append_exchange(key, question, answer, turn_id, lang="en", translations=None, *, model_opening=None, translated_bullets=None):
     with database(write=True) as (execute, lock):
         row = execute("SELECT exchanges,summary_title FROM esathi_chats WHERE chat_key=?" + lock, (key,)).fetchone()
         if not row:
@@ -88,6 +108,10 @@ def append_exchange(key, question, answer, turn_id, lang="en", translations=None
         if turn_id and any(e.get("id") == turn_id for e in entries):
             return row[1] or summarize_chat(entries)
         entries.append({"question": question[:1000], "answer": answer[:4000], "id": turn_id, "lang": lang})
+        if model_opening:
+            entries[-1]["model_opening"] = model_opening
+            if translated_bullets:
+                entries[-1]["translated_bullets"] = translated_bullets
         if translations:
             entries[-1]["translations"] = {code: view["reply"][:4000] for code, view in translations.items() if code != lang}
         entries = entries[-LIMIT:]
@@ -130,7 +154,7 @@ def history(req: HistoryRequest, request: Request, response: Response):
         if req.action == "new" or (req.action == "save" and not code):
             code = secrets.token_urlsafe(24)
             key = chat_key(fid, mid, code)
-            entries = [item.model_dump(exclude_none=True) for item in req.exchanges] if req.action == "save" else []
+            entries = [item.for_storage() for item in req.exchanges] if req.action == "save" else []
             title = summarize_chat([dict(e, lang=req.target_lang) for e in entries])
             execute("INSERT INTO esathi_chats(chat_key,exchanges,summary_title) VALUES (?,?,?)",
                     (key, json.dumps(entries, ensure_ascii=False), title))
@@ -162,5 +186,9 @@ def history(req: HistoryRequest, request: Request, response: Response):
     if entries is None:
         response.delete_cookie(cookie, path="/api")
         return {"saved": False, "exchanges": [], "chats": chats}
+    for entry in entries:
+        # Older saves have no trusted provenance. Never sign arbitrary transcript text.
+        if entry.get("model_opening"):
+            entry["translation_signature"] = reply_signature(entry["model_opening"])
     set_cookie(response, request, cookie, code, ttl, "/api")
     return {"saved": True, "code": code, "chat_id": key, "exchanges": entries, "chats": chats}

@@ -1066,3 +1066,54 @@ body.dark-mode[data-workspace="operator"] .india-hero { background: linear-gradi
 body.dark-mode .india-hero form { background-color: var(--night-field); }
 body.dark-mode :is(#operatorFooter, #techDrawer) { background: #091524; color: #c2d2e4; }
 body.dark-mode #civicWorkspace .gate-step, body.dark-mode #civicWorkspace .civic-chat { border-color: var(--c-line); }
+
+/* Keep the conversation readable on small phones and with larger text. */
+@media (max-width:780px) {
+  .civic-layout { gap:.6rem; }
+  .civic-chat, .civic-chat:has(#civicNextSteps:not([hidden])) {
+    height:auto;
+    min-height:0;
+    scroll-margin-block-start:.5rem;
+  }
+  .civic-chat .chat-head { padding:.62rem .8rem; column-gap:.55rem; row-gap:.4rem; }
+  .civic-chat .assistant-mark { width:2rem; height:2rem; font-size:1.2rem; }
+  .civic-chat .chat-head h2 { font-size:1rem; }
+  .civic-chat .chat-head p { font-size:.78rem; }
+  #chatContinue { padding:.4rem .65rem; font-size:.82rem; }
+  #civicHistory { max-height:38dvh; flex:none; }
+  #civicHistory summary { padding:.25rem 0; }
+  #civicThread {
+    flex:none;
+    height:clamp(19rem, calc(100dvh - 20rem), 42rem);
+    padding:.85rem;
+    scrollbar-gutter:auto;
+    overflow-wrap:anywhere;
+    overscroll-behavior-y:auto;
+  }
+  .civic-chat:has(#civicNextSteps[hidden]) #civicThread { height:clamp(19rem, calc(100dvh - 11rem), 45rem); }
+  #civicNextSteps { padding:.55rem .75rem; }
+  .next-scheme-controls { gap:.42rem; }
+  #civicComposer { padding:.6rem .7rem; }
+  #civicQuery, #historyCode { min-width:0; font-size:max(1rem,16px); }
+  #civicComposer button, #civicNextAction, #civicNextScheme { min-height:44px; }
+  #civicNextAction { max-width:100%; white-space:normal; }
+}
+@media (max-width:480px) {
+  .civic-chat .chat-head p { display:none; }
+  .civic-chat .chat-head { padding:.6rem .65rem; }
+  #civicNextAction { width:100%; }
+  #civicNextLabel { font-size:.83rem; }
+  #chatLibrary { padding:.62rem .75rem; }
+}
+
+.gate-demo-note { margin:.7rem 0 .2rem; color:var(--c-muted); font-size:.85rem; }
+.next-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.15rem .55rem; margin-bottom:.4rem; }
+.next-heading #civicNextLabel { margin:0; }
+#listenNext { display:inline-flex; align-items:center; gap:.3rem; color:var(--c-navy); background:var(--c-card); border:1px solid var(--c-line); padding:.3rem .65rem; border-radius:1.5rem; font-size:.82rem; font-weight:650; min-height:34px; }
+#listenNext svg { flex:none; }
+#listenNext:hover { border-color:currentColor; }
+body.dark-mode #listenNext { color:#a7d5ff; }
+@media (max-width:480px) {
+  #listenNext { min-height:40px; }
+  .next-heading { margin-bottom:.25rem; }
+}

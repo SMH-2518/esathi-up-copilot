@@ -36,10 +36,11 @@
       if (flow.uploading) return t("upload");
       if (flow.member && flow.preview && !eligible().length) return t("noSchemeAction");
       const last = flow.turns.at(-1);
-      if (!last || last.role === "user" || last.welcome) return t("chooseMember");
+      if (last?.welcome) return nextStepGuide();
+      if (!last || last.role === "user") return t("chooseMember");
       const view = turnView(last);
       if (view.original) return t("originalReply");
-      return view.prompt || view.reply || view.opening;
+      return view.prompt || view.reply || [view.opening,...view.bullets].join(". ");
     }
     if (!flow.verified) return t(challenge ? "guideOtp" : "guideFamily");
     if (flow.connectedId && flow.connectedId === flow.selectedId) return t("connectionOn") + ". " + t("guideContinue");
@@ -87,12 +88,44 @@
     message();
     if (persist) remember();
   }
+  // Retry only idempotent chat requests. Both attempts reuse the exact serialized
+  // body and turn ID, so a lost response cannot append a second saved exchange.
+  async function chatFetch(path, init) {
+    for (let attempt=0; attempt<2; attempt++) {
+      init.signal.throwIfAborted();
+      const request = new AbortController();
+      const abort = () => request.abort();
+      init.signal.addEventListener("abort",abort,{once:true});
+      const timeout = setTimeout(abort,28000);
+      try {
+        const res = await fetch(path,{...init,signal:request.signal});
+        // Keep the timeout and cancellation active through the body as well as the headers.
+        if (res.ok) return {res, data:await res.json()};
+        if (![408,502,503,504].includes(res.status)) return {res};
+        await res.body?.cancel();
+      } catch (err) {
+        init.signal.throwIfAborted();
+        if (err.name!=="AbortError" && !(err instanceof TypeError) && !(err instanceof SyntaxError)) throw err;
+      } finally {
+        clearTimeout(timeout);
+        init.signal.removeEventListener("abort",abort);
+      }
+      if (!attempt) await new Promise(resolve=>setTimeout(resolve,500));
+    }
+    const error = new Error(t("chatUnavailable"));
+    error.translated=()=>t("chatUnavailable");
+    throw error;
+  }
   async function api(path, body, signal = controller.signal) {
     const init = { signal, credentials:"same-origin", cache:"no-store" };
     if (body instanceof FormData) { init.method = "POST"; init.body = body; }
     else if (body) { init.method = "POST"; init.headers = {"Content-Type":"application/json"}; init.body = JSON.stringify(body); }
-    let res;
-    try { res = await fetch(path, init); }
+    let res, data;
+    const safeChat = path==="/api/copilot/translate-reply" || (path==="/api/copilot/message" && body.turn_id && !body.consent_token);
+    try {
+      if (safeChat) ({res, data} = await chatFetch(path, init));
+      else res = await fetch(path, init);
+    }
     catch (err) {
       if (!signal.aborted && path.startsWith("/api/auth/")) throw new Error(consentErrorMessage(0,"",state.targetLang));
       throw err;
@@ -105,7 +138,7 @@
       if (path.startsWith("/api/auth/")) error.translated=()=>consentErrorMessage(res.status, detail, state.targetLang);
       error.status=res.status; throw error;
     }
-    const data = await res.json();
+    if (!safeChat) data = await res.json();
     signal.throwIfAborted();
     return data;
   }
@@ -236,8 +269,8 @@
   // Keep the original facts, not the wording of the first language selected.
   function turnView(turn) {
     if (turn.welcome) return openingTurn(turn.welcome);
-    if (turn.role === "user" || !turn.language || turn.language === state.targetLang) return turn;
-    const translated = turn.translations[state.targetLang];
+    if (turn.role === "user" || turn.language === state.targetLang) return turn;
+    const translated = turn.translations?.[state.targetLang];
     if (translated) return {...turn, ...translated};
     if (!turn.signature || turn.failed.has(state.targetLang)) return {...turn, original:true};
     return {...turn, opening:t("translating"), bullets:[], prompt:"", translating:true};
@@ -247,8 +280,8 @@
   // submit a family, a user's question, consent or an upload to change language.
   async function translateReplies() {
     const language=state.targetLang, signal=controller.signal;
-    for (const turn of flow.turns) {
-      if (signal.aborted || state.targetLang!==language) return;
+    for (const turn of [...flow.turns].reverse()) {
+      if (signal.aborted || state.targetLang!==language || !flow.turns.includes(turn)) return;
       if (!turn.signature || turn.language===language || turn.translations[language] ||
           turn.pending.has(language) || turn.failed.has(language)) continue;
       turn.pending.add(language);
@@ -302,7 +335,11 @@
       delete flow.resume;
       remember(true);
     }
-    render(); $("civicQuery").focus({preventScroll:true});
+    render();
+    if (matchMedia("(max-width:780px)").matches) {
+      $("civicThread").focus({preventScroll:true});
+      $("civicThread").closest(".civic-chat").scrollIntoView({block:"start"});
+    } else $("civicQuery").focus({preventScroll:true});
     announceCurrentStepVoice();
   }
   function missingLabel(row,id) {
@@ -320,7 +357,13 @@
         for (const [code,view] of Object.entries(reply.translations || {})) {
           if (code!==reply.language) translations[code]=[view.opening,...view.bullets,view.prompt].filter(Boolean).join("\n").slice(0,4000);
         }
-        exchanges.push({question:user.content,answer:answer.slice(0,4000),lang:reply.language,translations});
+        const entry={question:user.content,answer:answer.slice(0,4000),lang:reply.language,translations};
+        if (reply.signature) {
+          entry.model_opening=reply.opening;
+          entry.translation_signature=reply.signature;
+          entry.translated_bullets=reply.translatedBullets;
+        }
+        exchanges.push(entry);
       }
     }
     return exchanges.slice(-50);
@@ -352,16 +395,19 @@
       flow.topicScheme="";
       const turns=flow.preview ? [{role:"assistant",welcome:flow.preview}] : [];
       for (const entry of data.exchanges) {
-        // Saved text is rendered locally. Never send a recovered transcript for translation.
+        // Only a verified model introduction may be translated. The transcript stays local.
         const translations={};
         for (const [code,opening] of Object.entries(entry.translations || {})) {
           translations[code]={opening,bullets:[],prompt:""};
         }
         turns.push({role:"user",content:entry.question},
-          {role:"assistant",opening:entry.answer,bullets:[],prompt:"",prose:true,
-            language:entry.lang,translations});
+          {role:"assistant",opening:entry.model_opening || entry.answer,
+            bullets:entry.translated_bullets?.[entry.lang] || [],prompt:"",prose:true,
+            language:entry.lang,translations,signature:entry.translation_signature,
+            translatedBullets:entry.translated_bullets,failed:new Set(),pending:new Set()});
       }
       flow.turns=turns;
+      translateReplies();
     }
   }
   function switchChat(action,chatId,code) {
@@ -401,6 +447,17 @@
     flow.uploading=flow.preview.track_b_needs_upload.some(s=>s.scheme_id===row.scheme_id);
     flow.action=flow.uploading ? "upload" : "pack";
   }
+  function nextStepGuide() {
+    const selected=$("civicNextScheme").value;
+    const row=eligible().find(item=>item.scheme_id===selected);
+    if (!row) return eligible().length ? t("chooseScheme") : t("noSchemeAction");
+    if (flow.result && selected===flow.option?.scheme_id) return outcomeSpeech();
+    const missing=row.missing_slots || [];
+    const steps=missing.length
+      ? [t("needPapers"), ...missing.map(id=>missingLabel(row,id)), t("upload")]
+      : [t("readyToPrepare")];
+    return [displayScheme(row),...steps].join(". ");
+  }
   function paintNextSteps() {
     const panel=$("civicNextSteps"), select=$("civicNextScheme"), action=$("civicNextAction");
     panel.hidden=!(flow.member && flow.preview);
@@ -422,12 +479,14 @@
       action.textContent=t(hasResult ? "viewAudit" : needsUpload ? "upload" : "generate");
     };
     select.onchange=()=>{
+      stopGuidedSpeech();
       if (flow.option && flow.option.scheme_id!==select.value) {
         flow.files={}; flow.result=null; flow.links=null; flow.option=null; flow.uploading=false; flow.action="tracks";
         const row=rows.find(row=>row.scheme_id===select.value);
         if (row) selectOption(row);
         remember(); render();
       } else updateAction();
+      speakGuidedPrompt(nextStepGuide());
     };
     updateAction();
     action.onclick=()=>run(async signal=>{
@@ -656,7 +715,10 @@
     if (flow.uploading) nodes.push(uploader());
     if (flow.result) nodes.push(resultCard());
     if (typing) { const bubble=el("p",checking(),"copilot-typing"); bubble.setAttribute("role","status"); nodes.push(bubble); }
-    const pos=thread.scrollTop; thread.replaceChildren(...nodes); thread.scrollTop=pos; paintProgress();
+    const pos=thread.scrollTop, atEnd=thread.scrollHeight-thread.clientHeight-pos<24;
+    thread.replaceChildren(...nodes);
+    thread.scrollTop=atEnd && !focus && pos>0 ? thread.scrollHeight : pos;
+    paintProgress();
     if (focus) {
       const last=focus==="reply" ? latestTurn : nodes.at(-1); const heading=last?.querySelector("h3, .conversation-answer");
       if (heading) heading.focus({preventScroll:true});
@@ -703,7 +765,8 @@
     const language=state.targetLang;
     const history=flow.turns.slice(-6).map(turn=>turn.welcome ? openingTurn(turn.welcome) : turn).map(turn=>({role:turn.role,
       content:(turn.content || [turn.opening,...turn.bullets,turn.prompt].join(" ")).slice(0,240)}));
-    if (query) flow.turns.push({role:"user",content:query});
+    const question = {role:"user",content:query};
+    if (query) flow.turns.push(question);
     if (["family_otp","digilocker"].includes(flow.action) && /^(haan|han|yes|verify|हाँ|हां|ہاں)$/iu.test(query.trim())) {
       launchGateway(true); return;
     }
@@ -732,6 +795,12 @@
           }
         }
         if (data.action==="answer" || data.action==="policy") return "reply";
+      } catch (err) {
+        if (!signal.aborted && flow.turns.at(-1)===question) {
+          flow.turns.pop();
+          if (!$("civicQuery").value) $("civicQuery").value=query;
+        }
+        throw err;
       } finally { if (!signal.aborted) typing=false; }
     });
   }
@@ -828,6 +897,7 @@
     const visit=history.state?.civicVisit;
     $("citizenMode").onclick=() => { if (mode!=="citizen") setMode("citizen"); };
     $("operatorMode").onclick=() => { if (mode!=="operator") setMode("operator"); };
+    $("listenNext").onclick=()=>speakGuidedPrompt(nextStepGuide(),true);
     $("gateSend").onclick=()=>run(startOtp);
     $("gateOtpForm").onsubmit=e=>{e.preventDefault(); run(challenge ? verifyOtp : startOtp);};
     $("gateFamilyId").oninput=()=>{

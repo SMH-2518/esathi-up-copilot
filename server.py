@@ -30,6 +30,7 @@ import time
 from typing import Any, Dict, List, Optional, Tuple
 import logging
 import secrets
+import subprocess
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
@@ -76,7 +77,7 @@ from src.rule_engine import audit_citizen_application, load_schemes_config
 from src.verify_token import MissingSigningSecret, verify_secret_configured, verify_signature
 from src.sandbox_auth import grant_for, router as sandbox_auth_router
 from src.copilot_turns import KIN_PATTERN, LANGS, Turn, turn_reply
-from src import audit_store, chat_history
+from src import audit_store, chat_history, guide_audio
 from src.audit_store import get as _get_valid_audit_session, save as _save_audit_session
 from src.copilot_turns import PreviousTurn
 from src.vernacular_client import CopilotContext, VernacularClient, suggested_action
@@ -148,13 +149,22 @@ app.include_router(sandbox_auth_router)
 app.include_router(chat_history.router)
 
 
-# Only free-form model output needs translation on demand. Sign it so the
-# translation route cannot be used to relay arbitrary text or household data.
-_REPLY_KEY = secrets.token_bytes(32)
+class GuideAudioRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+    lang: chat_history.ChatLanguage
 
 
-def _reply_signature(text: str) -> str:
-    return hmac.digest(_REPLY_KEY, text.encode("utf-8"), "sha256").hex()
+@app.post("/api/copilot/guide-audio")
+def guide_audio_chunk(req: GuideAudioRequest, request: Request):
+    if request.headers.get("sec-fetch-site") == "cross-site":
+        raise HTTPException(403, "Use the portal voice guide.")
+    if not req.text.strip() or "\x00" in req.text:
+        raise HTTPException(400, "Invalid guide text.")
+    try:
+        wav = guide_audio.render_chunk(req.text, req.lang)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        raise HTTPException(503, "Voice temporarily unavailable.") from None
+    return Response(wav, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
 class ReplyTranslation(BaseModel):
@@ -166,7 +176,7 @@ class ReplyTranslation(BaseModel):
 @app.post("/api/copilot/translate-reply")
 def translate_reply(req: ReplyTranslation, response: Response):
     response.headers["Cache-Control"] = "no-store"
-    if req.target_lang not in LANGS or not hmac.compare_digest(req.signature, _reply_signature(req.text)):
+    if req.target_lang not in LANGS or not hmac.compare_digest(req.signature, chat_history.reply_signature(req.text)):
         raise HTTPException(400, "Invalid reply or language.")
     translated = vernacular.translate_reply(req.text, req.target_lang)
     if not translated:
@@ -189,18 +199,20 @@ def copilot_message(req: Turn, request: Request, response: Response):
         except HTTPException:
             pass
     reply = turn_reply(req, request, vernacular)
+    model_opening = reply.get("opening") if reply.get("prose") and not reply.get("translations") else None
+    if model_opening:
+        reply["translation_signature"] = chat_history.reply_signature(model_opening)
     if save_history and reply.get("member_id") == req.member_id and reply["action"] not in ("family_otp", "digilocker"):
         try:
             title = chat_history.append_exchange(
-                key, req.message, reply["reply"], req.turn_id, req.target_lang, reply.get("translations")
+                key, req.message, reply["reply"], req.turn_id, req.target_lang, reply.get("translations"),
+                model_opening=model_opening, translated_bullets=reply.get("translated_bullets"),
             )
             reply["history_saved"] = title is not None
             if title is not None:
                 reply["chat_title"] = title
         except HTTPException:
             reply["history_saved"] = False
-    if not reply.get("translations") and reply.get("prose") and reply.get("opening"):
-        reply["translation_signature"] = _reply_signature(reply["opening"])
     return reply
 
 

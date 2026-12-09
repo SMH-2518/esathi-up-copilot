@@ -6,7 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../frontend/voice-guide.js"), "utf8");
 
-function fixture(languages, supported = true) {
+function fixture(languages, supported = true, serverVoice = null) {
   const events = [], queue = [];
   let timer = null;
   const create = vm.runInNewContext(source + "\ncreateGuidePlayer", {
@@ -20,7 +20,7 @@ function fixture(languages, supported = true) {
     resume() { this.paused = false; },
     cancel() { queue.at(-1)?.onerror(); }
   };
-  const player = create(supported ? engine : null, Utterance, (...args) => events.push(args));
+  const player = create(supported ? engine : null, Utterance, (...args) => events.push(args), serverVoice);
   return {player, engine, events, queue, timeout: () => timer?.()};
 }
 
@@ -95,4 +95,37 @@ test("blocked playback, delayed starts and engine errors recover on replay", () 
     queue.at(-1).onstart();
     assert.deepEqual(events.at(-1), ["speaking"]);
   }
+});
+
+test("fallback readout respects language, cancellation and stale callbacks", () => {
+  const jobs=[];
+  const {player,events}=fixture(["en-US"],true,(part,lang,start,end,fail)=>{
+    const job={part,lang,start,end,fail};
+    jobs.push(job);
+    return ()=>{job.cancelled=true;};
+  });
+  player.play("पहला वाक्य", "bho");
+  assert.equal(jobs[0].lang,"bho");
+  player.play("اگلا قدم", "ur");
+  assert.ok(jobs[0].cancelled);
+  jobs[0].start(); jobs[0].end();
+  assert.equal(events.at(-1)[0],"loading");
+  jobs[1].start();
+  assert.equal(events.at(-1)[0],"speaking");
+  player.stop();
+  jobs[1].fail();
+  assert.equal(events.at(-1)[0],"idle");
+  assert.ok(jobs[1].cancelled);
+});
+
+test("native playback errors hand off exactly once, with text if both engines fail",()=>{
+  const jobs=[];
+  const {player,queue,events}=fixture(["hi-IN"],true,(text,code,start,end,fail)=>{
+    jobs.push({text,code,fail}); return ()=>{};
+  });
+  player.play("अपनी भाषा चुनें।","hi");
+  queue[0].onerror(); queue[0].onend();
+  assert.equal(jobs.length,1);
+  jobs[0].fail();
+  assert.equal(events.at(-1)[0],"unavailable");
 });

@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- GIGW 3.0 & Custom Stylesheet -->
   <link rel="stylesheet" href="/styles.css?v=18">
-  <link rel="stylesheet" href="/static/civic.css?v=9">
+  <link rel="stylesheet" href="/static/civic.css?v=10">
 </head>
 <body data-workspace="citizen" class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
@@ -134,10 +134,11 @@
         <h2 data-gate="verifyTitle">Verify your household</h2>
         <button type="button" id="gateResume" data-civic="continueSaved" class="gate-secondary">Continue saved chat</button>
         <p id="gateResumeHint" role="status" data-civic="verifyToResume" hidden>Verify your Family ID and select the member whose chat you saved.</p>
+        <p class="gate-demo-note" id="gateDemoNote" data-civic="demoOnly">Demo only. Use a sample ID, not your personal details.</p>
         <form id="gateOtpForm">
           <div class="gate-step"><div class="gate-number" aria-hidden="true">1</div><div>
             <label for="gateFamilyId" data-gate="fid">UP Family ID</label>
-            <input id="gateFamilyId" required maxlength="40" autocomplete="off" placeholder="UP-FID-2026-881942" dir="ltr"></div></div>
+            <input id="gateFamilyId" aria-describedby="gateDemoNote" required maxlength="40" autocomplete="off" placeholder="UP-FID-2026-881942" dir="ltr"></div></div>
           <div class="gate-step"><div class="gate-number" aria-hidden="true">2</div><div>
             <h3 data-gate="identity">Identity e-KYC &amp; Registered Mobile OTP</h3>
             <label class="small-label" for="gateIdentity" data-gate="masked">Identity Reference (Masked e-KYC — [Aadhaar Redacted] Sandbox)</label>
@@ -203,7 +204,15 @@
           <p id="historyNotice" role="status" hidden></p>
           <div id="civicThread" tabindex="-1"></div>
         <fieldset id="civicNextSteps" aria-labelledby="civicNextLabel" hidden>
-          <label for="civicNextScheme" id="civicNextLabel"></label>
+          <div class="next-heading">
+            <label for="civicNextScheme" id="civicNextLabel"></label>
+            <button type="button" id="listenNext">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+              </svg>
+              <span data-civic="listenNext">Hear my next step</span>
+            </button>
+          </div>
           <div class="next-scheme-controls">
             <select id="civicNextScheme"></select>
             <button type="button" class="civic-primary" id="civicNextAction"></button>
@@ -1674,9 +1683,9 @@
   </div>
 
   <!-- Frontend JavaScript -->
-  <script src="/static/voice-guide.js?v=1"></script>
-  <script src="/app.js?v=18"></script>
-  <script src="/static/civic-i18n.js?v=9"></script>
-  <script src="/static/civic.js?v=14"></script>
+  <script src="/static/voice-guide.js?v=2"></script>
+  <script src="/app.js?v=19"></script>
+  <script src="/static/civic-i18n.js?v=10"></script>
+  <script src="/static/civic.js?v=15"></script>
 </body>
 </html>

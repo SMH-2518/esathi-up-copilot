@@ -2210,14 +2210,16 @@ function setupVoiceGuideControls() {
     replay.title = strings.replay;
     stop.title = strings.stopAudio;
     replay.classList.toggle("hidden", !on);
-    stop.classList.toggle("hidden", !on && !toggle.hasAttribute("data-speaking") && status.hidden);
+    stop.classList.toggle("hidden", !on && !toggle.hasAttribute("data-speaking") && !toggle.hasAttribute("aria-busy") && status.hidden);
   }
   guidePlayer = createGuidePlayer(window.speechSynthesis, window.SpeechSynthesisUtterance, (phase, text) => {
     toggle.toggleAttribute("data-speaking", phase === "speaking");
+    if (phase === "loading") toggle.setAttribute("aria-busy","true");
+    else toggle.removeAttribute("aria-busy");
     status.hidden = phase !== "unavailable";
     status.textContent = status.hidden ? "" : CIVIC_COPY.voiceUnavailable[CIVIC_LANGUAGES.indexOf(state.targetLang)] + " " + text;
     syncUi();
-  });
+  }, createServerVoice());
   toggle.addEventListener("click", () => {
     state.voiceGuideEnabled = !state.voiceGuideEnabled;
     syncUi();
