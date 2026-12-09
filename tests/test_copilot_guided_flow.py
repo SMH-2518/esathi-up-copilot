@@ -357,7 +357,7 @@ def test_saved_chat_resumes_in_another_session(client, tmp_path, monkeypatch):
     assert pair["answer"] in observed
     key = chat_history.chat_key(who["family_id"], who["member_id"], code)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        list(pool.map(lambda i: chat_history.append_exchange(key, str(i), "reply", str(i)), range(60)))
+        list(pool.map(lambda i: chat_history.append_exchange(key, str(i), "reply", str(i), code=code), range(60)))
     stored = history(fresh, "load").json()["exchanges"]
     assert len(stored) == len({e["id"] for e in stored}) == 50
     history(fresh, "delete").raise_for_status()
@@ -861,3 +861,68 @@ def test_pension_rate_and_payment_interval_are_not_regenerated(client, monkeypat
         assert interval in text and "1,000" in text and "four months" not in text
     assert data["reply"] == data["translations"][lang]["reply"]
     assert "₹1,000 per month" in data["translations"]["en"]["reply"] and "every three months" in data["translations"]["en"]["reply"]
+
+
+def test_saved_chat_is_sealed_and_bound_to_recovery_code(client, tmp_path, monkeypatch):
+    from src import chat_history
+    from fastapi import HTTPException
+    monkeypatch.setenv("CHAT_SQLITE_PATH", str(tmp_path / "sealed.sqlite3"))
+    who = citizen()
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    entry = {"question": "My private question", "answer": "My private answer"}
+    saved = client.post("/api/copilot/history", json=dict(who, action="save", exchanges=[entry])).json()
+    key, code = saved["chat_id"], saved["code"]
+    with chat_history.database() as (execute, _):
+        raw, title = execute("SELECT exchanges,summary_title FROM esathi_chats WHERE chat_key=?", (key,)).fetchone()
+    assert all(value.startswith("enc1:") and "private" not in value and code not in value for value in (raw, title))
+    assert chat_history.read_chat(key, code) == [entry]
+    with pytest.raises(HTTPException):
+        chat_history.read_chat(key, "wrong")
+    client.post("/api/auth/sandbox-signout").raise_for_status()
+    assert client.post("/api/copilot/history", json=dict(who, action="load")).status_code == 403
+
+
+def test_guard_numeric_translations_and_offsite_links(client, monkeypatch):
+    from src.vernacular_client import _safe_translation
+    assert _safe_translation("₹1,000 monthly", "ہر مہینے ۱،۰۰۰ روپے", "ur")
+    assert not _safe_translation("₹1,000 monthly", "हर महीने ₹१०,०००", "hi")
+    assert not _safe_translation("Check the form", "यहाँ देखें https://invalid.example", "hi")
+    assert not _safe_translation("Check the form", "Check the form", "bho")
+    who = citizen()
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    generated = Mock(return_value=("You are approved for ₹98,765. Visit https://invalid.example", "test"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", generated)
+    reply = client.post("/api/copilot/message", json=dict(who, scheme_id=PENSION,
+        message="Explain the old age pension. OTP 123456")).json()
+    assert "123456" not in generated.call_args.args[0]
+    assert "98,765" not in reply["reply"] and "invalid.example" not in reply["reply"]
+    assert len(reply["translations"]) == 5
+
+
+def test_concurrent_guide_shares_only_inflight_speech(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+    from src import guide_audio
+    started, waiting, release = Event(), Event(), Event()
+    original = guide_audio.Future.result
+    def observe(self, *args, **kwargs):
+        if kwargs.get("timeout") == 8:
+            waiting.set()
+        return original(self, *args, **kwargs)
+    def synth(text, lang):
+        started.set()
+        assert release.wait(4)
+        return b"audio"
+    work = Mock(side_effect=synth)
+    monkeypatch.setattr(guide_audio, "_render", work)
+    monkeypatch.setattr(guide_audio.Future, "result", observe)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(guide_audio.render_chunk, "help", "en")
+        assert started.wait(4)
+        second = pool.submit(guide_audio.render_chunk, "help", "en")
+        assert waiting.wait(4)
+        release.set()
+        assert first.result() == second.result() == b"audio"
+    assert work.call_count == 1 and not guide_audio._pending
+    guide_audio.render_chunk("help", "en")
+    assert work.call_count == 2

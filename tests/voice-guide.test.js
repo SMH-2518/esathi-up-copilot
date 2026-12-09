@@ -129,3 +129,23 @@ test("native playback errors hand off exactly once, with text if both engines fa
   jobs[0].fail();
   assert.equal(events.at(-1)[0],"unavailable");
 });
+
+test("spoken amounts, sentence boundaries and speed work on both voice paths", () => {
+  const {spokenGuideText,guideChunks}=vm.runInNewContext(source+"\n({spokenGuideText,guideChunks})");
+  for (const lang of ["en","hi","bho","awa","ur"]) {
+    const text=spokenGuideText("OTP · DBT <=₹46,080",lang);
+    assert.match(text,/46080/);
+    assert.doesNotMatch(text,/₹|<=|\bDBT\b/);
+  }
+  const text="अगला कदम। ".repeat(21).trim();
+  const chunks=guideChunks(text);
+  assert.equal(chunks.join(" "),text);
+  assert.ok(chunks.every(p=>p.length<=180 && p.endsWith("।")));
+  const native=fixture(["en-IN"]);
+  native.player.play("sample","en",0.8);
+  assert.ok(native.queue[0].rate < 0.9);
+  let speed;
+  const backup=fixture([],false,(...args)=>{speed=args[5];});
+  backup.player.play("sample","ur",1.15);
+  assert.equal(speed,1.15);
+});

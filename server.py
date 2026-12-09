@@ -193,7 +193,7 @@ def copilot_message(req: Turn, request: Request, response: Response):
         key = chat_history.chat_key(req.family_id, req.member_id, code)
     if save_history and not req.history:
         try:
-            entries = chat_history.read_chat(key) or []
+            entries = chat_history.read_chat(key, code) or []
             req.history = [PreviousTurn(role=role, content=entry[field][:240]) for entry in entries[-3:]
                            for role, field in (("user", "question"), ("assistant", "answer"))]
         except HTTPException:
@@ -206,7 +206,7 @@ def copilot_message(req: Turn, request: Request, response: Response):
         try:
             title = chat_history.append_exchange(
                 key, req.message, reply["reply"], req.turn_id, req.target_lang, reply.get("translations"),
-                model_opening=model_opening, translated_bullets=reply.get("translated_bullets"),
+                code=code, model_opening=model_opening, translated_bullets=reply.get("translated_bullets"),
             )
             reply["history_saved"] = title is not None
             if title is not None:
@@ -364,6 +364,7 @@ async def verify_audit_badge(
       <tr><td class="lbl">QR Verification</td><td><b>Stateless signature check</b></td></tr>
     </table>
     <div class="note">
+      <strong>Demo audit only. No application has been filed or approved by a department.</strong><br>
       Zero personal citizen names, Aadhaar digits, or documents are encoded in or stored by this verification endpoint.
     </div>
   </div>

@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import time
+import unicodedata
 from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple
 
 from dotenv import load_dotenv
@@ -38,6 +39,29 @@ EDGE_TTS_VOICES: Dict[str, str] = {
     "ur": "ur-PK-UzmaNeural",
     "en": "en-IN-NeerjaNeural",
 }
+
+
+def _numbers(text):
+    # Compare values across Indian grouping commas and native numeral systems.
+    normal = "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in text)
+    normal = re.sub(r"(?<=\d)[,،٬](?=\d)", "", normal)
+    return re.findall(r"\d+(?:[.٫]\d+)?", normal.replace("٫", "."))
+
+
+def _urls(text):
+    return {u.rstrip(".,।۔)") for u in re.findall(r"https?://[^\s<>\"']+", text, re.I)}
+
+
+def _safe_translation(source, translated, lang):
+    if not translated or sorted(_numbers(source)) != sorted(_numbers(translated)):
+        return False
+    if _urls(source) != _urls(translated):
+        return False
+    # Refuse an echoed source language. Proper nouns, codes and URLs may remain.
+    words = re.sub(r"https?://\S+", "", translated)
+    if lang == "en":
+        return not re.search(r"[\u0900-\u097f\u0620-\u064a]", words)
+    return bool(re.search(r"[\u0620-\u064a]" if lang == "ur" else r"[\u0900-\u097f]", words))
 
 
 def clean_prose(text):
@@ -489,7 +513,8 @@ class VernacularClient:
             + json.dumps(text, ensure_ascii=False)
         )
         answer, _ = self._call_llm_text(prompt)
-        return clean_prose(answer) or None
+        translated = clean_prose(answer)
+        return translated if _safe_translation(text, translated, language) else None
 
     def civic_policy_facts(self, query, lang, history, *, scheme=None, resolved=None,
                            translations=None, translated_bullets=None):
@@ -623,6 +648,12 @@ class VernacularClient:
                     return [f"{words(area)} · ₹{rules['max_annual_income_'+area+'_inr']:,}" for area in ("rural","urban")], "Local scheme rules"
                 if re.search(r"income|आय|آمدنی", query,re.I) and asks_limit and rules.get("max_annual_income_inr") is not None:
                     return [words("income").format(name=name, limit=rules["max_annual_income_inr"])], "Local scheme rules"
+                # The speech and quick-question paths share exactly the same public facts.
+                if not focused and not asks_docs and re.search(
+                    r"what benefit can i get|क्या लाभ मिलेगा|का लाभ मिली|کیا فائدہ ملے گا", query, re.I
+                ):
+                    summary = catalog_text(scheme.get("benefit_summary") or scheme["description"], lang)
+                    return [words("award").format(name=name, summary=summary)], "Local scheme rules"
                 if pension_timing:
                     timeline = catalog_text(scheme["disbursement_timeline"], lang)
                     if lang == "en":
@@ -633,6 +664,10 @@ class VernacularClient:
                     return [f"{name} · {timeline} {words('payment_date')}"], "Local scheme rules"
                 if asks_portal:
                     return [words("portal").format(name=name,url=scheme["official_portal_url"])], "Local scheme rules"
+                if not focused and not asks_docs and re.search(
+                    r"how often|payment schedule|when (?:is|will|do).*(?:paid|payment|receive)|भुगतान कब|किस्त कब|ادائیگی کب", query, re.I
+                ):
+                    return [catalog_text(scheme["disbursement_timeline"], lang), words("payment_date")], "Local scheme rules"
             if not offline:
                 return None
             fallback = "Local scheme rules" if duplicate else "Local catalog fallback"
@@ -663,7 +698,7 @@ class VernacularClient:
             if scheme and not asks_docs and not focused:
                 if re.search(r"when|how long|timeline|payment|disburse",query,re.I):
                     return [catalog_text(scheme["disbursement_timeline"], lang)], fallback
-                if re.search(r"benefit|how much|amount|what is|explain|tell me about",query,re.I):
+                if re.search(r"benefit|how much|amount|what is|explain|tell me about|लाभ|कितन|फायदा|فائد|رقم",query,re.I):
                     summary = scheme.get("benefit_summary") or scheme["description"]
                     summary = catalog_text(summary, lang)
                     if re.search(r"\bclaim\b|\bcan I (?:get|receive)\b", query, re.I):
@@ -705,6 +740,7 @@ class VernacularClient:
         else:
             doc_instruction = "For a document follow-up, address the specific proof or alternative asked about. Distinguish required from optional. If the catalogue does not name an issuer, deadline or alternative, say so. "
         public_question = re.sub(r"(?<!\w)(?:\d[ -]?){8,}\d(?!\w)|[\w.+-]+@[\w.-]+\.\w+|\bUP-(?:M|FID)-[\w-]+", "[redacted]", query, flags=re.I)
+        public_question = re.sub(r"(?i)\b(?:otp|pin|ओटीपी|पिन|او ٹی پی)\s*[:=-]?\s*\d{4,8}\b|https?://\S+", "[redacted]", public_question)
         prompt = (f"You are e-Sathi, a friendly UP welfare guide. Reply in {_lang_style_instruction(lang)}. "
                   "Answer the actual question first in one or two natural sentences. Acknowledge what the person is asking. "
                   "Ask one specific follow-up only if needed. Do not recite a menu, request numbers, or start every reply with a greeting. "
@@ -718,6 +754,17 @@ class VernacularClient:
                                 "repeated_question":repeated,"question":public_question[:600]},ensure_ascii=False))
         answer, provider = self._call_llm_text(prompt)
         answer = clean_prose(answer)
+        # Only allow references from the resolved schemes. Keep fabricated caps,
+        # contact URLs and claims of personal approval out of voice and saved views.
+        public_facts = json.dumps(facts, ensure_ascii=False)
+        allowed_links = {item.get("official_portal_url") for item in facts}
+        if answer and (
+            set(_numbers(answer)) - set(_numbers(public_facts))
+            or _urls(answer) - allowed_links
+            or re.search(r"you (?:are|have been) (?:guaranteed|approved)|your application (?:is|has been) (?:filed|approved|submitted)|"
+                         r"आपका आवेदन (?:स्वीकृत|मंजूर|जमा) हो गया|درخواست منظور ہو گئی", answer, re.I)
+        ):
+            return localized(True, True)
         # Only one list owns the document requirements. Reject verbose or list-like
         # introductions rather than letting a model add optional or invented proofs.
         if checklist and (len(answer) > 140 or re.search(

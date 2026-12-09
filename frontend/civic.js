@@ -33,7 +33,7 @@
   function citizenGuidePrompt() {
     if (flow.workspace) {
       if (flow.result) return outcomeSpeech();
-      if (flow.uploading) return t("upload");
+      if (flow.uploading) return nextStepGuide();
       if (flow.member && flow.preview && !eligible().length) return t("noSchemeAction");
       const last = flow.turns.at(-1);
       if (last?.welcome) return nextStepGuide();
@@ -42,7 +42,7 @@
       if (view.original) return t("originalReply");
       return view.prompt || view.reply || [view.opening,...view.bullets].join(". ");
     }
-    if (!flow.verified) return t(challenge ? "guideOtp" : "guideFamily");
+    if (!flow.verified) return t(challenge ? "guideOtp" : "pickSample");
     if (flow.connectedId && flow.connectedId === flow.selectedId) return t("connectionOn") + ". " + t("guideContinue");
     if (flow.manual) return t("manual") + ". " + t("guideContinue");
     return t("guideVerified");
@@ -72,6 +72,7 @@
   }
   function clearContext(keep = {}, persist = true) {
     closeGateway(); typing=false; challenge=null;
+    $("shareChecklist").close(); hideRecovery();
     $("historyCode").value=""; $("historyKey").value=""; $("civicHistory").open=false;
     $("gateOtpForm").reset(); $("gateHint").textContent=""; $("gateStatus").textContent="";
     $("gateInline").replaceChildren(); $("gateMember").replaceChildren(); $("civicStatus").textContent="";
@@ -201,6 +202,7 @@
     $("historyControls").disabled=pending || !flow.member;
     $("newSavedChat").disabled=$("historySave").disabled=pending || !flow.member;
     $("chatContinue").disabled=pending || !flow.member;
+    document.querySelectorAll(".suggested-questions button").forEach(choice=>{ choice.disabled=pending; });
     $("gateResume").disabled=pending;
     $("historySaved").hidden=!flow.recovery;
     $("historySave").hidden=!!flow.recovery;
@@ -209,7 +211,15 @@
     $("historyNotice").textContent=flow.historyError ? t("historyError") : "";
     $("civicNextSteps").disabled=pending;
     if (flow.workspace) return;
+    $("useSample").hidden=!!challenge || flow.verified;
+    $("useSample").disabled=pending;
     $("gateSend").disabled=pending || flow.verified;
+    const stage=flow.verified ? 3 : challenge || $("gateFamilyId").value.trim() ? 2 : 1;
+    $("verificationGate").dataset.stage=String(stage);
+    document.querySelectorAll("#verificationGate .gate-step").forEach((step,i)=>{
+      if (i+1===stage) step.setAttribute("aria-current","step");
+      else step.removeAttribute("aria-current");
+    });
     $("gateVerify").disabled=pending;
     $("gateIdentity").placeholder=t("redacted");
     if ($("gateIdentity").value) $("gateIdentity").value=t("redacted");
@@ -262,9 +272,9 @@
     const tracks=(rows)=>rows.map(displayScheme).join(", ") || t("noMatches");
     return {role:"assistant",opening:t("welcomeFamily").replace("{name}",flow.dossier.household_head),
       bullets:[civicDistrict(flow.dossier.district,state.targetLang)+" · "+flow.dossier.members.length+" "+t("householdMembers"),
-        name+" · "+t("readyTrack")+" — "+tracks(preview.track_a_fast_track),
-        name+" · "+t("uploadTrack")+" — "+tracks(preview.track_b_needs_upload)],
-      prompt:t("chooseMember")};
+        preview.track_a_fast_track.length ? name+" · "+t("readyTrack")+" — "+tracks(preview.track_a_fast_track) : "",
+        preview.track_b_needs_upload.length ? name+" · "+t("uploadTrack")+" — "+tracks(preview.track_b_needs_upload) : ""].filter(Boolean),
+      prompt:preview.track_a_fast_track.length || preview.track_b_needs_upload.length ? t("chooseMember") : t("noSchemeAction")};
   }
   // Keep the original facts, not the wording of the first language selected.
   function turnView(turn) {
@@ -389,6 +399,7 @@
       $("civicNextScheme").replaceChildren(); $("civicQuery").value="";
       if (flow.preview) flow.action="tracks";
     }
+    if (data.chat_id!==flow.chatId) hideRecovery();
     flow.chats=data.chats || []; flow.chatId=data.chat_id; flow.recovery=data.code;
     flow.historyError=false; $("historyCode").value="";
     if (action==="delete" || (data.saved && ["load","resume","open","new"].includes(action))) {
@@ -465,6 +476,7 @@
     const rows=eligible(), last=select.dataset.member===flow.member.member_id ? select.value : "";
     select.dataset.member=flow.member.member_id;
     $("civicNextLabel").textContent=t("nextFor").replace("{name}",flow.member.name);
+    $("openChecklist").hidden=!rows.length;
     select.parentElement.hidden=!rows.length; $("civicNoScheme").hidden=!!rows.length;
     select.replaceChildren(...rows.map(row=>new Option(displayScheme(row),row.scheme_id)));
     if (!rows.length) return;
@@ -473,6 +485,7 @@
     const updateAction=()=>{
       const row=rows.find(row=>row.scheme_id===select.value);
       action.hidden=!row;
+      $("openChecklist").hidden=!row;
       if (!row) return;
       const hasResult=flow.result && row.scheme_id===flow.option?.scheme_id;
       const needsUpload=flow.preview.track_b_needs_upload.some(s=>s.scheme_id===row.scheme_id);
@@ -495,7 +508,7 @@
       if (flow.uploading || flow.result) announceCurrentStepVoice();
       if (!flow.uploading && !flow.result) {
         flow.result=await api("/api/copilot/fast-track-pack",{...subject(),scheme_id:row.scheme_id},signal);
-        await getLinks(signal); speakGuidedPrompt(t("ready"));
+        await getLinks(signal); speakGuidedPrompt(outcomeSpeech());
       }
     });
   }
@@ -524,6 +537,53 @@
       if (i+1 === flow.progress) li.setAttribute("aria-current","step"); else li.removeAttribute("aria-current");
     });
   }
+  // Decode a small local thumbnail for advisory feedback. No image leaves
+  // this tab until the citizen explicitly starts the document audit.
+  async function photoFeedback(file, note) {
+    note.textContent=t("reviewImage");
+    if (!window.createImageBitmap) return;
+    let bitmap;
+    try {
+      bitmap=await createImageBitmap(file,{resizeWidth:240});
+      const canvas=document.createElement("canvas");
+      canvas.width=240; canvas.height=Math.min(360,bitmap.height);
+      const ctx=canvas.getContext("2d");
+      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      let brightness=0, edges=0, total=0;
+      for (let i=4*canvas.width;i<pixels.length;i+=4) {
+        brightness+=pixels[i+1]; total++;
+        if (Math.abs(pixels[i+1]-pixels[i+1-4*canvas.width])>28) edges++;
+      }
+      if (brightness/total<45 || edges/total<0.009) {
+        note.textContent=t("retake"); note.classList.add("photo-warning");
+      }
+    } catch { note.textContent=t("retake"); }
+    finally { bitmap?.close(); }
+  }
+
+  function hideRecovery() {
+    $("historyKey").type="password";
+    $("revealKey").setAttribute("aria-pressed","false");
+    $("revealKey").textContent=t("showCode");
+  }
+
+  function openChecklist() {
+    const row=eligible().find(item=>item.scheme_id===$("civicNextScheme").value);
+    if (!row) return;
+    $("shareScheme").textContent=displayScheme(row);
+    const items=$("shareItems");
+    items.replaceChildren();
+    // Deliberately exclude the member, filenames, identifiers, chat and income.
+    for (const id of row.missing_slots || []) {
+      const option=el("label"), box=el("input");
+      box.type="checkbox"; box.checked=true;
+      option.append(box,el("span",missingLabel(row,id))); items.append(option);
+    }
+    if (!items.children.length) items.append(el("p",t("readyToPrepare")));
+    if (!$("shareChecklist").open) $("shareChecklist").showModal();
+  }
+
   function uploader() {
     const node=card(t("upload"),displayScheme(flow.option)+" · JPG, PNG, WebP");
     node.append(el("small",t("auditRetention")));
@@ -531,16 +591,25 @@
     for (const id of flow.option.missing_slots) {
       const label=el("label",missingLabel(flow.option,id),"upload-slot"), input=el("input");
       input.type="file"; input.name="slot_"+id; input.accept="image/jpeg,image/png,image/webp"; input.required=!flow.files[id];
+      const quality=el("small",null,"photo-note"); quality.setAttribute("role","status");
+      const picked=el("small");
+      function describe() {
+        const note=el("span");
+        quality.replaceChildren(note);
+        const file=flow.files[id];
+        picked.textContent=file && !input.files.length ? file.name : "";
+        if (file) photoFeedback(file,note);
+      }
       input.addEventListener("change",() => {
         if (input.files[0]) flow.files[id]=input.files[0]; else delete flow.files[id];
-        input.required=!flow.files[id];
+        input.required=!flow.files[id]; describe();
         if (flow.result) { flow.result=null; flow.links=null; remember(); render(); }
       });
-      label.append(input); if (flow.files[id]) label.append(el("small",flow.files[id].name)); form.append(label);
+      label.append(input,picked,quality); form.append(label); describe();
     }
     const submit=el("button",t("audit"),"civic-primary"); submit.type="submit";
     form.append(submit); form.addEventListener("submit",e => { e.preventDefault(); run(signal => auditFiles(flow.files,signal)); });
-    node.append(form,el("h4",t("specimens")));
+    node.append(form);
     const presets=el("div",null,"civic-actions");
     for (const [key,preset] of Object.entries(JURY_SPECIMEN_PRESETS)) {
       const btn=button(t(key),() => run(async signal => {
@@ -556,7 +625,10 @@
       btn.disabled=preset.familyId!==flow.fid || preset.memberName!==flow.member.name || preset.schemeId!==flow.option.scheme_id;
       btn.title=preset.memberName+" · "+displayScheme({scheme_id:preset.schemeId,scheme_name:preset.schemeName}); presets.append(btn);
     }
-    node.append(presets);
+    if (presets.querySelector("button:enabled")) {
+      const samples=el("details");
+      samples.append(el("summary",t("specimens")),presets); node.append(samples);
+    }
     if (flow.progress) {
       const steps=el("ol",null,"audit-progress"); steps.id="guidedProgress";
       ["preflight","mask","ocr","rules"].forEach(key => steps.append(el("li",t(key))));
@@ -610,12 +682,13 @@
   function outcomeSpeech() {
     const audit=flow.result.audit_result || flow.result;
     const failure=localizedChecks(flow.result).find(c => !c.passed);
-    return audit.overall_status==="APPLICATION_READY" ? t("ready") : t("reject")+" · "+(failure?.fix_localized || failure?.fix_en || audit.summary_message_en);
+    return audit.overall_status==="APPLICATION_READY" ? t("ready")+". "+t("noFiling") : t("reject")+" · "+(failure?.fix_localized || failure?.fix_en || audit.summary_message_en);
   }
   function resultCard() {
     const r=flow.result, audit=r.audit_result || r, ready=audit.overall_status==="APPLICATION_READY";
     const node=card(t(ready ? "ready":"reject"), flow.member.name+" · "+displayScheme(flow.option)+" · "+audit.readiness_score+"/100");
     node.append(el("small",t("auditRetention")));
+    node.append(el("p",t("noFiling"),"filing-note"));
     const proof=el("div",null,"civic-proof"), table=el("table");
     table.append(el("caption",t("matrix")));
     const checks=localizedChecks(r);
@@ -626,7 +699,8 @@
         el("td",t(row.status)),el("td",match?.message_localized || auditText(row.detail)));
       table.append(tr);
     }
-    proof.append(table); node.append(proof);
+    const evidence=el("details");
+    proof.append(table); evidence.append(el("summary",t("matrix")),proof); node.append(evidence);
     if (!ready) {
       const fix=el("div",null,"status-block");
       fix.append(el("strong",t("fixes")));
@@ -649,8 +723,15 @@
     if (ready && flow.links) {
       const links=el("div",null,"civic-actions");
       for (const key of ["application","portal_pack","receipt","verify"]) {
-        const a=el("a",t(key==="verify" ? "signed":key),"civic-secondary");
+        const a=el("a",t(key==="verify" ? "signed":key==="receipt" ? "demoReceipt":key),"civic-secondary");
         a.href=flow.links[key]; a.target="_blank"; a.rel="noopener"; links.append(a);
+      }
+      const record=state.schemesList.find(item=>item.scheme_id===flow.option.scheme_id);
+      const url=record?.official_portal_url;
+      if (url && /^https:\/\/[\w.-]+\.(?:gov|nic)\.in(?:[/?#]|$)/i.test(url)) {
+        const portal=el("a",t("officialSite")+" ↗","civic-primary");
+        portal.href=url; portal.target="_blank"; portal.rel="noopener noreferrer";
+        links.append(portal);
       }
       node.append(links,image(flow.links.qr,t("signed"),"pack-qr"));
     } else if (ready) node.append(button(t("generate"),() => run(getLinks)));
@@ -702,6 +783,18 @@
       } else if (turn.provider && /^(Groq|Gemini|Mistral) \(/.test(turn.provider)) {
         node.append(el("small", turn.provider));
       }
+      if (saved.welcome && flow.turns.length===1 && !flow.uploading && !flow.result && eligible().length) {
+        const questions=el("div",null,"suggested-questions");
+        for (const key of ["whatPapers","whatBenefit"]) {
+          const choice=button(t(key),()=>{
+            const scheme=$("civicNextScheme").value;
+            if (!scheme) { message(()=>t("chooseScheme")); $("civicNextScheme").focus(); speakGuidedPrompt(t("chooseScheme"),true); return; }
+            sendTurn(t(key),{topic_scheme_id:scheme});
+          });
+          choice.disabled=pending; questions.append(choice);
+        }
+        node.append(questions);
+      }
       nodes.push(node);
     }
     const latestTurn=nodes.at(-1);
@@ -723,6 +816,9 @@
       const last=focus==="reply" ? latestTurn : nodes.at(-1); const heading=last?.querySelector("h3, .conversation-answer");
       if (heading) heading.focus({preventScroll:true});
       if (last) thread.scrollTop+=last.getBoundingClientRect().top-thread.getBoundingClientRect().top-12;
+      if ((flow.uploading || flow.result || focus==="reply") && matchMedia("(max-width:780px)").matches) {
+        thread.scrollIntoView({block:"start",behavior:"instant"});
+      }
     }
   }
   function adoptReply(data, language) {
@@ -817,10 +913,17 @@
     stopGuidedSpeech();
     const rec=new Recognizer(), signal=controller.signal; recognition=rec;
     rec.lang=({en:"en-IN",ur:"ur-IN"})[state.targetLang] || "hi-IN";
-    rec.onresult=e => { if (!signal.aborted) { $("civicQuery").value=e.results[0][0].transcript; $("civicQuery").focus(); } };
-    rec.onerror=e => { if (!signal.aborted) message(e.error,true); };
-    rec.onend=() => { if (recognition===rec) { recognition=null; $("civicMic").setAttribute("aria-pressed","false"); } };
-    try { rec.start(); $("civicMic").setAttribute("aria-pressed","true"); } catch (err) { recognition=null; message(err.message,true); }
+    let handled=false;
+    rec.onresult=e => {
+      handled=true;
+      if (signal.aborted || recognition!==rec) return;
+      const input=$("civicQuery");
+      input.value=[input.value.trim(),e.results[0][0].transcript].filter(Boolean).join(" ").slice(0,input.maxLength);
+      input.focus(); message(()=>t("checkWords"));
+    };
+    rec.onerror=e => { handled=true; if (!signal.aborted && recognition===rec) message(()=>t(e.error==="not-allowed" ? "micDenied" : "noMic"),true); };
+    rec.onend=() => { if (recognition===rec) { if (!handled) message(); recognition=null; $("civicMic").setAttribute("aria-pressed","false"); } };
+    try { rec.start(); message(()=>t("listeningNow")); $("civicMic").setAttribute("aria-pressed","true"); } catch { recognition=null; message(()=>t("noMic"),true); }
   }
   function setMode(next, reset = true) {
     if (reset && next==="operator") {
@@ -843,6 +946,9 @@
     if (reset) announceCurrentStepVoice();
   }
   function localize() {
+    if (recognition) { const old=recognition; recognition=null; old.abort(); $("civicMic").setAttribute("aria-pressed","false"); message(); }
+    hideRecovery();
+    if ($("shareChecklist").open) $("shareChecklist").close();
     document.querySelectorAll("[data-civic]").forEach(n => { n.textContent=t(n.dataset.civic); });
     for (const node of document.querySelectorAll("[data-gate]")) {
       node.dataset.english ??= node.textContent;
@@ -899,12 +1005,46 @@
     $("operatorMode").onclick=() => { if (mode!=="operator") setMode("operator"); };
     $("listenNext").onclick=()=>speakGuidedPrompt(nextStepGuide(),true);
     $("gateSend").onclick=()=>run(startOtp);
+    $("useSample").onclick=()=>{
+      $("gateFamilyId").value="UP-FID-2026-410285"; message(); paintGate();
+      $("gateSend").focus(); speakGuidedPrompt(t("getDemo"));
+    };
+    $("sessionExit").onclick=()=>$("gateSignOut").click();
+    $("openChecklist").onclick=openChecklist;
+    $("printChecklist").onclick=()=>{
+      // Print only a fresh allow-list of public labels, including on browsers
+      // that do not support :has() or printing from an open modal.
+      const paper=el("section"); paper.id="checklistPaper";
+      paper.append(el("h1",t("helpSlip")),el("h2",$("shareScheme").textContent));
+      for (const box of $("shareItems").querySelectorAll("input:checked")) {
+        paper.append(el("p","□  "+box.nextElementSibling.textContent));
+      }
+      const ready=$("shareItems").querySelector("p");
+      if (ready) paper.append(el("p",ready.textContent));
+      paper.append(el("strong",t("noFiling")));
+      document.body.append(paper); document.body.classList.add("printing-checklist");
+      window.print();
+    };
+    $("closeChecklist").onclick=()=>$("shareChecklist").close();
+    window.addEventListener("afterprint",()=>{
+      document.body.classList.remove("printing-checklist"); $("checklistPaper")?.remove();
+    });
+    $("shareChecklist").onclose=()=>{ document.body.classList.remove("printing-checklist"); $("checklistPaper")?.remove(); $("shareItems").replaceChildren(); $("shareScheme").textContent=""; };
+    $("revealKey").onclick=()=>{
+      if ($("historyKey").type==="text") { hideRecovery(); return; }
+      $("historyKey").type="text"; $("revealKey").textContent=t("hideCode");
+      $("revealKey").setAttribute("aria-pressed","true");
+    };
+    $("civicHistory").addEventListener("toggle",()=>{ if (!$("civicHistory").open) hideRecovery(); });
+    document.addEventListener("visibilitychange",()=>{ if (document.hidden) hideRecovery(); });
+    const connection=()=>{ $("networkAlert").hidden=navigator.onLine; };
+    window.addEventListener("online",connection); window.addEventListener("offline",connection); connection();
     $("gateOtpForm").onsubmit=e=>{e.preventDefault(); run(challenge ? verifyOtp : startOtp);};
     $("gateFamilyId").oninput=()=>{
       if (challenge || pending) {
         const value=$("gateFamilyId").value;
         clearContext(); $("gateFamilyId").value=value; render();
-      } else message();
+      } else { message(); paintGate(); }
     };
     for (const link of document.querySelectorAll("[data-profile]")) link.onclick=()=>{
       clearContext(); $("gateFamilyId").value="UP-FID-2026-"+link.dataset.profile;

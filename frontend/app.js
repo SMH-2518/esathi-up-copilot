@@ -152,9 +152,9 @@ const UI_STRINGS = {
     step2Title: "Step 2",
     step2Desc: "Audit & Sathi Co-Pilot",
     step3Title: "Step 3",
-    step3Desc: "Review, File & PDFs",
+    step3Desc: "Review and download",
     s1Heading: "UP Family ID (Ek Parivar, Ek Pehchan) Lookup",
-    s1Subheading: "Enter your 12-digit UP Family ID or Ration Card number to proactively discover verified welfare schemes for every household member.",
+    s1Subheading: "Use a sample Family ID to explore the demo. Keep personal records off this prototype.",
     familyIdPlaceholder: "e.g. UP-FID-2026-881942",
     btnVerifyFamily: "Verify Family ID",
     verifyingLabel: "Verifying...",
@@ -242,10 +242,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "Speech recognition is not supported in this browser. Please use the clip button to upload a voice recording.",
     voiceTranscribeError: "Couldn’t transcribe the recording. You can type your question.",
     step3LockedTitle: "Application Filing Locked",
-    step3LockedDesc: "Government of Uttar Pradesh regulations require a 100% Zero-Rejection Pass before an application can be filed on the e-District portal.",
+    step3LockedDesc: "Resolve the document checks to unlock your demo application pack.",
     btnResolveRejections: "Go to Step 2 to Resolve Rejections",
     step3UnlockedHeading: "Pre-Filled UP Welfare Scheme Application",
-    step3UnlockedSub: "All details below have been verified from your uploaded credentials. Review and confirm to file on the simulated UP e-District portal.",
+    step3UnlockedSub: "Review the extracted details before preparing your demo pack. No application is sent to a department.",
     formLblName: "Full Legal Name:",
     formLblScheme: "Target Welfare Scheme:",
     formLblIncome: "Assessed Annual Income:",
@@ -433,9 +433,9 @@ const UI_STRINGS = {
     step2Title: "चरण 2",
     step2Desc: "ऑडिट एवं साथी सहायक",
     step3Title: "चरण 3",
-    step3Desc: "समीक्षा, दाखिला एवं PDF",
+    step3Desc: "जाँचें और डाउनलोड करें",
     s1Heading: "यूपी फैमिली आईडी (एक परिवार, एक पहचान) खोज",
-    s1Subheading: "अपनी 12-अंकों की परिवार पहचान संख्या या राशन कार्ड दर्ज करें और परिवार के सभी सदस्यों के लिए सत्यापित योजनाएँ देखें।",
+    s1Subheading: "डेमो के लिए नमूना परिवार आईडी चुनें। निजी जानकारी दर्ज न करें।",
     familyIdPlaceholder: "उदा. UP-FID-2026-881942",
     btnVerifyFamily: "परिवार पहचान सत्यापित करें",
     verifyingLabel: "सत्यापन हो रहा है...",
@@ -523,10 +523,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "इस ब्राउज़र में वॉइस इनपुट समर्थित नहीं है। कृपया क्लिप बटन से ऑडियो अपलोड करें।",
     voiceTranscribeError: "रिकॉर्डिंग समझ नहीं आई। आप अपना सवाल लिख सकते हैं।",
     step3LockedTitle: "आवेदन दाखिला अभी लॉक है",
-    step3LockedDesc: "उत्तर प्रदेश सरकार के नियमानुसार ई-डिस्ट्रिक्ट पोर्टल पर आवेदन करने से पूर्व 100% अस्वीकृति-मुक्त उत्तीर्ण होना अनिवार्य है।",
+    step3LockedDesc: "डेमो आवेदन पैक के लिए कागज़ों की कमियाँ ठीक करें।",
     btnResolveRejections: "त्रुटि सुधार हेतु चरण 2 पर जाएँ",
     step3UnlockedHeading: "पूर्व-सत्यापित उत्तर प्रदेश योजना आवेदन",
-    step3UnlockedSub: "नीचे दिए गए सभी विवरण आपके अपलोड किए गए प्रमाण पत्रों से सत्यापित हैं। समीक्षा करें और सिमुलेटेड ई-डिस्ट्रिक्ट पर दाखिल करें।",
+    step3UnlockedSub: "डेमो पैक बनाने से पहले विवरण जाँचें। विभाग में आवेदन नहीं भेजा जाता।",
     formLblName: "पूर्ण कानूनी नाम:",
     formLblScheme: "लक्षित कल्याण योजना:",
     formLblIncome: "सत्यापित वार्षिक आय:",
@@ -714,9 +714,9 @@ const UI_STRINGS = {
     step2Title: "चरण 2",
     step2Desc: "जांच आउर साथी सहायक",
     step3Title: "चरण 3",
-    step3Desc: "समीक्षा, जमा आ PDF",
+    step3Desc: "जाँचीं आ डाउनलोड करीं",
     s1Heading: "यूपी परिवार पहचान (एक परिवार, एक पहचान) खोज",
-    s1Subheading: "अपन 12-अंक के परिवार पहचान भा राशन कार्ड दर्ज करीं आउर परिवार खातिर सरकारी योजना के पता लगाईं।",
+    s1Subheading: "डेमो खातिर नमूना परिवार आईडी चुनीं। निजी जानकारी मत भरीं।",
     familyIdPlaceholder: "जइसे UP-FID-2026-881942",
     btnVerifyFamily: "पहचान जांच करीं",
     verifyingLabel: "जांच हो रहल बा...",
@@ -804,10 +804,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "एह ब्राउज़र में बोल के लिखे के सुविधा नइखे। कृपया क्लिप बटन से ऑडियो अपलोड करीं।",
     voiceTranscribeError: "रिकॉर्डिंग समझ में ना आइल। रउआ आपन सवाल लिख सकत बानी।",
     step3LockedTitle: "फार्म जमा कइल अभी बंद बा",
-    step3LockedDesc: "उत्तर प्रदेश सरकार के नियम अनुसार कागजात 100% सही होखे के चाहीं।",
+    step3LockedDesc: "डेमो आवेदन पैक खातिर कागज के कमी ठीक करीं।",
     btnResolveRejections: "कागजात सुधारे खातिर चरण 2 पर जाईं",
     step3UnlockedHeading: "भरल उत्तर प्रदेश सरकारी फार्म",
-    step3UnlockedSub: "रउआ असली कागजात से जांच हो गइल बा। ई-डिस्ट्रिक्ट पोर्टल पर जमा करीं।",
+    step3UnlockedSub: "डेमो पैक बनावे से पहिले जानकारी जाँचीं। आवेदन विभाग में ना जाई।",
     formLblName: "पूरा नाम:",
     formLblScheme: "सरकारी योजना:",
     formLblIncome: "सालाना कमाई:",
@@ -995,9 +995,9 @@ const UI_STRINGS = {
     step2Title: "दूसर चरण",
     step2Desc: "पड़ताल अउर साथी",
     step3Title: "तीसर चरण",
-    step3Desc: "समीक्षा, दाखिला अउर PDF",
+    step3Desc: "जाँचौ अउर डाउनलोड करौ",
     s1Heading: "यूपी परिवार पहचान (एक परिवार, एक पहचान) खोज",
-    s1Subheading: "अपन परिवार पहचान संख्या दर्ज कीन जाय और सरकारी योजनान के लाभ पाइन जाय।",
+    s1Subheading: "डेमो खातिर नमूना परिवार आईडी चुनौ। निजी जानकारी न भरौ।",
     familyIdPlaceholder: "जइसे UP-FID-2026-881942",
     btnVerifyFamily: "पहचान जांचौ",
     verifyingLabel: "जांच होत अहइ...",
@@ -1085,10 +1085,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "ई ब्राउज़र मा बोल के लिखे के सुविधा नाहीं बाटै। कृपया क्लिप बटन से ऑडियो अपलोड करा।",
     voiceTranscribeError: "रिकॉर्डिंग समझ मा नाहीं आइ। आप आपन सवाल लिखि सकत हय।",
     step3LockedTitle: "आवेदन दाखिला अबहीं बंद बाटै",
-    step3LockedDesc: "उत्तर प्रदेश सरकार के नियमानुसार कागजात 100% सही होवे का चाही।",
+    step3LockedDesc: "डेमो आवेदन पैक खातिर कागज की कमी ठीक करौ।",
     btnResolveRejections: "कागजात सुधारे बदे चरण 2 पर जावा",
     step3UnlockedHeading: "सत्यापित उत्तर प्रदेश सरकारी फार्म",
-    step3UnlockedSub: "सारे कागजात जांच लीन गये अहइं। ई-डिस्ट्रिक्ट पोर्टल पर सीधे दाखिल करा।",
+    step3UnlockedSub: "डेमो पैक बनावै से पहिले जानकारी जाँचौ। आवेदन विभाग मा नाहीं जाई।",
     formLblName: "पूरा नाम:",
     formLblScheme: "सरकारी योजना:",
     formLblIncome: "सालाना आमदनी:",
@@ -1276,9 +1276,9 @@ const UI_STRINGS = {
     step2Title: "مرحلہ ۲",
     step2Desc: "جانچ اور ساتھی معاون",
     step3Title: "مرحلہ ۳",
-    step3Desc: "جائزہ، ادخال اور PDF",
+    step3Desc: "جائزہ اور ڈاؤن لوڈ",
     s1Heading: "یو پی فیملی آئی ڈی (ایک خاندان، ایک شناخت) تلاش",
-    s1Subheading: "اپنا ۱۲ ہندسی فیملی شناختی کارڈ درج کریں اور خاندان کے ہر رکن کے لیے مستحق اسکیمیں تلاش کریں۔",
+    s1Subheading: "ڈیمو کے لیے نمونہ فیملی آئی ڈی چنیں۔ ذاتی معلومات درج نہ کریں۔",
     familyIdPlaceholder: "مثال: UP-FID-2026-881942",
     btnVerifyFamily: "فیملی آئی ڈی تصدیق کریں",
     verifyingLabel: "تصدیق جاری ہے...",
@@ -1366,10 +1366,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "اس براؤزر میں آواز کی شناخت دستیاب نہیں ہے۔ براہ کرم کلپ بٹن سے آڈیو اپ لوڈ کریں۔",
     voiceTranscribeError: "ریکارڈنگ سمجھ نہیں آئی۔ آپ اپنا سوال لکھ سکتے ہیں۔",
     step3LockedTitle: "درخواست کا ادخال فی الحال مقفل ہے",
-    step3LockedDesc: "اتر پردیش حکومت کے قواعد کے تحت ای-ڈسٹرکٹ پورٹل پر جمع کرانے سے قبل ۱۰۰٪ تصدیق لازمی ہے۔",
+    step3LockedDesc: "ڈیمو درخواست کے لیے کاغذات کی خامیاں درست کریں۔",
     btnResolveRejections: "اصلاح کے لیے مرحلہ ۲ پر جائیں",
     step3UnlockedHeading: "پیشگی تصدیق شدہ سرکاری درخواست",
-    step3UnlockedSub: "تمام تفصیلات آپ کی دستاویزات سے تصدیق شدہ ہیں۔ سمیولیٹڈ ای-ڈسٹرکٹ پر جمع کرائیں۔",
+    step3UnlockedSub: "ڈیمو پیک بنانے سے پہلے تفصیل دیکھیں۔ درخواست محکمے کو نہیں بھیجی جاتی۔",
     formLblName: "مکمل قانونی نام:",
     formLblScheme: "مطلوبہ فلاحی اسکیم:",
     formLblIncome: "تصدیق شدہ سالانہ آمدنی:",
@@ -1972,6 +1972,10 @@ function setupLanguageSwitcher() {
     if (!button) return;
     choose(button.value);
     dialog.close();
+    if (document.getElementById("welcomeVoice").checked && !state.voiceGuideEnabled) {
+      // The existing language event announces the newly localized step.
+      queueMicrotask(()=>document.getElementById("voiceGuideToggleBtn").click());
+    }
     select.focus({ preventScroll: true });
   });
   // A language choice applies to the entire current visit, including history
@@ -2105,7 +2109,7 @@ async function switchLanguage(langCode) {
     }
   }
 
-  document.title = strings.portalHeading;
+  document.title = strings.portalHeading + " · " + CIVIC_COPY.previewTag[CIVIC_LANGUAGES.indexOf(state.targetLang)];
   document.dispatchEvent(new Event("civic-language"));
   for (const option of document.getElementById("directSchemeSelect").options) {
     const scheme = state.schemesList.find(item => item.scheme_id === option.value);
@@ -2174,7 +2178,8 @@ function speakGuidedPrompt(text, force = false) {
   if (!prompt) return;
   if (state.voiceGuideEnabled) state.lastVoicePrompt = prompt;
   document.getElementById("html5AudioPlayer")?.pause();
-  guidePlayer?.play(prompt, state.targetLang);
+  guidePlayer?.play(spokenGuideText(prompt, state.targetLang), state.targetLang,
+    Number(document.getElementById("voiceSpeed").value));
 }
 
 function announceCurrentStepVoice(stepNum = state.currentStep) {
@@ -2201,6 +2206,15 @@ function setupVoiceGuideControls() {
   const replay = document.getElementById("voiceGuideReplayBtn");
   const stop = document.getElementById("voiceGuideStopBtn");
   const status = document.getElementById("voiceGuideStatus");
+  const panel = document.getElementById("voicePanel");
+  const progress = document.getElementById("voiceProgress");
+  const speed = document.getElementById("voiceSpeed");
+  let phaseName = "idle", position = "";
+  const copy = key => CIVIC_COPY[key][CIVIC_LANGUAGES.indexOf(state.targetLang)];
+  speed.onchange = () => {
+    if (state.voiceGuideEnabled && state.lastVoicePrompt) speakGuidedPrompt(state.lastVoicePrompt);
+    else if (phaseName!=="idle") stopGuidedSpeech();
+  };
   function syncUi() {
     const on = state.voiceGuideEnabled;
     const strings = UI_STRINGS[state.targetLang] || UI_STRINGS.en;
@@ -2209,17 +2223,24 @@ function setupVoiceGuideControls() {
     toggle.title = label.textContent;
     replay.title = strings.replay;
     stop.title = strings.stopAudio;
+    panel.hidden = !on && phaseName === "idle";
+    panel.dataset.phase = phaseName;
+    progress.textContent = phaseName === "speaking" ? copy("speakingNow")+position
+      : phaseName === "loading" ? copy("loadingVoice") : phaseName==="unavailable" ? "" : copy("guideReady");
     replay.classList.toggle("hidden", !on);
     stop.classList.toggle("hidden", !on && !toggle.hasAttribute("data-speaking") && !toggle.hasAttribute("aria-busy") && status.hidden);
   }
   guidePlayer = createGuidePlayer(window.speechSynthesis, window.SpeechSynthesisUtterance, (phase, text) => {
+    phaseName = phase;
     toggle.toggleAttribute("data-speaking", phase === "speaking");
     if (phase === "loading") toggle.setAttribute("aria-busy","true");
     else toggle.removeAttribute("aria-busy");
     status.hidden = phase !== "unavailable";
     status.textContent = status.hidden ? "" : CIVIC_COPY.voiceUnavailable[CIVIC_LANGUAGES.indexOf(state.targetLang)] + " " + text;
     syncUi();
-  }, createServerVoice());
+  }, createServerVoice(), (_, index, count) => {
+    position = count > 1 ? " · "+index+" / "+count : "";
+  });
   toggle.addEventListener("click", () => {
     state.voiceGuideEnabled = !state.voiceGuideEnabled;
     syncUi();

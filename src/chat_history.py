@@ -1,5 +1,6 @@
 """Opt-in text conversations, scoped to a verified member and a private recovery code."""
 
+import base64
 from hashlib import sha256
 import hmac
 import json
@@ -11,7 +12,7 @@ import time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from pydantic import BaseModel, Field
 
 from src.database import transaction
@@ -93,20 +94,45 @@ def database(write=False):
     return transaction(path, _initialize, "Saved chat history is temporarily unavailable.", write=write)
 
 
-def read_chat(key):
+def _vault(code, key, field):
+    # Recovery codes have 192 random bits. A database dump contains only the
+    # lookup hash and a copy of the code sealed with the browser's device key.
+    material = hmac.digest(code.encode(), f"esathi-v1/{key}/{field}".encode(), "sha256")
+    return Fernet(base64.urlsafe_b64encode(material))
+
+
+def _seal(code, key, field, value):
+    payload = json.dumps(value, ensure_ascii=False).encode()
+    return "enc1:" + _vault(code, key, field).encrypt(payload).decode()
+
+
+def _open(code, key, field, raw):
+    if not raw.startswith("enc1:"):
+        return json.loads(raw) if field == "exchanges" else raw
+    try:
+        return json.loads(_vault(code, key, field).decrypt(raw[5:].encode()))
+    except (InvalidToken, ValueError, UnicodeError):
+        raise HTTPException(409, "Unable to verify the saved conversation.") from None
+
+
+def _protected(code, key, entries, title):
+    return _seal(code, key, "exchanges", entries), _seal(code, key, "title", title)
+
+
+def read_chat(key, code):
     with database() as (execute, _):
         row = execute("SELECT exchanges FROM esathi_chats WHERE chat_key=?", (key,)).fetchone()
-    return json.loads(row[0]) if row else None
+    return _open(code, key, "exchanges", row[0]) if row else None
 
 
-def append_exchange(key, question, answer, turn_id, lang="en", translations=None, *, model_opening=None, translated_bullets=None):
+def append_exchange(key, question, answer, turn_id, lang="en", translations=None, *, code, model_opening=None, translated_bullets=None):
     with database(write=True) as (execute, lock):
         row = execute("SELECT exchanges,summary_title FROM esathi_chats WHERE chat_key=?" + lock, (key,)).fetchone()
         if not row:
             return None
-        entries = json.loads(row[0])
+        entries = _open(code, key, "exchanges", row[0])
         if turn_id and any(e.get("id") == turn_id for e in entries):
-            return row[1] or summarize_chat(entries)
+            return _open(code, key, "title", row[1]) if row[1] else summarize_chat(entries)
         entries.append({"question": question[:1000], "answer": answer[:4000], "id": turn_id, "lang": lang})
         if model_opening:
             entries[-1]["model_opening"] = model_opening
@@ -116,7 +142,7 @@ def append_exchange(key, question, answer, turn_id, lang="en", translations=None
             entries[-1]["translations"] = {code: view["reply"][:4000] for code, view in translations.items() if code != lang}
         entries = entries[-LIMIT:]
         title = summarize_chat(entries)
-        execute("UPDATE esathi_chats SET exchanges=?,summary_title=? WHERE chat_key=?", (json.dumps(entries, ensure_ascii=False), title, key))
+        execute("UPDATE esathi_chats SET exchanges=?,summary_title=? WHERE chat_key=?", (*_protected(code, key, entries, title), key))
         execute("UPDATE esathi_chat_links SET updated=? WHERE chat_key=?", (time.time_ns(), key))
     return title
 
@@ -144,7 +170,7 @@ def history(req: HistoryRequest, request: Request, response: Response):
         code = None
     if req.action == "load" and not known_device and not code:
         return {"saved": False, "exchanges": [], "chats": []}
-    with database(write=True) as (execute, _):
+    with database(write=True) as (execute, lock):
         if req.action == "open" or (req.action == "delete" and req.chat_id):
             link = execute("SELECT sealed_code FROM esathi_chat_links WHERE owner=? AND chat_key=?",
                            (owner, req.chat_id)).fetchone()
@@ -157,11 +183,15 @@ def history(req: HistoryRequest, request: Request, response: Response):
             entries = [item.for_storage() for item in req.exchanges] if req.action == "save" else []
             title = summarize_chat([dict(e, lang=req.target_lang) for e in entries])
             execute("INSERT INTO esathi_chats(chat_key,exchanges,summary_title) VALUES (?,?,?)",
-                    (key, json.dumps(entries, ensure_ascii=False), title))
+                    (key, *_protected(code, key, entries, title)))
         else:
             key = chat_key(fid, mid, code) if code else ""
-            row = execute("SELECT exchanges FROM esathi_chats WHERE chat_key=?", (key,)).fetchone()
-            entries = json.loads(row[0]) if row else None
+            row = execute("SELECT exchanges FROM esathi_chats WHERE chat_key=?" + lock, (key,)).fetchone()
+            entries = _open(code, key, "exchanges", row[0]) if row else None
+            if entries is not None and req.action != "delete" and not row[0].startswith("enc1:"):
+                # Migrate a legacy conversation only when its owner opens it.
+                execute("UPDATE esathi_chats SET exchanges=?,summary_title=? WHERE chat_key=?",
+                        (*_protected(code, key, entries, summarize_chat(entries)), key))
             if entries is None and req.action in ("resume", "open"):
                 raise HTTPException(404, "That chat does not match this member.")
             if req.action == "delete":
@@ -172,17 +202,15 @@ def history(req: HistoryRequest, request: Request, response: Response):
             execute("""INSERT INTO esathi_chat_links(owner,chat_key,sealed_code,title,updated)
                        VALUES (?,?,?,?,?) ON CONFLICT (owner,chat_key) DO NOTHING""",
                     (owner, key, cipher.encrypt(code.encode()).decode(), "", time.time_ns()))
-        # Upgrade titles from the older first-question format once per chat.
-        legacy = execute("""SELECT c.chat_key,c.exchanges FROM esathi_chat_links l
-                            JOIN esathi_chats c ON c.chat_key=l.chat_key
-                            WHERE l.owner=? AND c.summary_title IS NULL""", (owner,))
-        for legacy_key, raw in legacy:
-            execute("UPDATE esathi_chats SET summary_title=? WHERE chat_key=? AND summary_title IS NULL",
-                    (summarize_chat(json.loads(raw)), legacy_key))
-        chats = [{"id": row[0], "title": row[1]} for row in execute(
-            """SELECT c.chat_key,c.summary_title FROM esathi_chat_links l JOIN esathi_chats c ON l.chat_key=c.chat_key
-               WHERE l.owner=? ORDER BY l.updated DESC,c.chat_key""",
-            (owner,)).fetchall()]
+        chats = []
+        for chat_id, title, sealed in execute(
+            """SELECT c.chat_key,c.summary_title,l.sealed_code FROM esathi_chat_links l
+               JOIN esathi_chats c ON l.chat_key=c.chat_key
+               WHERE l.owner=? ORDER BY l.updated DESC,c.chat_key""", (owner,)).fetchall():
+            if title and title.startswith("enc1:"):
+                chat_code = cipher.decrypt(sealed.encode()).decode()
+                title = _open(chat_code, chat_id, "title", title)
+            chats.append({"id": chat_id, "title": title or summarize_chat([])})
     if entries is None:
         response.delete_cookie(cookie, path="/api")
         return {"saved": False, "exchanges": [], "chats": chats}

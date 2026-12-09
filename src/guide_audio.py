@@ -4,6 +4,8 @@ The native synthesizer is process-global. Each bounded request runs in a
 short-lived child, with plain UTF-8 on stdin and no transcript on disk.
 """
 import ctypes as c
+from concurrent.futures import Future
+from hashlib import sha256
 import io
 import subprocess
 import sys
@@ -13,10 +15,35 @@ from pathlib import Path
 
 VOICES = {"en": "en", "hi": "hi", "bho": "hi", "awa": "hi", "ur": "ur"}
 _slots = threading.BoundedSemaphore(2)
+_pending = {}
+_lock = threading.Lock()
 
 
 def render_chunk(text, lang):
-    if not _slots.acquire(timeout=0.8):
+    # Only simultaneous identical requests share a worker. No completed audio or
+    # prompt survives in the map, including when synthesis fails.
+    key = (lang, sha256(text.encode()).digest())
+    with _lock:
+        job = _pending.get(key)
+        owner = job is None
+        if owner:
+            job = _pending[key] = Future()
+    if not owner:
+        return job.result(timeout=8)
+    try:
+        data = _render(text, lang)
+        job.set_result(data)
+        return data
+    except Exception as exc:
+        job.set_exception(exc)
+        raise
+    finally:
+        with _lock:
+            _pending.pop(key, None)
+
+
+def _render(text, lang):
+    if not _slots.acquire(timeout=1.2):
         raise TimeoutError("Speech busy")
     try:
         result = subprocess.run(

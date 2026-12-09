@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UP Family ID Citizen Co-Pilot | Government of Uttar Pradesh</title>
+  <title>e-Sathi | UP Family ID demonstration</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- GIGW 3.0 & Custom Stylesheet -->
   <link rel="stylesheet" href="/styles.css?v=18">
-  <link rel="stylesheet" href="/static/civic.css?v=10">
+  <link rel="stylesheet" href="/static/civic.css?v=11">
 </head>
 <body data-workspace="citizen" class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
@@ -18,6 +18,10 @@
       <h1 id="languageWelcomeTitle" lang="hi" tabindex="-1" autofocus>अपनी भाषा चुनें</h1>
       <p><span lang="en">Choose your language</span><span aria-hidden="true">·</span><span lang="ur" dir="rtl">اپنی زبان منتخب کریں</span></p>
     </header>
+    <label class="welcome-listen">
+      <input type="checkbox" id="welcomeVoice">
+      <span lang="hi">आवाज़ से मदद</span><span lang="en">Voice guide</span><span lang="ur" dir="rtl">صوتی مدد</span>
+    </label>
     <div class="language-choices">
       <button type="button" value="hi"><strong lang="hi">हिन्दी</strong><small lang="en">Hindi</small></button>
       <button type="button" value="bho"><strong lang="bho">भोजपुरी</strong><small lang="en">Bhojpuri</small></button>
@@ -39,7 +43,7 @@
       </div>
 
       <!-- Accessibility Utilities & Language Switcher -->
-      <div class="flex items-center space-x-3 text-xs">
+      <div class="flex items-center space-x-3 text-xs portal-tools">
 
         <!-- Font Scaler A- | A | A+ -->
         <div class="flex items-center bg-white border border-slate-300 rounded overflow-hidden shadow-sm" aria-label="Font Size Adjuster">
@@ -59,8 +63,7 @@
             <svg class="w-3.5 h-3.5 text-[#1D0A69]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
             <span id="voiceGuideLabel">Voice Guide: OFF</span>
           </button>
-          <button type="button" id="voiceGuideReplayBtn" class="hidden px-2 py-1 bg-indigo-50 border border-indigo-200 rounded text-[11px] font-bold text-[#1D0A69] hover:bg-indigo-100" title="Replay last spoken guidance"><span data-i18n="replay">Replay</span></button>
-          <button type="button" id="voiceGuideStopBtn" class="hidden px-2 py-1 bg-red-50 border border-red-200 rounded text-[11px] font-bold text-red-700 hover:bg-red-100" title="Stop spoken guidance"><span data-i18n="stopAudio">Stop</span></button>
+
         </div>
 
         <!-- Trimmed Language Switcher: 5 fully localized languages -->
@@ -76,7 +79,7 @@
         </div>
       </div>
     </div>
-    <p id="voiceGuideStatus" role="status" aria-live="polite" hidden></p>
+
   </header>
 
   <!-- 3. Crisp White Masthead with UP Government Crest (Streamlined Single-Row Height) -->
@@ -117,33 +120,46 @@
     <button id="operatorMode" type="button" aria-pressed="false" data-civic="operator">CSC Operator Workbench</button></div>
   </nav>
 
+  <section id="voicePanel" hidden>
+    <div class="voice-console">
+      <span id="voiceProgress" role="status"></span>
+      <label><span data-civic="speechRate">Voice speed</span>
+        <select id="voiceSpeed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.15">1.15×</option></select>
+      </label>
+          <button type="button" id="voiceGuideReplayBtn" class="hidden px-2 py-1 bg-indigo-50 border border-indigo-200 rounded text-[11px] font-bold text-[#1D0A69] hover:bg-indigo-100" title="Replay last spoken guidance"><span data-i18n="replay">Replay</span></button>
+          <button type="button" id="voiceGuideStopBtn" class="hidden px-2 py-1 bg-red-50 border border-red-200 rounded text-[11px] font-bold text-red-700 hover:bg-red-100" title="Stop spoken guidance"><span data-i18n="stopAudio">Stop</span></button>
+    </div>
+    <p id="voiceGuideStatus" role="status" aria-live="polite" hidden></p>
+  </section>
+  <p id="networkAlert" role="status" data-civic="offlineNote" hidden></p>
   <main id="civicWorkspace" tabindex="-1">
     <section id="verificationGate" aria-labelledby="gateTitle">
       <div class="gate-assurance">
-        <div class="gate-heading"><p data-gate="portal">UP Citizen Identity &amp; DigiLocker Verification Portal</p>
-          <h2 id="gateTitle" data-gate="title">Unified Citizen Welfare Access</h2>
-          <p data-gate="sub">UP Family ID • e-KYC OTP • DigiLocker Consent</p></div>
+        <div class="gate-heading"><p data-civic="previewTag">UP Citizen Identity &amp; DigiLocker Verification Portal</p>
+          <h2 id="gateTitle" data-civic="findSupport">Unified Citizen Welfare Access</h2>
+          <p data-civic="heroHelp">UP Family ID • e-KYC OTP • DigiLocker Consent</p></div>
         <ol class="assurance-steps">
-          <li><strong data-gate="first">Verify UP Family ID &amp; Mobile OTP</strong><p data-gate="firstHelp">Retrieve the household roster, age, gender and masked identity status.</p></li>
-          <li><strong data-gate="second">Connect DigiLocker (OAuth 2.0 Consent)</strong><p data-gate="secondHelp">Authorize available e-District caste and income certificates for the selected member.</p></li>
-          <li><strong data-gate="third">Launch e-Sathi Copilot</strong><p data-gate="thirdHelp">Prepare official application packs for ready schemes. Upload missing papers such as a fee receipt, marksheet, passbook or Khatauni at the end.</p></li>
+          <li><strong data-civic="checkFamily">Verify UP Family ID &amp; Mobile OTP</strong><p data-civic="familyHint">Retrieve the household roster, age, gender and masked identity status.</p></li>
+          <li><strong data-civic="paperChoice">Connect DigiLocker (OAuth 2.0 Consent)</strong><p data-civic="paperHint">Authorize available e-District caste and income certificates for the selected member.</p></li>
+          <li><strong data-civic="prepareTitle">Launch e-Sathi Copilot</strong><p data-civic="prepareHint">Prepare official application packs for ready schemes. Upload missing papers such as a fee receipt, marksheet, passbook or Khatauni at the end.</p></li>
         </ol>
         <p class="gate-compliance" data-gate="compliance">Local document masking • Optional saved chat history</p>
       </div>
       <div class="gate-card">
         <h2 data-gate="verifyTitle">Verify your household</h2>
-        <button type="button" id="gateResume" data-civic="continueSaved" class="gate-secondary">Continue saved chat</button>
+        <div class="gate-progress" aria-hidden="true"><i></i><i></i><i></i></div>
         <p id="gateResumeHint" role="status" data-civic="verifyToResume" hidden>Verify your Family ID and select the member whose chat you saved.</p>
-        <p class="gate-demo-note" id="gateDemoNote" data-civic="demoOnly">Demo only. Use a sample ID, not your personal details.</p>
+        <div class="demo-row"><p class="gate-demo-note" id="gateDemoNote" data-civic="demoOnly"></p>
+          <button type="button" id="useSample" data-civic="trySample"></button></div>
         <form id="gateOtpForm">
           <div class="gate-step"><div class="gate-number" aria-hidden="true">1</div><div>
             <label for="gateFamilyId" data-gate="fid">UP Family ID</label>
-            <input id="gateFamilyId" aria-describedby="gateDemoNote" required maxlength="40" autocomplete="off" placeholder="UP-FID-2026-881942" dir="ltr"></div></div>
+            <input id="gateFamilyId" spellcheck="false" autocapitalize="characters" aria-describedby="gateDemoNote" required maxlength="40" autocomplete="off" placeholder="UP-FID-2026-881942" dir="ltr"></div></div>
           <div class="gate-step"><div class="gate-number" aria-hidden="true">2</div><div>
-            <h3 data-gate="identity">Identity e-KYC &amp; Registered Mobile OTP</h3>
-            <label class="small-label" for="gateIdentity" data-gate="masked">Identity Reference (Masked e-KYC — [Aadhaar Redacted] Sandbox)</label>
-            <input id="gateIdentity" readonly placeholder="[Aadhaar Redacted]" aria-readonly="true">
-            <button type="button" class="gate-secondary" id="gateSend" data-gate="send">Send OTP</button>
+            <h3 data-civic="finishOtp">Identity e-KYC &amp; Registered Mobile OTP</h3>
+            <details class="identity-note"><summary data-civic="identityType">e-KYC</summary><label class="small-label" for="gateIdentity" data-gate="masked">Identity Reference (Masked e-KYC — [Aadhaar Redacted] Sandbox)</label>
+            <input id="gateIdentity" readonly tabindex="-1" placeholder="[Aadhaar Redacted]" aria-readonly="true"></details>
+            <button type="button" class="gate-secondary" id="gateSend" data-civic="getDemo">Send OTP</button>
             <div id="gateOtpFields" hidden><label for="gateOtp" data-gate="otp">Six-digit OTP</label>
               <div class="gate-inline"><input id="gateOtp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" dir="ltr" aria-describedby="gateHint">
               <button type="submit" class="gate-secondary" id="gateVerify" data-gate="verify">Verify OTP</button></div>
@@ -151,14 +167,15 @@
             <span class="gate-success" id="gateVerified" hidden data-gate="verified">✓ Family ID &amp; OTP Verified</span></div></div>
         </form>
         <div class="gate-step"><div class="gate-number" aria-hidden="true">3</div><div>
-          <h3 data-gate="docs">DigiLocker connection (MeriPehchaan OAuth 2.0)</h3>
+          <h3 data-civic="optionalDocs">DigiLocker connection (MeriPehchaan OAuth 2.0)</h3>
           <div id="gateMemberField" hidden><label for="gateMember" class="small-label" data-gate="forMember">Member authorizing records</label><select id="gateMember"></select></div>
-          <button type="button" id="gateConnect" class="gate-secondary" data-gate="connect" disabled>Connect DigiLocker (OAuth 2.0)</button>
+          <button type="button" id="gateConnect" class="gate-secondary" data-gate="connect" disabled>Connect DigiLocker</button>
           <span class="gate-success" id="gateConnected" hidden data-gate="connected">✓ DigiLocker Connected (Verified e-District Docs)</span>
-          <button type="button" class="gate-link" id="gateSkip" data-gate="skip" disabled>Skip DigiLocker for now (upload physical documents later)</button>
+          <button type="button" class="gate-link" id="gateSkip" data-gate="skip" disabled>Add photos later</button>
           <div id="gateInline"></div></div></div>
         <p id="gateStatus" role="status" aria-live="polite"></p>
         <button type="button" id="gateContinue" class="gate-primary" data-gate="continue" disabled>Continue to e-Sathi Copilot →</button>
+        <button type="button" id="gateResume" data-civic="continueSaved" class="gate-link">Continue saved chat</button>
         <div class="gate-profiles"><span data-gate="profiles">Demo citizen profiles:</span>
           <button type="button" data-profile="881942">Ram Prasad · Lucknow</button>
           <button type="button" data-profile="410285">Harihar Ram · Varanasi</button>
@@ -187,16 +204,18 @@
       </aside>
       <section class="civic-chat" aria-labelledby="assistantName">
         <header class="chat-head"><span class="assistant-mark" aria-hidden="true" data-civic="assistantInitial">S</span><div><h2 id="assistantName" data-civic="assistant">e-Sathi Assistant</h2><p data-civic="service">Household welfare guidance</p></div>
+          <button type="button" id="sessionExit" data-civic="exitSafe"></button>
           <button type="button" id="chatContinue" class="civic-secondary" aria-controls="historyResume" data-civic="historyResume">Resume chat</button>
         </header>
           <details id="civicHistory"><summary data-civic="historyTitle">Chat history</summary>
             <fieldset id="historyControls"><p data-civic="historyInfo">Save the latest 50 questions and replies. Keep your private recovery code to continue on another device.</p>
+              <p data-civic="safeChat"></p>
               <form id="historyResume"><label for="historyCode" data-civic="enterHistoryCode">Enter the recovery code for the chat you want to open</label>
                 <input id="historyCode" type="password" maxlength="80" autocomplete="off" required>
                 <button class="civic-secondary" data-civic="historyResume">Resume chat</button>
               </form>
               <div id="historySaved" hidden><label for="historyKey" data-civic="currentHistoryCode">This chat’s private recovery code</label>
-                <input id="historyKey" readonly autocomplete="off">
+                <input id="historyKey" type="password" readonly autocomplete="off"><button id="revealKey" type="button" aria-pressed="false" data-civic="showCode" class="civic-secondary"></button>
                 <button id="historyDelete" type="button" class="civic-secondary" data-civic="historyDelete">Delete saved chat</button>
               </div>
             </fieldset>
@@ -206,6 +225,7 @@
         <fieldset id="civicNextSteps" aria-labelledby="civicNextLabel" hidden>
           <div class="next-heading">
             <label for="civicNextScheme" id="civicNextLabel"></label>
+            <button type="button" id="openChecklist" data-civic="helpSlip"></button>
             <button type="button" id="listenNext">
               <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
@@ -227,6 +247,13 @@
           <button class="civic-primary" type="submit" data-civic="send">Send</button></form>
       </section>
     </div>
+    <dialog id="shareChecklist" aria-labelledby="checklistTitle">
+      <h2 data-civic="helpSlip" id="checklistTitle"></h2>
+      <p data-civic="helpIntro"></p><h3 id="shareScheme"></h3>
+      <div id="shareItems"></div><p data-civic="noFiling" class="filing-note"></p>
+      <div class="civic-actions"><button id="printChecklist" type="button" class="civic-primary" data-civic="printList"></button>
+        <button type="button" class="civic-secondary" id="closeChecklist" data-civic="close"></button></div>
+    </dialog>
     <dialog id="civicTraceDialog"><div class="trace-head"><h2 data-i18n="btnTraceLabel">Technical Audit Trace</h2><button type="button" id="closeCivicTrace" data-civic="close">Close</button></div><div id="civicTraceBody"></div></dialog>
     <p class="citizen-notice" data-gate="notice">Prototype for assisted filing • Uses synthetic records • No submission to a live government portal</p>
   </main>
@@ -786,7 +813,7 @@
           <div class="step-circle w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm border-2 flex-shrink-0">3</div>
           <div>
             <div id="step3Title" data-i18n="step3Title" class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 3</div>
-            <div id="step3Desc" data-i18n="step3Desc" class="text-xs sm:text-sm font-semibold text-slate-800">Review, File &amp; PDFs</div>
+            <div id="step3Desc" data-i18n="step3Desc" class="text-xs sm:text-sm font-semibold text-slate-800">Review and download</div>
           </div>
         </button>
 
@@ -807,7 +834,7 @@
           <span data-i18n="s1Heading">UP Family ID (Ek Parivar, Ek Pehchan) Lookup</span>
         </h2>
         <p id="s1Subheading" data-i18n="s1Subheading" class="text-sm text-slate-600 mb-6">
-          Enter your 12-digit UP Family ID or Ration Card number to proactively discover verified welfare schemes for every household member.
+          Use a sample Family ID to explore the demo. Keep personal records off this prototype.
         </p>
 
         <!-- Input & Verification CTA (Starts Empty on Initial Load) -->
@@ -1092,7 +1119,7 @@
         <svg class="w-10 h-10 mx-auto mb-2 text-amber-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
         <h3 class="font-bold text-base text-amber-900 mb-1" data-i18n="step3LockedTitle">Application Filing Locked</h3>
         <p class="text-xs sm:text-sm text-amber-800 max-w-md mx-auto mb-4" data-i18n="step3LockedDesc">
-          Government of Uttar Pradesh regulations require a 100% Zero-Rejection Pass before an application can be filed on the e-District portal.
+          Resolve the document checks to unlock your demo application pack.
         </p>
         <button onclick="switchStep(2)" class="px-5 py-2 bg-amber-700 text-white font-bold text-xs rounded-lg hover:bg-amber-800" data-i18n="btnResolveRejections">
           Go to Step 2 to Resolve Rejections
@@ -1683,9 +1710,9 @@
   </div>
 
   <!-- Frontend JavaScript -->
-  <script src="/static/voice-guide.js?v=2"></script>
-  <script src="/app.js?v=19"></script>
-  <script src="/static/civic-i18n.js?v=10"></script>
-  <script src="/static/civic.js?v=15"></script>
+  <script src="/static/voice-guide.js?v=3"></script>
+  <script src="/app.js?v=20"></script>
+  <script src="/static/civic-i18n.js?v=11"></script>
+  <script src="/static/civic.js?v=16"></script>
 </body>
 </html>
