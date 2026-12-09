@@ -105,18 +105,6 @@ body {
   pointer-events: none;
 }
 
-.carousel-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 9999px;
-  background-color: rgba(255, 255, 255, 0.35);
-  transition: all 0.25s ease;
-}
-.carousel-dot.active {
-  width: 24px;
-  background-color: #38BDF8;
-}
-
 /* Custom Dropzones */
 .dropzone-container {
   border: 2px dashed #CBD5E1;
@@ -321,14 +309,7 @@ body {
   height: auto;
 }
 
-/* White carousel dots inside Fold 2 */
-#schemesCarousel .carousel-dot {
-  background-color: #CBD5E1;
-}
-#schemesCarousel .carousel-dot.active {
-  background-color: #D92332;
-  width: 24px;
-}
+
 
 /* RTL logical overrides for floating controls */
 [dir="rtl"] .scroll-top-btn {

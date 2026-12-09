@@ -6,13 +6,13 @@
 
 const UI_STRINGS = {
   en: {
-    auditRetry: "The audit could not finish. Your documents are ready to retry.",
+    auditRetry: "The check could not finish. Your files are ready to retry.",
     noSchemeFound: "No matching scheme found. Try its name or a different keyword.",
     certExpired: "Income Cert Expired (> 3 yrs)",
     certValid: "Income Cert Active (<= 3 yrs)",
     otherSite: "AgriStack / MSME Link",
     officialSite: "Official Website",
-    applyPortal: "Direct Apply Portal",
+    applyPortal: "Where to apply",
     certificateRuleCriteria: "Income & Caste valid 3.0 yrs from issue",
     certificateRule: "UP certificate rules",
     up_vishwakarma_2Criteria: "25 Trades, 24-Mo Toolkit Cooldown",
@@ -37,76 +37,76 @@ const UI_STRINGS = {
     up_post_matric_sc_st: "UP Post-Matric Scholarship (SC/ST)",
     up_post_matric_obcCriteria: "Income <= ₹2,00,000, Post-Class 10",
     up_post_matric_obc: "UP Post-Matric Scholarship (OBC)",
-    expiredAudit: "Your audit session expired. Please select your files again and run the audit.",
-    loadingServer: "Waking backend server...",
-    loadingFamilies: "Loading 20 UP Sandbox Households...",
+    expiredAudit: "Your files have expired. Choose them again to repeat the check.",
+    loadingServer: "Getting ready…",
+    loadingFamilies: "Loading sample families…",
     loadingSlots: "Loading required documents...",
     applicant: "Citizen Applicant",
-    maskStage: "1. Edge PII Masking",
-    blurStage: "2. Regional 4×4 Blur Scan",
-    ocrStage: "3. Concurrent Vision OCR",
-    ruleStage: "4. Statutory Rules & Matrix",
-    kitFiles: "Contains 00_Filled_Application_Form.pdf + exact-order KB-capped scans",
-    kitForm: "Devanagari-safe official section replica + numbered Enclosures checklist",
-    copyHelp: "Fields ordered identically to the official government online portal sections for zero-typo 1-click entry.",
-    zipShort: "Portal-Ready ZIP",
-    anotherQuestion: "Need to audit another household member or verify a different UP Family ID?",
+    maskStage: "1. Hide ID numbers",
+    blurStage: "2. Check photo quality",
+    ocrStage: "3. Read the documents",
+    ruleStage: "4. Check scheme rules",
+    kitFiles: "Your filled form and supporting documents in one file",
+    kitForm: "Your filled form and a list of papers to attach",
+    copyHelp: "Copy these details into the department form. Check each one before you apply.",
+    zipShort: "All files (ZIP)",
+    anotherQuestion: "Check another family member or use a different Family ID?",
     listening: "Listening... Speak now in Hindi or English",
-    preflight: "Pre-Flight",
-    vision: "Vision OCR",
-    rulesLabel: "Symbolic Rules",
-    retained: "Audit access window",
-    privacyProof: "Responsible AI & Edge Privacy Proof — What the AI Actually Saw",
+    preflight: "Photo check",
+    vision: "Reading documents",
+    rulesLabel: "Scheme rules",
+    retained: "Time to download",
+    privacyProof: "What the AI Actually Saw",
     privacyInfo: "Audit results and download files are encrypted and available for 10 minutes.",
-    privacyRules: "Vision LLM = Pixel Extraction Only | Deterministic Python Engine = 100% of Statutory Eligibility Decisions",
-    waiting: "Awaiting audit...",
-    economics: "Unit Economics & Civic Turnaround Savings",
+    privacyRules: "The software reads your documents. The scheme rules decide which checks pass.",
+    waiting: "Waiting for your documents…",
+    economics: "Estimated costs and time saved",
     costPer: "Cost / Application",
     citizens: "10,000 Citizens",
     tokens: "Vision Tokens",
     savedDays: "Tehsil Days Saved",
-    presets: "Boundary Presets:",
+    presets: "Try an example",
     student: "Enrolled Post-10 Student",
     hasLand: "Has Khatauni Land Record",
     claimDays: "Accident Claim Days Ago",
     toolkit: "VSSY Trade / Toolkit Mo",
     eligible: "Eligible Schemes:",
     benefitPool: "Annual Benefit Pool:",
-    evaluation: "Python Eval:",
-    policyTable: "View Statutory Policy Thresholds (rules/up_schemes.json — All 11 Schemes)",
+    evaluation: "Check time",
+    policyTable: "See the rules for all 11 schemes",
     general: "General",
     generalEws: "General / EWS",
-    policyButton: "Policy Rules & What-If Simulator",
-    sandboxLabel: "Try Sandbox Family IDs (20 UP Profiles · Groups 1–4)",
-    registryLabel: "Sandbox Registry (20 UP Households — API Setu / familyid.up.gov.in Adapter Ready)",
+    policyButton: "See how the rules work",
+    sandboxLabel: "Try a sample Family ID",
+    registryLabel: "20 sample families",
     replay: "Replay",
     stopAudio: "Stop",
     voiceOff: "Voice Guide: OFF",
     voiceOn: "Voice Guide: ON",
-    benefitTotal: "Total Potential Welfare Unlocked",
-    benefitSubtitle: "Deterministic Family ID entitlement sum",
-    matchedSchemes: "Eligible Schemes Matched",
-    matchedMembers: "Across verified household members",
-    blockedCases: "Statutory Rejections Prevented",
-    blockedSubtitle: "Boundary & eligibility traps caught early",
-    demoPanel: "Live Jury Sandbox",
-    demoHelp: "1-click prefill real specimen scans and run full server audit (Zero mocks):",
-    demoBlur: "Load Blurry Fail Specimen",
-    demoObc: "Load Valid OBC Specimen",
-    demoWidow: "Load Valid Widow Pension Specimen",
-    kitTitle: "Portal-Ready Filing Kit & Official Submission Portals",
-    kitDesc: "Every uploaded document is formatted & compressed strictly under official UP portal KB/format caps in memory.",
-    zipLabel: "Download Portal-Ready Attachments (.ZIP)",
-    pdfLabel: "Download Filled Application Form (.PDF)",
-    linkTitle: "Direct Official Government Portal Links (Submit Manually Without Scraping)",
-    copyPanel: "Portal-Order Copy-Paste Assist Panel",
+    benefitTotal: "Possible yearly support",
+    benefitSubtitle: "Estimate for your family",
+    matchedSchemes: "Matching schemes",
+    matchedMembers: "For your family",
+    blockedCases: "Possible problems found",
+    blockedSubtitle: "Check these before you apply",
+    demoPanel: "Try sample papers",
+    demoHelp: "Choose an example to see how the checks work.",
+    demoBlur: "Blurry photo",
+    demoObc: "OBC scholarship",
+    demoWidow: "Widow pension",
+    kitTitle: "Your files and where to apply",
+    kitDesc: "Save your filled form and papers. Check the department website for its current file limits.",
+    zipLabel: "Download all files (ZIP)",
+    pdfLabel: "Download your filled form (PDF)",
+    linkTitle: "Government websites where you can apply",
+    copyPanel: "Copy your details to the form",
     anotherMember: "Verify Another Member of This Family",
     anotherId: "Check Different Family ID",
-    simHeading: "UP Policy Rules & Interactive What-If Simulator",
+    simHeading: "See how a change affects your schemes",
     closeModal: "Close ✕",
     ageYears: "Age (yrs)",
     annualIncome: "Annual Income (INR)",
-    certAge: "Income Cert Age (yrs)",
+    certAge: "How old is the income certificate (years)?",
     disability: "Disability (%)",
     category: "Caste Category",
     residence: "Residence Area",
@@ -119,74 +119,66 @@ const UI_STRINGS = {
     single: "Single",
     married: "Married",
     widow: "Widow",
-    slots: "{required} Mandatory / {total} Total Portal Slots",
+    slots: "{required} needed out of {total} documents",
     copy: "Copy",
     manualCopy: "Selected — copy manually",
     copied: "Copied!",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "Skip to Main Content",
-    darkModeLabel: "Dark mode",
     lightModeLabel: "Light Mode",
     navHomeLabel: "Home",
     btnBackHome: "Home",
     btnBackToStep1: "Back to Step 1 (Family & Schemes)",
-    btnBackToStep2: "Back to Step 2 (Document Audit)",
-    homeHeroBadge: "UP Family ID · Welfare scheme demo",
-    homeHeroTitle: "Verify Welfare Eligibility & Documents Before You Apply",
-    homeHeroSub: "Discover eligible UP welfare schemes with your Family ID or scan your certificates directly to catch blur, expiry, and name mismatches before e-District submission.",
+    btnBackToStep2: "Back to your documents",
+    homeHeroBadge: "UP Family ID · Demo",
+    homeHeroTitle: "Find schemes for your family and see which papers you need.",
+    homeHeroSub: "Search for a scheme or choose Start with UP Family ID. Use a sample ID for this demo.",
     homeCtaFamily: "Start with UP Family ID",
-    homeCtaDirect: "Check Documents Directly",
-    carouselHeading: "Featured UP Welfare Schemes",
-    homePillar1Title: "1. Pre-Flight Blur & Edge Privacy",
-    homePillar1Desc: "Detects regional document smears locally and redacts 12-digit ID numbers before Vision OCR ever sees your scan.",
-    homePillar2Title: "2. Deterministic UP Statutory Rules",
-    homePillar2Desc: "100% of income caps, 3-year certificate validity, age math, and consistency checks run in verifiable Python.",
-    homePillar3Title: "3. Portal-Ready PDF & ZIP Pack",
-    homePillar3Desc: "Exports KB-capped portal attachments, Devanagari-safe filled forms, and a copy-paste assist panel.",
+    carouselHeading: "Featured schemes",
     portalHeading: "UP Family ID Citizen Co-Pilot",
     portalSubheading: "Department of Social Welfare & Revenue • Simulated e-District Portal",
-    btnTraceLabel: "Technical Audit Trace",
+    btnTraceLabel: "How we checked your papers",
     step1Title: "Step 1",
-    step1Desc: "Citizen Intake",
+    step1Desc: "Your family",
     step2Title: "Step 2",
-    step2Desc: "Audit & Sathi Co-Pilot",
+    step2Desc: "Check documents",
     step3Title: "Step 3",
     step3Desc: "Review and download",
-    s1Heading: "UP Family ID (Ek Parivar, Ek Pehchan) Lookup",
+    s1Heading: "Find your family with a UP Family ID",
     s1Subheading: "Use a sample Family ID to explore the demo. Keep personal records off this prototype.",
     familyIdPlaceholder: "e.g. UP-FID-2026-881942",
     btnVerifyFamily: "Verify Family ID",
     verifyingLabel: "Verifying...",
-    testFamilyHint: "Official Test Family ID:",
+    testFamilyHint: "Sample Family ID",
     familyNotFoundMsg: "Family ID not found. Please enter a valid UP Family ID (e.g. UP-FID-2026-881942).",
     familyEmptyMsg: "Please enter a valid UP Family ID or Ration Card number.",
     noFamilyPromptBold: "Don't have a UP Family ID?",
     noFamilyPrompt: "Applying as an individual citizen or from another household?",
-    btnDirectModeText: "Upload Citizen Documents Directly",
-    hHeadLabel: "Household Head",
+    btnDirectModeText: "Add papers without a Family ID",
+    hHeadLabel: "Head of the family",
     hLocationLabel: "District & Tehsil",
     hCategoryLabel: "Category & Area",
     hIncomeLabel: "Income Status",
-    hIncomePending: "Pending Document Audit",
+    hIncomePending: "Waiting for income proof",
     hRationLabel: "Ration Card No",
-    householdMembersHeading: "Household Members & Proactively Surfaced Schemes",
-    proactiveDiscoveredSuffix: "Proactive Entitlements Discovered",
+    householdMembersHeading: "Family members and their schemes",
+    proactiveDiscoveredSuffix: "matching schemes",
     thNameRelation: "Member Name & Relation",
     thAgeGender: "Age & Gender",
     thOccupation: "Occupation",
-    thSchemes: "Proactively Surfaced UP Schemes",
+    thSchemes: "Possible schemes",
     thAction: "Action",
     noActiveSchemes: "No active schemes",
     btnApplyCoPilot: "Apply",
     yrsLabel: "yrs",
     activeCitizenApp: "Active Citizen Application",
-    modeBadgeHousehold: "Active Household Member Application",
-    modeBadgeDirect: "Direct Individual Mode (No Family ID)",
-    directApplicantName: "Direct Citizen Applicant",
+    modeBadgeHousehold: "Selected family member",
+    modeBadgeDirect: "Without a Family ID",
+    directApplicantName: "Applicant",
     targetSchemePrefix: "Target Scheme:",
     directSchemeLabel: "Target Scheme:",
     directCategoryLabel: "Category:",
-    directAreaLabel: "Domicile Area:",
+    directAreaLabel: "Where you live",
     dropIdTitle: "Citizen Identity Card *",
     dropIdSubtitle: "Aadhaar, Voter ID, or Photo ID",
     dropRequiredBadge: "Required",
@@ -197,35 +189,35 @@ const UI_STRINGS = {
     dropIncomeSubtitle: "Tehsil Revenue Department",
     dropHwTitle: "College / Fee Slip",
     dropHwSubtitle: "Handwritten fee/roll verification",
-    dropSuppTitle: "Supporting Credential",
+    dropSuppTitle: "Other proof",
     dropSuppSubtitle: "Caste / Domicile / Bank Passbook",
-    btnRunAuditText: "Run Pre-Submission Audit",
-    auditingLabel: "Analyzing Documents (Hybrid OCR + Rule Engine)...",
+    btnRunAuditText: "Check my documents",
+    auditingLabel: "Checking your documents…",
     missingDocsError: "Please upload both a Citizen Identity Card and an Income Certificate before running the audit.",
-    telemetryStripTitle: "Document Processing & Audit Retention",
-    lblIdZoneMask: "ID Zone Privacy Mask:",
-    badgeMaskStatus: "Masked Before Upload",
-    lblIdBlurQuality: "Identity Blur Quality:",
-    lblDeskewAngle: "Scan Deskew Angle:",
-    lblGovPortalSize: "Government Portal Size:",
+    telemetryStripTitle: "What we checked",
+    lblIdZoneMask: "ID number",
+    badgeMaskStatus: "Hidden before upload",
+    lblIdBlurQuality: "Photo quality",
+    lblDeskewAngle: "Picture straightened by",
+    lblGovPortalSize: "File size",
     blurryTag: "Blurry",
     cleanTag: "Clean",
     deskewCorrectedTag: "auto-corrected",
     portalUnder100Tag: "(<= 100 KB)",
-    rejectionRisksTitle: "REJECTION RISKS DETECTED",
+    rejectionRisksTitle: "Please check these details",
     readinessScorePrefix: "Readiness Score:",
-    actionRequiredTitle: "Action Required Before Government Submission",
-    submittingNowWarning: "Submitting now would lead to immediate rejection by Tehsil / Social Welfare Department. Resolve these discrepancies first:",
-    lblExactObservation: "Exact Observation:",
-    lblThreshold: "Threshold:",
+    actionRequiredTitle: "What to fix before you apply",
+    submittingNowWarning: "If you apply now, the department may ask you to correct these details.",
+    lblExactObservation: "What we found",
+    lblThreshold: "Rule",
     lblHowToFix: "How to Fix:",
     appReadyTitle: "Your application pack is ready",
-    readyToSubmitTitle: "Application pack ready for assisted filing",
-    readyDesc: "Zero name discrepancies, income is within statutory limits, and certificate issue date is verified.",
-    btnProceedToFile: "Proceed to Review & File",
-    audioAdvisoryTitle: "Spoken Vernacular Advisory",
-    sathiTitle: "Sathi • Vernacular Citizens Assistant",
-    sathiSubtitle: "Grounded in UP Welfare Rules & Your Live Audit",
+    readyToSubmitTitle: "Your files are ready to review",
+    readyDesc: "The documents passed these checks. Please review the form before you apply.",
+    btnProceedToFile: "Review my form",
+    audioAdvisoryTitle: "Listen to the advice",
+    sathiTitle: "Ask e-Sathi",
+    sathiSubtitle: "Get help with your scheme or documents",
     sathiBadge5: "5 Languages Active",
     sathiWelcomeText: "Namaste! I am Sathi, your digital citizens services assistant. Ask me anything about your documents, UP scholarship rules, or income certificate renewal.",
     chipFixName: "Fix Name Discrepancy?",
@@ -240,48 +232,48 @@ const UI_STRINGS = {
     chatErrorPrefix: "Sorry, service interrupted:",
     speechUnsupportedMsg: "Speech recognition is not supported in this browser. Please use the clip button to upload a voice recording.",
     voiceTranscribeError: "Couldn’t transcribe the recording. You can type your question.",
-    step3LockedTitle: "Application Filing Locked",
-    step3LockedDesc: "Complete the document checks in Step 2 to unlock your e-Sathi application pack.",
+    step3LockedTitle: "Check your papers first",
+    step3LockedDesc: "Finish step 2 to prepare your form.",
     btnResolveRejections: "Go to Step 2 to Resolve Rejections",
-    step3UnlockedHeading: "Pre-Filled UP Welfare Scheme Application",
-    step3UnlockedSub: "Review the details from your documents. You can download the pack or try a sandbox submission.",
+    step3UnlockedHeading: "Your filled form",
+    step3UnlockedSub: "Check your details, then save the form or practise submitting it.",
     formLblName: "Full Legal Name:",
-    formLblScheme: "Target Welfare Scheme:",
-    formLblIncome: "Assessed Annual Income:",
-    formLblCategory: "Caste & Domicile:",
+    formLblScheme: "Scheme",
+    formLblIncome: "Yearly income",
+    formLblCategory: "Category and home state",
     formLblFamilyId: "UP Family ID:",
     formLblCsc: "Authorized CSC Center:",
     incomeUnspecified: "Unspecified",
     cscPrefix: "Jan Seva Kendra, Tehsil Sadar",
     perYearSuffix: "/ year",
-    btnFileAppText: "Confirm & File on UP e-District (Simulated)",
+    btnFileAppText: "Submit practice form",
     filingLabel: "Preparing your practice receipt…",
-    receiptSubmittedBadge: "PRE-AUDIT PACKAGE FINALIZED",
-    receiptHeading: "Sandbox Pre-Audit Receipt",
+    receiptSubmittedBadge: "Practice complete",
+    receiptHeading: "Practice receipt",
     receiptTrackingPrefix: "Tracking Number:",
     btnDownloadAppPdfText: "Pre-Filled Application PDF",
-    btnDownloadReceiptPdfText: "Sandbox Receipt PDF",
-    drawerTitle: "Technical Audit Trace & Telemetry",
-    drawerArchHeading: "Architecture & Active Providers",
-    drawerArchBody: "Strict Neuro-Symbolic Separation: Gemini Vision (with Groq Llama-4 Scout & Tesseract-OCR fallbacks) extracts structured JSON; 100% of eligibility caps, age math, and discrepancy logic execute in deterministic Python.",
-    drawerLocalOcrLbl: "Raw Local Tesseract-OCR Preview (RAM)",
-    drawerIdLbl: "Extracted Identity OCR Schema (Masked)",
-    drawerIncomeLbl: "Extracted Income OCR Schema (Deskewed)",
-    drawerHwLbl: "Extracted Handwritten Slip Schema",
-    drawerSuppLbl: "Extracted Supporting Credential Schema",
-    drawerChecksLbl: "Deterministic Rule Engine Discrepancy Checks",
+    btnDownloadReceiptPdfText: "Practice receipt (PDF)",
+    drawerTitle: "How we checked your documents",
+    drawerArchHeading: "How it works",
+    drawerArchBody: "We read the details on your papers and compare them with the scheme rules. The department makes the final decision.",
+    drawerLocalOcrLbl: "Text read from the photo",
+    drawerIdLbl: "ID details with private numbers hidden",
+    drawerIncomeLbl: "Income details",
+    drawerHwLbl: "Details from handwritten papers",
+    drawerSuppLbl: "Other document details",
+    drawerChecksLbl: "Where details may not match",
     footerTitle: "e-Sathi · Uttar Pradesh welfare scheme demo",
-    footerSub: "Simulated e-District Mission Mode Project & Ek Parivar, Ek Pehchan Initiative",
-    footerPoweredBy: "Powered by Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab",
+    footerSub: "Use sample details only. Apply on the department website.",
+    footerPoweredBy: "Help in five languages",
     btnWelcomeGuide: "Guide",
     welcomeTitle: "Welcome to e-Sathi UP Welfare Portal",
-    welcomeSubtitle: "Check scheme eligibility & verify documents before submission so your application is not rejected.",
+    welcomeSubtitle: "Find schemes and check your documents before you apply.",
     welcomeLangStep: "1. Choose Your Preferred Language / अपनी भाषा चुनें",
     welcomePathStep: "2. How would you like to begin?",
     welcomeFamilyTitle: "Verify with Family ID",
     welcomeFamilyDesc: "Enter your UP Family ID to automatically see which schemes your family members qualify for.",
-    welcomeDirectTitle: "Check My Documents Directly",
-    welcomeDirectDesc: "Don't have a Family ID handy? Pick a scheme and upload your documents directly for instant checking.",
+    welcomeDirectTitle: "Apply without a Family ID",
+    welcomeDirectDesc: "Pick a scheme and add your documents.",
     welcomeStartArrow: "Start Here →",
     welcomeUploadArrow: "Upload Documents →",
   },
@@ -405,24 +397,16 @@ const UI_STRINGS = {
     copied: "कॉपी हो गया",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाएँ",
-    darkModeLabel: "डार्क मोड",
     lightModeLabel: "लाइट मोड",
     navHomeLabel: "होम",
     btnBackHome: "होम",
     btnBackToStep1: "चरण 1 पर वापस जाएँ (परिवार एवं योजना)",
     btnBackToStep2: "चरण 2 पर वापस जाएँ (दस्तावेज़ ऑडिट)",
     homeHeroBadge: "यूपी परिवार आईडी · योजनाओं का डेमो",
-    homeHeroTitle: "आवेदन से पहले योजना पात्रता और दस्तावेज़ सत्यापित करें",
-    homeHeroSub: "अपनी फैमिली आईडी से पात्र यूपी योजनाएं खोजें या ई-डिस्ट्रिक्ट जमा करने से पहले धुंधलापन, समाप्ति तिथि और नाम की त्रुटि पकड़ने के लिए सीधे दस्तावेज़ जांचें।",
+    homeHeroTitle: "परिवार के लिए योजनाएँ खोजें और ज़रूरी कागज़ देखें।",
+    homeHeroSub: "डेमो परिवार आईडी से शुरू करें या योजना का नाम खोजें।",
     homeCtaFamily: "यूपी फैमिली आईडी से शुरू करें",
-    homeCtaDirect: "सीधे दस्तावेज़ जांचें",
     carouselHeading: "प्रमुख यूपी कल्याण योजनाएं",
-    homePillar1Title: "1. प्री-फ़्लाइट धुंधलापन एवं गोपनीयता",
-    homePillar1Desc: "स्थानीय स्तर पर धुंधले हिस्से जांचता है और Vision OCR से पहले 12-अंकीय आईडी नंबर छुपाता है।",
-    homePillar2Title: "2. सटीक यूपी सरकारी नियम",
-    homePillar2Desc: "आय सीमा, 3-वर्षीय प्रमाणपत्र वैधता, आयु और नाम मिलान की 100% जांच सत्यापित Python में होती है।",
-    homePillar3Title: "3. पोर्टल-रेडी PDF एवं ZIP पैक",
-    homePillar3Desc: "KB-सीमित दस्तावेज़, देवनागरी-सुरक्षित भरा फॉर्म और कॉपी-पेस्ट सहायता पैनल डाउनलोड करें।",
     portalHeading: "यूपी परिवार पहचान नागरिक सह-पायलट",
     portalSubheading: "समाज कल्याण एवं राजस्व विभाग • सिमुलेटेड ई-डिस्ट्रिक्ट पोर्टल",
     btnTraceLabel: "तकनीकी ऑडिट ट्रेस",
@@ -551,8 +535,8 @@ const UI_STRINGS = {
     drawerSuppLbl: "सहायक दस्तावेज़ स्कीमा",
     drawerChecksLbl: "नियम इंजन सत्यापन जाँच",
     footerTitle: "ई-साथी · उत्तर प्रदेश की योजनाओं का डेमो",
-    footerSub: "सिमुलेटेड ई-डिस्ट्रिक्ट मिशन मोड प्रोजेक्ट एवं एक परिवार, एक पहचान पहल",
-    footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab द्वारा संचालित",
+    footerSub: "विभाग की वेबसाइट पर आवेदन करें। यहाँ केवल अभ्यास करें।",
+    footerPoweredBy: "पाँच भाषाओं में मदद",
     btnWelcomeGuide: "मार्गदर्शिका",
     welcomeTitle: "ई-साथी यूपी कल्याण पोर्टल पर आपका स्वागत है",
     welcomeSubtitle: "आवेदन जमा करने से पहले योजना पात्रता और दस्तावेज़ जांचें ताकि आपका फॉर्म अस्वीकृत न हो।",
@@ -685,24 +669,16 @@ const UI_STRINGS = {
     copied: "कॉपी हो गइल",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जाईं",
-    darkModeLabel: "डार्क मोड",
     lightModeLabel: "लाइट मोड",
     navHomeLabel: "होम",
     btnBackHome: "होम",
     btnBackToStep1: "चरण 1 पर वापस जाएँ (परिवार एवं योजना)",
     btnBackToStep2: "चरण 2 पर वापस जाएँ (दस्तावेज़ ऑडिट)",
     homeHeroBadge: "यूपी परिवार आईडी · योजना के डेमो",
-    homeHeroTitle: "आवेदन से पहले योजना पात्रता और दस्तावेज़ सत्यापित करें",
-    homeHeroSub: "अपनी फैमिली आईडी से पात्र यूपी योजनाएं खोजें या ई-डिस्ट्रिक्ट जमा करने से पहले धुंधलापन, समाप्ति तिथि और नाम की त्रुटि पकड़ने के लिए सीधे दस्तावेज़ जांचें।",
+    homeHeroTitle: "अपना परिवार खातिर योजना खोजीं आ जरूरी कागज देखीं।",
+    homeHeroSub: "नमूना परिवार आईडी से शुरू करीं भा योजना के नाम खोजीं।",
     homeCtaFamily: "यूपी फैमिली आईडी से शुरू करें",
-    homeCtaDirect: "सीधे दस्तावेज़ जांचें",
     carouselHeading: "प्रमुख यूपी कल्याण योजनाएं",
-    homePillar1Title: "1. प्री-फ़्लाइट धुंधलापन एवं गोपनीयता",
-    homePillar1Desc: "स्थानीय स्तर पर धुंधले हिस्से जांचता है और Vision OCR से पहले 12-अंकीय आईडी नंबर छुपाता है।",
-    homePillar2Title: "2. सटीक यूपी सरकारी नियम",
-    homePillar2Desc: "आय सीमा, 3-वर्षीय प्रमाणपत्र वैधता, आयु और नाम मिलान की 100% जांच सत्यापित Python में होती है।",
-    homePillar3Title: "3. पोर्टल-रेडी PDF एवं ZIP पैक",
-    homePillar3Desc: "KB-सीमित दस्तावेज़, देवनागरी-सुरक्षित भरा फॉर्म और कॉपी-पेस्ट सहायता पैनल डाउनलोड करें।",
     portalHeading: "यूपी परिवार पहचान नागरिक सह-पायलट",
     portalSubheading: "समाज कल्याण एवं राजस्व विभाग • सिमुलेटेड ई-डिस्ट्रिक्ट पोर्टल",
     btnTraceLabel: "तकनीकी ऑडिट ट्रेस",
@@ -831,8 +807,8 @@ const UI_STRINGS = {
     drawerSuppLbl: "सहायक कागजात स्कीमा",
     drawerChecksLbl: "नियम इंजन जांच रिपोर्ट",
     footerTitle: "ई-साथी · उत्तर प्रदेश के योजना के डेमो",
-    footerSub: "सिमुलेटेड ई-डिस्ट्रिक्ट आउर एक परिवार, एक पहचान मिशन",
-    footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab से संचालित",
+    footerSub: "विभाग के वेबसाइट पर आवेदन करीं। इहाँ खाली अभ्यास करीं।",
+    footerPoweredBy: "पाँच भाषा में मदद",
     btnWelcomeGuide: "सहायता",
     welcomeTitle: "ई-साथी यूपी कल्याण पोर्टल पर रउआ स्वागत बा",
     welcomeSubtitle: "फार्म जमा करे से पहिले योजना पात्रता आ कागजात जाँच लीं ताकि आवेदन रद्द ना होखे।",
@@ -965,24 +941,16 @@ const UI_STRINGS = {
     copied: "कॉपी होइ गवा",
     govTagline: "उत्तर प्रदेश सरकार | Government of Uttar Pradesh",
     skipToMain: "मुख्य सामग्री पर जावा",
-    darkModeLabel: "डार्क मोड",
     lightModeLabel: "लाइट मोड",
     navHomeLabel: "होम",
     btnBackHome: "होम",
     btnBackToStep1: "चरण 1 पर वापस जाएँ (परिवार एवं योजना)",
     btnBackToStep2: "चरण 2 पर वापस जाएँ (दस्तावेज़ ऑडिट)",
     homeHeroBadge: "यूपी परिवार आईडी · योजनन का डेमो",
-    homeHeroTitle: "आवेदन से पहले योजना पात्रता और दस्तावेज़ सत्यापित करें",
-    homeHeroSub: "अपनी फैमिली आईडी से पात्र यूपी योजनाएं खोजें या ई-डिस्ट्रिक्ट जमा करने से पहले धुंधलापन, समाप्ति तिथि और नाम की त्रुटि पकड़ने के लिए सीधे दस्तावेज़ जांचें।",
+    homeHeroTitle: "अपने परिवार खातिर योजना खोजौ अउर जरूरी कागज देखौ।",
+    homeHeroSub: "नमूना परिवार आईडी से सुरू करौ या योजना का नाँव खोजौ।",
     homeCtaFamily: "यूपी फैमिली आईडी से शुरू करें",
-    homeCtaDirect: "सीधे दस्तावेज़ जांचें",
     carouselHeading: "प्रमुख यूपी कल्याण योजनाएं",
-    homePillar1Title: "1. प्री-फ़्लाइट धुंधलापन एवं गोपनीयता",
-    homePillar1Desc: "स्थानीय स्तर पर धुंधले हिस्से जांचता है और Vision OCR से पहले 12-अंकीय आईडी नंबर छुपाता है।",
-    homePillar2Title: "2. सटीक यूपी सरकारी नियम",
-    homePillar2Desc: "आय सीमा, 3-वर्षीय प्रमाणपत्र वैधता, आयु और नाम मिलान की 100% जांच सत्यापित Python में होती है।",
-    homePillar3Title: "3. पोर्टल-रेडी PDF एवं ZIP पैक",
-    homePillar3Desc: "KB-सीमित दस्तावेज़, देवनागरी-सुरक्षित भरा फॉर्म और कॉपी-पेस्ट सहायता पैनल डाउनलोड करें।",
     portalHeading: "यूपी परिवार पहचान नागरिक सह-पायलट",
     portalSubheading: "समाज कल्याण एवं राजस्व विभाग • सिमुलेटेड ई-डिस्ट्रिक्ट पोर्टल",
     btnTraceLabel: "तकनीकी ऑडिट ट्रेस",
@@ -1111,8 +1079,8 @@ const UI_STRINGS = {
     drawerSuppLbl: "सहायक कागजात स्कीमा",
     drawerChecksLbl: "नियम इंजन जांच रिपोर्ट",
     footerTitle: "ई-साथी · उत्तर प्रदेश की योजनन का डेमो",
-    footerSub: "सिमुलेटेड ई-डिस्ट्रिक्ट अउर एक परिवार, एक पहचान मिशन",
-    footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab द्वारा संचालित",
+    footerSub: "विभाग की वेबसाइट पर आवेदन करौ। हियाँ खाली अभ्यास करौ।",
+    footerPoweredBy: "पाँच भाषा मा मदद",
     btnWelcomeGuide: "मार्गदर्शिका",
     welcomeTitle: "ई-साथी यूपी कल्याण पोर्टल मा आपन स्वागत हय",
     welcomeSubtitle: "फार्म जमा करै से पहिले योजना पात्रता अउर कागजात जांच लेव ताकि आवेदन रद्द न होय।",
@@ -1245,24 +1213,16 @@ const UI_STRINGS = {
     copied: "نقل ہو گیا",
     govTagline: "حکومت اتر پردیش | Government of Uttar Pradesh",
     skipToMain: "مرکزی مواد پر جائیں",
-    darkModeLabel: "ڈارک موڈ",
     lightModeLabel: "لائٹ موڈ",
     navHomeLabel: "ہوم",
     btnBackHome: "ہوم",
     btnBackToStep1: "مرحلہ ۱ پر واپس جائیں (خاندان اور اسکیم)",
     btnBackToStep2: "مرحلہ ۲ پر واپس جائیں (دستاویزات آڈٹ)",
     homeHeroBadge: "یو پی فیملی آئی ڈی · اسکیموں کا ڈیمو",
-    homeHeroTitle: "درخواست دینے سے پہلے اہلیت اور دستاویزات کی تصدیق کریں",
-    homeHeroSub: "اپنی فیملی آئی ڈی سے اہل یو پی اسکیمیں تلاش کریں یا ای-ڈسٹرکٹ پر جمع کرانے سے پہلے دھندلاہٹ، میعاد ختم ہونے اور نام کی غلطی پکڑنے کے لیے دستاویزات کی جانچ کریں۔",
+    homeHeroTitle: "اپنے خاندان کے لیے اسکیمیں تلاش کریں اور ضروری کاغذات دیکھیں۔",
+    homeHeroSub: "نمونہ فیملی آئی ڈی سے شروع کریں یا اسکیم کا نام تلاش کریں۔",
     homeCtaFamily: "یو پی فیملی آئی ڈی سے شروع کریں",
-    homeCtaDirect: "براہ راست دستاویزات جانچیں",
     carouselHeading: "اہم یو پی فلاحی اسکیمیں",
-    homePillar1Title: "1. پری فلائٹ دھندلاہٹ اور رازداری",
-    homePillar1Desc: "مقامی طور پر دھندلے حصوں کی نشاندہی کرتا ہے اور Vision OCR سے پہلے ۱۲ ہندسوں کے شناختی نمبر چھپاتا ہے۔",
-    homePillar2Title: "2. یقینی یو پی سرکاری قواعد",
-    homePillar2Desc: "آمدنی کی حد، ۳ سالہ سرٹیفکیٹ کی میعاد، عمر اور مطابقت کی ۱۰۰٪ جانچ Python میں ہوتی ہے۔",
-    homePillar3Title: "3. پورٹل ریڈی PDF اور ZIP پیک",
-    homePillar3Desc: "KB کے مطابق دستاویزات، پر شدہ فارم اور کاپی پیسٹ اسسٹ پینل حاصل کریں۔",
     portalHeading: "یو پی فیملی آئی ڈی شہری معاون",
     portalSubheading: "محکمہ سماجی بہبود و ریونیو • اتر پردیش ای-ڈسٹرکٹ پورٹل",
     btnTraceLabel: "ٹیکنیکل آڈٹ ٹریس",
@@ -1391,8 +1351,8 @@ const UI_STRINGS = {
     drawerSuppLbl: "اضافی دستاویز اسکیمہ",
     drawerChecksLbl: "رول انجن کی جانچ",
     footerTitle: "ای ساتھی · اتر پردیش کی اسکیموں کا ڈیمو",
-    footerSub: "سمیولیٹڈ ای-ڈسٹرکٹ اور ایک خاندان، ایک شناخت پہل",
-    footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab کے ذریعے",
+    footerSub: "یہاں صرف مشق کریں۔ درخواست محکمے کی ویب سائٹ پر دیں۔",
+    footerPoweredBy: "پانچ زبانوں میں مدد",
     btnWelcomeGuide: "رہنمائی",
     welcomeTitle: "ای-ساتھی یو پی ویلفیئر پورٹل میں خوش آمدید",
     welcomeSubtitle: "درخواست جمع کرانے سے پہلے اسکیم کی اہلیت اور دستاویزات کی جانچ کریں تاکہ آپ کا فارم مسترد نہ ہو۔",
@@ -1483,7 +1443,7 @@ document.addEventListener("DOMContentLoaded", () => {
         closeWelcomeModal();
       }
       const schemeModal = document.getElementById("schemeDetailModal");
-      if (schemeModal && !schemeModal.classList.contains("hidden")) {
+      if (schemeModal?.open) {
         closeSchemeDetailModal();
       }
     }
@@ -2110,6 +2070,8 @@ async function switchLanguage(langCode) {
 
   document.title = strings.portalHeading + " · " + CIVIC_COPY.previewTag[CIVIC_LANGUAGES.indexOf(state.targetLang)];
   document.dispatchEvent(new Event("civic-language"));
+  renderSchemesCarousel();
+  renderPlatformShowcase();
   for (const option of document.getElementById("directSchemeSelect").options) {
     const scheme = state.schemesList.find(item => item.scheme_id === option.value);
     if (scheme) option.textContent = strings[scheme.scheme_id] || scheme.scheme_name;
@@ -2120,9 +2082,6 @@ async function switchLanguage(langCode) {
   if (state.familyData) {
     renderFamilyDisplay(state.familyData);
   }
-  const railTheme = document.querySelector("#desktopUtilityRail [data-theme-toggle]");
-  railTheme.title = strings.darkModeLabel;
-  railTheme.setAttribute("aria-label", strings.darkModeLabel);
   if (state.isDirectMode) {
     document.getElementById("modeBadge").textContent = strings.modeBadgeDirect;
     document.getElementById("applicantBannerName").textContent = strings.directApplicantName;
@@ -2706,7 +2665,7 @@ const URDU_DOCUMENT_LABELS = {
 function documentLabel(slot) {
   if (state.targetLang === "ur") return URDU_DOCUMENT_LABELS[slot.label_en] || slot.label_en || slot.slot_id;
   if (state.targetLang !== "en" && slot.label_hi) return slot.label_hi;
-  return slot.label_en || slot.slot_id;
+  return plainSchemeText(slot.label_en || slot.slot_id);
 }
 
 function renderSchemeDocumentMatrix() {
@@ -4144,26 +4103,14 @@ function chooseWelcomePath(pathMode) {
 // =========================================================================
 // Home Page Hero Schemes Carousel & Navigation Helpers
 // =========================================================================
-function startFromHome(mode) {
-  if (mode === "direct") {
-    startDirectMode();
-  } else {
-    const value = document.getElementById("heroSearchInput")?.value.trim().toUpperCase() || "";
-    document.dispatchEvent(new CustomEvent("family-guidance", {detail: /^UP-FID-\d{4}-\d{6}$/.test(value) ? value : ""}));
-  }
+function startFromHome(schemeId = "") {
+  const value = document.getElementById("heroSearchInput").value.trim().toUpperCase();
+  const familyId = /^UP-FID-\d{4}-\d{6}$/.test(value) ? value : "";
+  document.dispatchEvent(new CustomEvent("family-guidance", {detail: {familyId, schemeId}}));
 }
 
-function startDirectSchemeFromCarousel(schemeId) {
-  const select = document.getElementById("directSchemeSelect");
-  if (select && schemeId) {
-    select.value = schemeId;
-  }
-  const chosen = (state.schemesList || []).find((s) => s.scheme_id === schemeId);
-  if (chosen) {
-    state.selectedSchemeId = chosen.scheme_id;
-    state.selectedSchemeName = chosen.scheme_name;
-  }
-  startDirectMode();
+function schemesPerPage() {
+  return window.innerWidth >= 1180 ? 3 : window.innerWidth >= 680 ? 2 : 1;
 }
 
 function setupSchemesCarousel() {
@@ -4174,22 +4121,24 @@ function setupSchemesCarousel() {
   }
   if (state.carouselTimer) clearInterval(state.carouselTimer);
   state.carouselTimer = setInterval(() => {
-    if (!state.carouselPaused && state.currentView === "home") {
+    if (!state.carouselPaused && state.currentView === "home" && document.body.dataset.workspace === "operator"
+        && !document.hidden && !document.getElementById("schemeDetailModal").open
+        && !shell?.matches(":focus-within") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
       moveSchemesCarousel(1);
     }
   }, 5000);
-  let lastDesktop = window.innerWidth >= 768;
+  let perPage = schemesPerPage();
   window.addEventListener("resize", () => {
-    const isDesktop = window.innerWidth >= 768;
-    if (isDesktop !== lastDesktop) {
-      lastDesktop = isDesktop;
-      renderSchemesCarousel();
-    }
+    if (schemesPerPage() === perPage) return;
+    const first = state.carouselIdx * perPage;
+    perPage = schemesPerPage();
+    state.carouselIdx = Math.floor(first / perPage);
+    renderSchemesCarousel();
   });
 }
 
 function getCarouselPageCount() {
-  const perSlide = window.innerWidth >= 768 ? 3 : 1;
+  const perSlide = schemesPerPage();
   const total = (state.schemesList || []).length;
   return Math.max(1, Math.ceil(total / perSlide));
 }
@@ -4200,15 +4149,15 @@ function getSchemeCategoryTheme(scheme) {
   const rawAmt = scheme?.annual_benefit_inr;
   const freq = scheme?.benefit_frequency || "annual";
 
-  let shortBenefit = "Direct DBT";
+  let shortBenefit = homeText("homeAbout");
   if (rawAmt) {
     const num = Number(rawAmt);
     if (num >= 100000) {
       shortBenefit = `₹${(num / 100000).toFixed(num % 100000 === 0 ? 0 : 1)} Lakh`;
     } else if (freq === "annual") {
-      shortBenefit = `₹${num.toLocaleString("en-IN")}/yr`;
+      shortBenefit = `₹${num.toLocaleString("en-IN")} ${homeText("homeYear")}`;
     } else if (freq === "milestone_total") {
-      shortBenefit = `₹${num.toLocaleString("en-IN")} Total`;
+      shortBenefit = `₹${num.toLocaleString("en-IN")} ${homeText("homeTotal")}`;
     } else {
       shortBenefit = `₹${num.toLocaleString("en-IN")}`;
     }
@@ -4261,6 +4210,19 @@ function getSchemeCategoryTheme(scheme) {
   };
 }
 
+const schemeCards = {
+  up_post_matric_obc: ["cardStudy", "homeStudent"],
+  up_post_matric_sc_st: ["cardStudy", "homeStudent"],
+  up_kanya_sumangala: ["cardGirl", "homeWomen"],
+  up_old_age_pension: ["cardAge", "homePension"],
+  up_widow_pension: ["cardWidow", "homePension"],
+  up_divyang_pension: ["cardDisability", "homePension"],
+  up_samuhik_vivah: ["cardWedding", "homeWomen"],
+  up_pm_kisan_agristack: ["cardFarmer", "homeFarm"],
+  up_krishak_durghatna: ["cardAccident", "homeFarm"],
+  up_cm_yuva: ["cardBusiness", "homeWork"],
+  up_vishwakarma_2: ["cardTrade", "homeWork"],
+};
 const schemePhotos=["up_post_matric_obc","up_post_matric_sc_st","up_kanya_sumangala","up_old_age_pension","up_widow_pension","up_divyang_pension","up_samuhik_vivah","up_pm_kisan_agristack","up_krishak_durghatna","up_cm_yuva","up_vishwakarma_2"];
 function schemePhotoPosition(schemeId) {
   const tile = schemePhotos.indexOf(schemeId);
@@ -4271,30 +4233,30 @@ function renderSchemesCarousel() {
   const dotsEl = document.getElementById("schemesCarouselDots");
   if (!track || !dotsEl || !Array.isArray(state.schemesList) || state.schemesList.length === 0) return;
 
-  const perSlide = window.innerWidth >= 768 ? 3 : 1;
+  const perSlide = schemesPerPage();
   const slides = [];
   for (let i = 0; i < state.schemesList.length; i += perSlide) {
     const chunk = state.schemesList.slice(i, i + perSlide);
     const cardsHtml = chunk.map((s) => {
       const theme = getSchemeCategoryTheme(s);
       const photo = schemePhotoPosition(s.scheme_id);
-      const summary = s.description || s.benefit_summary || "Pre-audit documents and eligibility rules before portal submission.";
+      const summary = homeText(schemeCards[s.scheme_id]?.[0]) || s.benefit_summary || s.description;
       return `
-        <div onclick="openSchemeDetailModal('${s.scheme_id}')" role="button" tabindex="0" class="scheme-carousel-card cursor-pointer overflow-hidden shadow-sm flex flex-col justify-between">
+        <div onclick="openSchemeDetailModal('${s.scheme_id}')" class="scheme-carousel-card cursor-pointer overflow-hidden shadow-sm flex flex-col justify-between">
           <div class="relative h-[135px] bg-gradient-to-br ${theme.gradient} p-4 text-white flex flex-col justify-between overflow-hidden">
             ${photo ? `<div aria-hidden="true" class="scheme-photo" style="background-position:${photo}"></div>` : ""}
             <div class="relative z-10 flex items-center justify-between gap-2">
               <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow-sm whitespace-nowrap">${theme.shortBenefit}</span>
             </div>
-            <div class="relative z-10 text-[12px] font-bold uppercase tracking-wider text-white/90 truncate">${theme.shortDept}</div>
+            <div class="relative z-10 text-[12px] font-bold uppercase tracking-wider text-white/90 truncate">${homeText(schemeCards[s.scheme_id]?.[1]) || theme.shortDept}</div>
           </div>
           <div class="p-5 flex-1 flex flex-col justify-between space-y-3">
             <div>
-              <h4 class="text-[18px] font-bold text-slate-900 leading-snug line-clamp-2">${s.scheme_name}</h4>
+              <h4 class="text-[18px] font-bold text-slate-900 leading-snug line-clamp-2">${UI_STRINGS[state.targetLang]?.[s.scheme_id] || s.scheme_name}</h4>
               <p class="text-[14.5px] text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">${summary}</p>
             </div>
             <button type="button" onclick="event.stopPropagation(); openSchemeDetailModal('${s.scheme_id}')" class="self-start text-sm font-extrabold text-[#D92332] hover:underline flex items-center space-x-1.5 pt-1">
-              <span>Read More</span>
+              <span>${homeText("details")}</span>
               <span class="rtl-flip">→</span>
             </button>
           </div>
@@ -4303,7 +4265,7 @@ function renderSchemesCarousel() {
     }).join("");
 
     slides.push(`
-      <div class="w-full flex-shrink-0 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="scheme-page" style="--cards:${chunk.length}">
         ${cardsHtml}
       </div>
     `);
@@ -4327,6 +4289,7 @@ function updateSchemesCarouselPosition() {
   state.carouselIdx = ((state.carouselIdx % count) + count) % count;
 
   if (track) {
+    Array.from(track.children).forEach((page, index) => { page.inert = index !== state.carouselIdx; });
     const isRtl = document.documentElement.getAttribute("dir") === "rtl";
     const offset = isRtl ? state.carouselIdx * 100 : -(state.carouselIdx * 100);
     track.style.transform = `translateX(${offset}%)`;
@@ -4334,6 +4297,7 @@ function updateSchemesCarouselPosition() {
   if (dotsEl) {
     dotsEl.querySelectorAll(".carousel-dot").forEach((dot, idx) => {
       dot.classList.toggle("active", idx === state.carouselIdx);
+      dot.setAttribute("aria-current", String(idx === state.carouselIdx));
     });
   }
 }
@@ -4360,12 +4324,6 @@ function handleHeroSearch(e) {
   routeSmartSearch(q, cat, "heroSearchStatus");
 }
 
-function handleBandSearch(e) {
-  if (e) e.preventDefault();
-  const q = (document.getElementById("bandSchemeSearchInput")?.value || "").trim();
-  routeSmartSearch(q, "all", "bandSearchStatus");
-}
-
 function routeSmartSearch(query, category, statusId = "heroSearchStatus") {
   const q = (query || "").trim();
   const lower = q.toLowerCase();
@@ -4377,12 +4335,7 @@ function routeSmartSearch(query, category, statusId = "heroSearchStatus") {
     return;
   }
   if (/^up-?fid\b/i.test(q) || /^\d{6,}$/.test(q)) {
-    navigateTo("step1");
-    const inp = document.getElementById("familyIdInput");
-    if (inp) {
-      inp.value = q;
-      loadDemoFamily(q);
-    }
+    document.dispatchEvent(new CustomEvent("family-guidance", {detail:{familyId:q.toUpperCase()}}));
     return;
   }
 
@@ -4401,7 +4354,7 @@ function routeSmartSearch(query, category, statusId = "heroSearchStatus") {
       return lower.split(/\s+/).every(term => labels.includes(term));
     });
     if (match) {
-      startDirectSchemeFromCarousel(match.scheme_id);
+      startFromHome(match.scheme_id);
       return;
     }
     status.textContent = UI_STRINGS[state.targetLang].noSchemeFound;
@@ -4409,44 +4362,40 @@ function routeSmartSearch(query, category, statusId = "heroSearchStatus") {
   }
 
   if (category && categoryDefaults[category]) {
-    startDirectSchemeFromCarousel(categoryDefaults[category]);
+    startFromHome(categoryDefaults[category]);
     return;
   }
 
-  startFromHome("family");
+  startFromHome();
 }
 
 function launchHeroChip(type, value) {
   if (type === "family") {
     document.dispatchEvent(new CustomEvent("family-guidance",{detail:value}));
   } else {
-    startDirectSchemeFromCarousel(value);
+    startFromHome(value);
   }
+}
+
+function homeText(key) {
+  return CIVIC_COPY[key]?.[CIVIC_LANGUAGES.indexOf(state.targetLang)];
 }
 
 const PLATFORM_SHOWCASE_SLIDES = [
   {
-    tag: "DPDP Edge Security",
-    title: "Pre-OCR Edge PII Redaction",
-    desc: "12-digit Aadhaar and sensitive numeric IDs are masked in local memory before Vision OCR ever receives an image.",
-    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><rect x="8" y="8" width="244" height="80" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/><circle cx="42" cy="48" r="18" fill="#1E293B" stroke="#94A3B8" stroke-width="1.5"/><rect x="74" y="24" width="90" height="8" rx="4" fill="#CBD5E1"/><rect x="74" y="40" width="64" height="7" rx="3.5" fill="#64748B"/><rect x="74" y="58" width="146" height="16" rx="4" fill="#020617" stroke="#F59E0B" stroke-width="1.5"/><text x="84" y="70" fill="#FBBF24" font-size="10" font-family="monospace" font-weight="bold">XXXX XXXX 4821 [MASKED]</text></svg>`,
+    tag: "privacyTag", title: "privacyTitle", desc: "privacyHelp",
+    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><rect x="8" y="8" width="244" height="80" rx="10" fill="#0F172A" stroke="#38BDF8" stroke-width="1.5"/><circle cx="42" cy="48" r="18" fill="#1E293B" stroke="#94A3B8" stroke-width="1.5"/><rect x="74" y="24" width="90" height="8" rx="4" fill="#CBD5E1"/><rect x="74" y="40" width="64" height="7" rx="3.5" fill="#64748B"/><rect x="74" y="58" width="146" height="16" rx="4" fill="#020617" stroke="#F59E0B" stroke-width="1.5"/><text x="84" y="70" fill="#FBBF24" font-size="10" font-family="monospace" font-weight="bold">XXXX XXXX 4821</text></svg>`,
   },
   {
-    tag: "OpenCV 4×4 Gate",
-    title: "4×4 Regional Blur & Smudge Guard",
-    desc: "Crops outer margins and scores interior tiles so partial document smears are caught immediately with exact fix advice.",
-    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><rect x="30" y="8" width="200" height="80" rx="8" fill="#0F172A" stroke="#475569" stroke-width="1.5"/><g stroke="#334155" stroke-width="1"><rect x="50" y="16" width="38" height="16" fill="#065F46"/><rect x="90" y="16" width="38" height="16" fill="#065F46"/><rect x="130" y="16" width="38" height="16" fill="#991B1B"/><rect x="170" y="16" width="38" height="16" fill="#065F46"/><rect x="50" y="34" width="38" height="16" fill="#065F46"/><rect x="90" y="34" width="38" height="16" fill="#991B1B"/><rect x="130" y="34" width="38" height="16" fill="#991B1B"/><rect x="170" y="34" width="38" height="16" fill="#065F46"/><rect x="50" y="52" width="38" height="16" fill="#065F46"/><rect x="90" y="52" width="38" height="16" fill="#065F46"/><rect x="130" y="52" width="38" height="16" fill="#065F46"/><rect x="170" y="52" width="38" height="16" fill="#065F46"/></g><text x="130" y="81" text-anchor="middle" fill="#FCA5A5" font-size="9" font-family="monospace" font-weight="bold">SMEAR DETECTED: 3/12 TILES BLURRY</text></svg>`,
+    tag: "photoTag", title: "photoTitle", desc: "photoHelp",
+    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><rect x="30" y="8" width="200" height="80" rx="8" fill="#0F172A" stroke="#475569" stroke-width="1.5"/><g stroke="#334155" stroke-width="1"><rect x="50" y="16" width="38" height="16" fill="#065F46"/><rect x="90" y="16" width="38" height="16" fill="#065F46"/><rect x="130" y="16" width="38" height="16" fill="#991B1B"/><rect x="170" y="16" width="38" height="16" fill="#065F46"/><rect x="50" y="34" width="38" height="16" fill="#065F46"/><rect x="90" y="34" width="38" height="16" fill="#991B1B"/><rect x="130" y="34" width="38" height="16" fill="#991B1B"/><rect x="170" y="34" width="38" height="16" fill="#065F46"/><rect x="50" y="52" width="38" height="16" fill="#065F46"/><rect x="90" y="52" width="38" height="16" fill="#065F46"/><rect x="130" y="52" width="38" height="16" fill="#065F46"/><rect x="170" y="52" width="38" height="16" fill="#065F46"/></g><text x="130" y="81" text-anchor="middle" fill="#FCA5A5" font-size="9" font-family="monospace" font-weight="bold"></text></svg>`,
   },
   {
-    tag: "HarfBuzz ReportLab",
-    title: "Official HarfBuzz PDF Overwrite",
-    desc: "Generates Devanagari & Urdu-safe pre-filled government PDFs plus KB-capped portal-ready ZIP packs in memory.",
-    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><rect x="44" y="8" width="76" height="80" rx="6" fill="#FFFFFF"/><rect x="52" y="16" width="60" height="8" rx="2" fill="#1D0A69"/><rect x="52" y="30" width="48" height="5" rx="2" fill="#94A3B8"/><rect x="52" y="40" width="56" height="5" rx="2" fill="#CBD5E1"/><rect x="52" y="54" width="32" height="14" rx="3" fill="#DCFCE7"/><path d="M136 48H166M160 42L168 48L160 54" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/><rect x="180" y="18" width="44" height="60" rx="8" fill="#D92332"/><text x="202" y="46" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="bold">ZIP</text><text x="202" y="60" text-anchor="middle" fill="#FEF08A" font-size="8" font-weight="bold">&le;100KB</text></svg>`,
+    tag: "stepFiles", title: "saveHelp", desc: "applyHelp",
+    visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><rect x="44" y="8" width="76" height="80" rx="6" fill="#FFFFFF"/><rect x="52" y="16" width="60" height="8" rx="2" fill="#1D0A69"/><rect x="52" y="30" width="48" height="5" rx="2" fill="#94A3B8"/><rect x="52" y="40" width="56" height="5" rx="2" fill="#CBD5E1"/><rect x="52" y="54" width="32" height="14" rx="3" fill="#DCFCE7"/><path d="M136 48H166M160 42L168 48L160 54" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round"/><rect x="180" y="18" width="44" height="60" rx="8" fill="#D92332"/><text x="202" y="46" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="bold">ZIP</text><text x="202" y="60" text-anchor="middle" fill="#FEF08A" font-size="8" font-weight="bold"></text></svg>`,
   },
   {
-    tag: "Vernacular Voice AI",
-    title: "Hindi & Regional Voice-In Sathi",
-    desc: "Speaks rejection fixes and scheme guidance in Hindi, Urdu, Bhojpuri, Awadhi, and English with zero dead ends.",
+    tag: "voiceTag", title: "voiceTitle", desc: "voiceInfo",
     visual: `<svg class="w-full max-w-[260px] h-24" viewBox="0 0 260 96" fill="none" aria-hidden="true"><circle cx="48" cy="48" r="24" fill="#10B981" fill-opacity="0.2" stroke="#34D399" stroke-width="2"/><path d="M48 36V52M40 44A8 8 0 0056 44M48 56V62" stroke="#34D399" stroke-width="2.2" stroke-linecap="round"/><g stroke="#38BDF8" stroke-width="3" stroke-linecap="round"><line x1="94" y1="42" x2="94" y2="54"/><line x1="106" y1="30" x2="106" y2="66"/><line x1="118" y1="22" x2="118" y2="74"/><line x1="130" y1="34" x2="130" y2="62"/><line x1="142" y1="26" x2="142" y2="70"/><line x1="154" y1="38" x2="154" y2="58"/><line x1="166" y1="44" x2="166" y2="52"/></g><rect x="182" y="30" width="68" height="36" rx="8" fill="#1E293B" stroke="#34D399" stroke-width="1.5"/><text x="216" y="46" text-anchor="middle" fill="#F1F5F9" font-size="9" font-weight="bold">हिन्दी • اردو</text><text x="216" y="58" text-anchor="middle" fill="#34D399" font-size="8">5 Languages</text></svg>`,
   },
 ];
@@ -4461,12 +4410,12 @@ function renderPlatformShowcase() {
   if (!tagEl || !titleEl || !descEl || !dotsEl) return;
 
   const slide = PLATFORM_SHOWCASE_SLIDES[showcaseIdx] || PLATFORM_SHOWCASE_SLIDES[0];
-  tagEl.textContent = slide.tag;
+  tagEl.textContent = homeText(slide.tag);
   if (visualEl) visualEl.innerHTML = slide.visual || "";
-  titleEl.textContent = slide.title;
-  descEl.textContent = slide.desc;
+  titleEl.textContent = homeText(slide.title);
+  descEl.textContent = homeText(slide.desc);
   dotsEl.innerHTML = PLATFORM_SHOWCASE_SLIDES.map((_, idx) => `
-    <button type="button" onclick="goToPlatformShowcase(${idx})" class="carousel-dot ${idx === showcaseIdx ? "active" : ""}" aria-label="Showcase slide ${idx + 1}"></button>
+    <button type="button" onclick="goToPlatformShowcase(${idx})" class="carousel-dot ${idx === showcaseIdx ? "active" : ""}" aria-current="${idx === showcaseIdx}" aria-label="Showcase slide ${idx + 1}"></button>
   `).join("");
 }
 
@@ -4484,12 +4433,35 @@ function goToPlatformShowcase(idx) {
 // =========================================================================
 // Big Scheme Detail Tile Modal ("Read More" -> Full Showcase)
 // =========================================================================
+// Keep amounts, dates and conditions from the scheme record.
+function plainSchemeText(text) {
+  return text
+    .replace(/BDO\/SDM -> DSWO\/DPO\/DDWO approval/g, "After local and district approval")
+    .replace(/quarterly DBT installments \(Rs\. ([0-9,]+)\/month released quarterly\)/g, "₹$1 a month, paid every three months")
+    .replace(/Block\/Tehsil & DPO verification/g, "Local and district checks")
+    .replace(/DM\/Tehsildar inquiry after claim filing/g, "District officials check your claim after you apply")
+    .replace(/District Industries Centre \(DIC\)|DIC/g, "District Industries Centre")
+    .replace(/NPCI\/Aadhaar-Seeded|Aadhaar-Seeded/gi, "Aadhaar-linked")
+    .replace(/monthly DBT maintenance (stipend|allowance)/g, "monthly help with living costs paid into your bank account")
+    .replace(/DBT paid quarterly/g, "paid into your bank account every three months")
+    .replace(/ \(DBT\)/g, "")
+    .replace(/\b(?:PFMS )?DBT\b/g, "bank transfer")
+    .replace(/Rs\. /g, "₹")
+    .replace(/\s*->\s*/g, " → ")
+    .replace(/>=\s*/g, "at least ").replace(/<=\s*/g, "up to ")
+    .replace(/post-verification/g, "after checks").replace(/post-inquiry/g, "after the inquiry")
+    .replace(/non-refundable tuition fee reimbursement/g, "repayment of tuition fees")
+    .replace(/100% interest-free, collateral-free enterprise loan/g, "Business loan with no interest or property pledge")
+    .replace(/interest-free collateral-free loan/g, "loan with no interest or property pledge")
+    .replace(/regular post-Class 10 (OBC|SC\/ST) students/g, "$1 students in regular courses after Class 10");
+}
+
 function openSchemeDetailModal(schemeId) {
   const modal = document.getElementById("schemeDetailModal");
   if (!modal) return;
-  const scheme = (state.schemesList || []).find((s) => s.scheme_id === schemeId) || state.schemesList?.[0];
+  const scheme = (state.schemesList || []).find((s) => s.scheme_id === schemeId);
   if (!scheme) {
-    startDirectSchemeFromCarousel(schemeId);
+    startFromHome(schemeId);
     return;
   }
 
@@ -4511,58 +4483,45 @@ function openSchemeDetailModal(schemeId) {
   if (badgeEl) badgeEl.textContent = theme.shortBenefit;
 
   const titleEl = document.getElementById("schemeDetailTitle");
-  if (titleEl) titleEl.textContent = scheme.scheme_name || "UP Welfare Scheme";
+  if (titleEl) titleEl.textContent = UI_STRINGS[state.targetLang]?.[schemeId] || scheme.scheme_name || "UP Welfare Scheme";
   const hiEl = document.getElementById("schemeDetailTitleHi");
-  if (hiEl) hiEl.textContent = scheme.scheme_name_hi || "";
+  if (hiEl) hiEl.textContent = state.targetLang === "en" ? scheme.scheme_name_hi || "" : "";
 
   const sumEl = document.getElementById("schemeDetailSummary");
-  if (sumEl) sumEl.textContent = scheme.benefit_summary || scheme.description || "Verified UP welfare scheme.";
+  if (sumEl) sumEl.textContent = plainSchemeText(scheme.benefit_summary || scheme.description || homeText(schemeCards[schemeId]?.[0]) || "");
 
   const tlEl = document.getElementById("schemeDetailTimeline");
   if (tlEl) {
-    tlEl.textContent = scheme.disbursement_timeline || "DBT / benefit credited directly to Aadhaar-seeded bank account after verification.";
-  }
-
-  const linksEl = document.getElementById("schemeDetailPortalLinks");
-  if (linksEl) {
-    const links = [];
-    if (scheme.official_portal_url) {
-      links.push(`<a href="${scheme.official_portal_url}" target="_blank" rel="noopener noreferrer" class="text-[#1D0A69] underline hover:text-[#D92332]">Official Portal ↗</a>`);
-    }
-    if (scheme.status_tracking_url && /^https?:\/\//i.test(scheme.status_tracking_url)) {
-      links.push(`<a href="${scheme.status_tracking_url}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 underline hover:text-[#D92332]">Track Application Status ↗</a>`);
-    } else if (scheme.status_tracking_url) {
-      links.push(`<span class="text-slate-600">Status Tracking: ${scheme.status_tracking_url}</span>`);
-    }
-    linksEl.innerHTML = links.join("");
+    tlEl.textContent = plainSchemeText(scheme.disbursement_timeline || "");
+    document.getElementById("schemeDetailTimelineBox").hidden = !tlEl.textContent;
   }
 
   // Eligibility Rules at a Glance
   const rulesGrid = document.getElementById("schemeDetailRulesGrid");
   if (rulesGrid) {
     const rules = [];
-    rules.push({ k: "Residency", v: scheme.required_state || "Uttar Pradesh" });
+    rules.push({ k: homeText("homeState"), v: scheme.required_state || "Uttar Pradesh" });
     if (Array.isArray(scheme.allowed_categories) && scheme.allowed_categories.length > 0) {
-      rules.push({ k: "Categories", v: scheme.allowed_categories.join(", ") });
+      rules.push({ k: homeText("homeGroups"), v: scheme.allowed_categories.join(", ") });
     }
     if (scheme.max_annual_income_inr) {
-      rules.push({ k: "Max Annual Income", v: `₹${Number(scheme.max_annual_income_inr).toLocaleString("en-IN")}` });
+      rules.push({ k: homeText("homeIncome"), v: `₹${Number(scheme.max_annual_income_inr).toLocaleString("en-IN")}` });
     } else if (scheme.eligibility_rules?.max_annual_income_rural_inr) {
       rules.push({
-        k: "Income Cap (Rural / Urban)",
+        k: homeText("homeArea"),
         v: `₹${Number(scheme.eligibility_rules.max_annual_income_rural_inr).toLocaleString("en-IN")} / ₹${Number(scheme.eligibility_rules.max_annual_income_urban_inr || 56460).toLocaleString("en-IN")}`,
       });
     }
     if (scheme.min_age != null || scheme.max_age != null) {
-      const ageTxt = scheme.max_age != null ? `${scheme.min_age || 0} – ${scheme.max_age} yrs` : `${scheme.min_age}+ yrs`;
-      rules.push({ k: "Age Requirement", v: ageTxt });
+      const ageTxt = scheme.max_age != null ? `${scheme.min_age || 0} – ${scheme.max_age}` : `${scheme.min_age}+`;
+      rules.push({ k: homeText("homeAge"), v: ageTxt });
     }
     if (scheme.target_gender) {
-      rules.push({ k: "Target Gender", v: scheme.target_gender });
+      rules.push({ k: homeText("homeGender"), v: scheme.target_gender });
     }
     if (scheme.income_cert_max_age_days) {
       const yrs = (Number(scheme.income_cert_max_age_days) / 365).toFixed(0);
-      rules.push({ k: "Certificate Validity", v: `<= ${yrs} Years from issue` });
+      rules.push({ k: homeText("homeCert"), v: homeText("homeYears").replace("{n}", yrs) });
     }
     rulesGrid.innerHTML = rules.map((r) => `
       <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 flex items-center justify-between gap-2">
@@ -4579,48 +4538,28 @@ function openSchemeDetailModal(schemeId) {
     docsGrid.innerHTML = slots.map((sl) => `
       <div class="bg-white border border-slate-200 rounded-xl px-4 py-3 flex items-start justify-between gap-2 shadow-sm">
         <div>
-          <div class="font-bold text-slate-900">${sl.label_en || sl.slot_id}</div>
-          ${sl.label_hi ? `<div class="text-xs text-slate-500 mt-0.5">${sl.label_hi}</div>` : ""}
+          <div class="font-bold text-slate-900">${documentLabel(sl)}</div>
+          ${state.targetLang === "en" && sl.label_hi ? `<div class="text-xs text-slate-500 mt-0.5">${sl.label_hi}</div>` : ""}
         </div>
         <div class="flex flex-col items-end gap-1 flex-shrink-0">
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${sl.required ? "bg-rose-100 text-rose-800" : "bg-slate-100 text-slate-700"}">${sl.required ? "Required" : "Optional"}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${sl.required ? "bg-rose-100 text-rose-800" : "bg-slate-100 text-slate-700"}">${UI_STRINGS[state.targetLang][sl.required ? "dropRequiredBadge" : "dropOptionalBadge"]}</span>
           <span class="text-[10px] font-mono text-slate-500">${(sl.portal_format || "PDF").toUpperCase()} &le; ${sl.max_kb || 200} KB</span>
         </div>
       </div>
     `).join("");
   }
 
-  const checkBtn = document.getElementById("schemeDetailCheckEligBtn");
-  if (checkBtn) {
-    checkBtn.onclick = () => {
+  for (const action of modal.querySelectorAll(".scheme-actions button")) {
+    action.onclick = () => {
       closeSchemeDetailModal();
-      startDirectSchemeFromCarousel(scheme.scheme_id);
+      startFromHome(scheme.scheme_id);
     };
   }
-  const famBtn = document.getElementById("schemeDetailFamilyBtn");
-  if (famBtn) {
-    famBtn.onclick = () => {
-      closeSchemeDetailModal();
-      startFromHome("family");
-    };
-  }
-  const sathiBtn = document.getElementById("schemeDetailAskSathiBtn");
-  if (sathiBtn) {
-    sathiBtn.onclick = () => {
-      closeSchemeDetailModal();
-      if (typeof toggleSathiPopover === "function") toggleSathiPopover(true);
-      const chatInp = document.getElementById("chatInput");
-      if (chatInp) {
-        chatInp.value = `Explain eligibility and required documents for ${scheme.scheme_name}`;
-        chatInp.focus();
-      }
-    };
-  }
-
-  modal.classList.remove("hidden");
+  modal.showModal();
+  modal.querySelector(".scheme-info").scrollTop = 0;
+  titleEl.focus({preventScroll:true});
 }
 
 function closeSchemeDetailModal() {
-  const modal = document.getElementById("schemeDetailModal");
-  if (modal) modal.classList.add("hidden");
+  document.getElementById("schemeDetailModal").close();
 }

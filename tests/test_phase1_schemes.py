@@ -378,7 +378,13 @@ def test_frontend_floating_sathi_and_dark_mode_css():
     # Floating Sathi must live outside #stepSection2 and outside </main>
     assert html.index("</main>") < html.index('id="sathiFab"') < html.index('id="sathiPopover"')
     assert "[dir=\"rtl\"] .sathi-fab" in css
-    assert 'id="darkModeBtn"' in html and "High Contrast" not in html
+    assert 'class="dark-mode ' in html
+    assert 'data-theme-toggle' not in html and 'id="darkModeBtn"' not in html
+    assert 'class="dark-mode"' in (ROOT / "frontend" / "consent-gateway.html").read_text(encoding="utf-8")
+    assert 'color-scheme:dark' in (ROOT / "frontend" / "filing.css").read_text(encoding="utf-8")
+    for removed in ("homeStartDirectBtn", "Check Documents Directly", "bandSchemeSearchInput",
+                    "UP Government Schemes", "Launch Citizen Portal", "Start Now"):
+        assert removed not in html
     assert "body.dark-mode #sathiFab" in css
     assert "body.dark-mode #sathiPopover" in css
 

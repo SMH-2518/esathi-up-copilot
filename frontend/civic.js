@@ -214,6 +214,9 @@
     $("civicNextSteps").disabled=pending;
     if ($("documentInputs")) $("documentInputs").disabled=pending;
     if (flow.workspace) return;
+    const requested=state.schemesList.find(s=>s.scheme_id===flow.requestedScheme);
+    $("gateScheme").hidden=!requested;
+    $("gateScheme").textContent=requested ? displayScheme(requested) : "";
     $("useSample").hidden=!!challenge || flow.verified;
     $("useSample").disabled=pending;
     $("gateSend").disabled=pending || flow.verified;
@@ -335,10 +338,12 @@
     flow.preview=preview; flow.manual=!flow.connectedId; flow.workspace=true; flow.action="tracks";
     flow.turns=[{role:"assistant",welcome:preview}];
     await loadHistory(signal,visit?.chatId);
-    const saved=eligible().find(row=>row.scheme_id===visit?.scheme);
+    const requested = visit?.scheme || flow.requestedScheme;
+    if (flow.requestedScheme) flow.topicScheme=flow.requestedScheme;
+    const saved=eligible().find(row=>row.scheme_id===requested);
     if (saved) {
       selectOption(saved);
-      if (visit.audit) {
+      if (visit?.audit) {
         flow.result={...await api("/api/audit/resume",{audit_id:visit.audit},signal),audit_id:visit.audit};
         if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
       }
@@ -1101,6 +1106,8 @@
   function localize() {
     if (recognition) { const old=recognition; recognition=null; old.abort(); $("civicMic").setAttribute("aria-pressed","false"); message(); }
     hideRecovery();
+    $("heroSearchInput").placeholder=t("homeQuery");
+    $("heroSearchInput").setAttribute("aria-label",t("homeQuery"));
     if ($("shareChecklist").open) $("shareChecklist").close();
     document.querySelectorAll("[data-civic]").forEach(n => { n.textContent=t(n.dataset.civic); });
     for (const node of document.querySelectorAll("[data-gate]")) {
@@ -1196,7 +1203,7 @@
     $("gateFamilyId").oninput=()=>{
       if (challenge || pending) {
         const value=$("gateFamilyId").value;
-        clearContext(); $("gateFamilyId").value=value; render();
+        clearContext({requestedScheme:flow.requestedScheme}); $("gateFamilyId").value=value; render();
       } else { message(); paintGate(); }
     };
     for (const link of document.querySelectorAll("[data-profile]")) link.onclick=()=>{
@@ -1252,12 +1259,15 @@
     state.citizenGuidePrompt = citizenGuidePrompt;
     document.addEventListener("family-guidance",event=>{
       remember();
-      clearContext({},false);
+      const {familyId, schemeId} = typeof event.detail === "string" ? {familyId:event.detail} : event.detail;
+      clearContext({requestedScheme:schemeId},false);
       setMode("citizen",false);
-      $("gateFamilyId").value=event.detail;
+      $("gateFamilyId").value=familyId;
       paintGate(); remember(true);
       $("gateFamilyId").focus();
-      if (event.detail) run(startOtp);
+      window.scrollTo(0,0);
+      if (/^UP-FID-\d{4}-\d{6}$/.test(familyId)) run(startOtp);
+      else announceCurrentStepVoice();
     });
     localize(); setMode(visit?.mode==="citizen" ? "citizen":"operator",false);
     window.addEventListener("popstate",onCitizenHistory);

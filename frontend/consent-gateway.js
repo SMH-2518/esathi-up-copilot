@@ -25,10 +25,10 @@
     const header = $("gatewayHeader");
     header.classList.add("locker");
     header.replaceChildren($("lockerHeader").content.cloneNode(true));
-    $("sandboxLabel").textContent = pick("Sandbox demo","परीक्षण डेमो","डेमो","डेमो","آزمائشی ڈیمو");
+    $("sandboxLabel").textContent = pick("Practice only","परीक्षण डेमो","डेमो","डेमो","آزمائشی ڈیمو");
   } else {
     $("gatewayBrand").textContent = pick("e-Sathi · Uttar Pradesh","ई-साथी · उत्तर प्रदेश","ई-साथी · उत्तर प्रदेश","ई-साथी · उत्तर प्रदेश","ای ساتھی · اتر پردیش");
-    $("sandboxLabel").textContent = pick("Sandbox demonstration","परीक्षण डेमो","डेमो","डेमो","آزمائشی ڈیمو");
+    $("sandboxLabel").textContent = pick("Practice only","परीक्षण डेमो","डेमो","डेमो","آزمائشی ڈیمو");
   }
   $("gatewayTitle").textContent = title;
   $("intro").textContent = digital ? pick("Choose which demo records e-Sathi may read for this member. You can cancel and use paper documents instead.",
@@ -37,7 +37,7 @@
     "طے کریں کہ ای ساتھی اس فرد کے کون سے آزمائشی ریکارڈ پڑھ سکتا ہے۔ آپ منسوخ کرکے کاغذات بھی اپ لوڈ کر سکتے ہیں۔")
     : pick("Allow e-Sathi to read your demo household roster so it can find the right family member.","ई-साथी को डेमो परिवार सूची पढ़ने की अनुमति दें ताकि सही सदस्य ढूँढा जा सके।",
       "सही सदस्य खोजे खातिर ई-साथी के डेमो परिवार सूची पढ़े के मंजूरी दीं।","सही सदस्य खोजै खातिर ई-साथी का डेमो परिवार सूची पढ़ै की मंजूरी देव।","درست فرد تلاش کرنے کے لیے ای ساتھی کو آزمائشی گھریلو فہرست پڑھنے کی اجازت دیں۔");
-  $("familyCaption").textContent=pick("Sandbox Family ID","डेमो परिवार आईडी","डेमो परिवार आईडी","डेमो परिवार आईडी","ڈیمو فیملی آئی ڈی");
+  $("familyCaption").textContent=pick("Sample Family ID","डेमो परिवार आईडी","डेमो परिवार आईडी","डेमो परिवार आईडी","ڈیمو فیملی آئی ڈی");
   $("otpHeading").textContent=pick("Enter the demo code","डेमो कोड दर्ज करें","डेमो कोड डालीं","डेमो कोड भरौ","ڈیمو کوڈ درج کریں");
   $("otpLabel").textContent=pick("Mobile OTP","मोबाइल ओटीपी","मोबाइल ओटीपी","मोबाइल ओटीपी","موبائل او ٹی پی");
   $("hint").textContent=pick("Demo code: 482910. No SMS is sent.","डेमो कोड: 482910। एसएमएस नहीं भेजा जाता।","डेमो कोड: 482910। एसएमएस ना जाला।","डेमो कोड: 482910। एसएमएस नाहीं जात।","ڈیمو کوڈ: 482910۔ ایس ایم ایس نہیں بھیجا جاتا۔");
@@ -69,7 +69,7 @@
       if (window.opener) window.close();
     }
     $("gateway").hidden = true;
-    $("notice").textContent = data.authorized ? pick("Sandbox authorization complete.","डेमो सत्यापन पूरा हुआ।","डेमो जाँच पूरा भइल।","डेमो जाँच पूरी भई।","ڈیمو تصدیق مکمل ہو گئی۔") : pick("Authorization cancelled.","सहमति रद्द हुई।","मंजूरी रद्द भइल।","मंजूरी रद्द भई।","اجازت منسوخ ہو گئی۔");
+    $("notice").textContent = data.authorized ? pick("Demo complete.","डेमो सत्यापन पूरा हुआ।","डेमो जाँच पूरा भइल।","डेमो जाँच पूरी भई।","ڈیمو تصدیق مکمل ہو گئی۔") : pick("Authorization cancelled.","सहमति रद्द हुई।","मंजूरी रद्द भइल।","मंजूरी रद्द भई।","اجازت منسوخ ہو گئی۔");
   }
   let cancelled = false;
   $("deny").onclick = () => {cancelled=true;finish({type:"ESATHI_AUTH_DENIED",authorized:false});};
