@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>e-Sathi | UP Family ID demonstration</title>
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/utility.css">
   <!-- GIGW 3.0 & Custom Stylesheet -->
   <link rel="stylesheet" href="/styles.css?v=18">
-  <link rel="stylesheet" href="/static/civic.css?v=11">
+  <link rel="stylesheet" href="/static/civic.css?v=12">
 </head>
-<body data-workspace="citizen" class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
+<body data-workspace="operator" class="bg-slate-50 min-h-screen flex flex-col text-slate-800">
 
   <script src="/static/portal-theme.js?v=1"></script>
   <dialog id="languageWelcome" aria-labelledby="languageWelcomeTitle">
@@ -95,29 +95,15 @@
         </div>
       </div>
 
-      <!-- Institutional Badges & Slide-over Drawer Trigger -->
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="serverWarmupPill" class="hidden inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
-          <span data-i18n="loadingServer">Waking backend server...</span>
-        </span>
-        <span data-i18n="hackathonBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-[#1D0A69] border border-indigo-200">
-          GIGW 3.0 • UP Citizen Portal
-        </span>
-        <button type="button" id="openSimulatorBtn" onclick="openPolicySimulatorModal()" class="gov-btn px-3 py-1.5 bg-emerald-700 text-white rounded shadow text-xs sm:text-sm font-bold hover:bg-emerald-800 flex items-center space-x-1.5 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
-          <span><span data-i18n="policyButton">Policy Rules &amp; What-If Simulator</span></span>
-        </button>
-        <button id="openDrawerBtn" aria-controls="techDrawer" aria-expanded="false" class="gov-btn px-3 py-1.5 bg-[#1D0A69] text-white rounded-lg shadow text-xs font-bold hover:bg-[#2A1187] flex items-center space-x-1.5 transition">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
-          <span id="btnTraceLabel" data-i18n="btnTraceLabel">Technical Audit Trace</span>
-        </button>
-      </div>
+      <span id="serverWarmupPill" class="hidden inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 animate-pulse">
+        <span data-i18n="loadingServer">Waking backend server...</span>
+      </span>
     </div>
   </div>
 
   <nav class="workspace-nav" aria-label="Workspace">
-    <div><button id="citizenMode" type="button" aria-pressed="true" data-civic="citizen">Citizen Copilot</button>
-    <button id="operatorMode" type="button" aria-pressed="false" data-civic="operator">CSC Operator Workbench</button></div>
+    <div><button id="citizenMode" type="button" aria-pressed="false" data-civic="citizen">Citizen Copilot</button>
+    <button id="operatorMode" type="button" aria-pressed="true" data-civic="operator">Manual Input</button></div>
   </nav>
 
   <section id="voicePanel" hidden>
@@ -132,7 +118,7 @@
     <p id="voiceGuideStatus" role="status" aria-live="polite" hidden></p>
   </section>
   <p id="networkAlert" role="status" data-civic="offlineNote" hidden></p>
-  <main id="civicWorkspace" tabindex="-1">
+  <main id="civicWorkspace" tabindex="-1" hidden>
     <section id="verificationGate" aria-labelledby="gateTitle">
       <div class="gate-assurance">
         <div class="gate-heading"><p data-civic="previewTag">UP Citizen Identity &amp; DigiLocker Verification Portal</p>
@@ -197,11 +183,34 @@
           <ul class="dossier-status"><li data-gate="otpDone">Family ID &amp; OTP: Verified</li><li id="dossierIdentity">e-KYC: [Aadhaar Redacted]</li><li id="dossierConnection"></li></ul>
           <section class="benefit-panel"><h2 data-gate="annual">Annual household benefit</h2><strong id="benefitAmount">—</strong><p data-civic="estimate"></p></section>
           <h3 class="directory-title" data-gate="directory">Household members</h3><ul id="memberDirectory"></ul>
-          <div class="rail-tools"><button id="civicPolicy" type="button" data-i18n="policyButton">Policy Rules &amp; What-If Simulator</button>
+          <div class="rail-tools"><button id="documentLibrary" type="button" data-civic="savedPhotos">Saved documents</button><button id="civicPolicy" type="button" data-i18n="policyButton">Policy Rules &amp; What-If Simulator</button>
           <button id="civicTrace" type="button" data-gate="trace">Technical Audit Trace &amp; Edge Privacy</button>
           <button id="gateSignOut" type="button" data-gate="signout">Sign Out / Switch Family</button></div>
         </div>
       </aside>
+      <div class="citizen-tasks">
+        <fieldset id="civicNextSteps" aria-labelledby="civicNextLabel" hidden>
+          <div class="next-heading">
+            <h2 id="civicNextLabel"></h2>
+            <button type="button" id="openChecklist" data-civic="helpSlip"></button>
+            <button type="button" id="listenNext">
+              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+              </svg>
+              <span data-civic="listenNext">Hear my next step</span>
+            </button>
+          </div>
+          <div id="nextSchemeChoice">
+            <label for="civicNextScheme" class="visually-hidden" data-civic="chooseScheme">Choose a scheme</label>
+            <select id="civicNextScheme"></select>
+          </div>
+          <strong id="nextSchemeName"></strong>
+          <p id="nextSchemeStatus" aria-live="polite"></p>
+          <details id="nextReadyRecords" hidden><summary data-civic="availableRecords">Documents from DigiLocker</summary><ul></ul></details>
+          <button type="button" class="civic-primary" id="civicNextAction"></button>
+          <a class="civic-primary" id="nextPackDownload" download hidden data-civic="downloadPack">Download application pack</a>
+          <p id="civicNoScheme" data-civic="noSchemeAction" hidden></p>
+        </fieldset>
       <section class="civic-chat" aria-labelledby="assistantName">
         <header class="chat-head"><span class="assistant-mark" aria-hidden="true" data-civic="assistantInitial">S</span><div><h2 id="assistantName" data-civic="assistant">e-Sathi Assistant</h2><p data-civic="service">Household welfare guidance</p></div>
           <button type="button" id="sessionExit" data-civic="exitSafe"></button>
@@ -222,30 +231,15 @@
           </details>
           <p id="historyNotice" role="status" hidden></p>
           <div id="civicThread" tabindex="-1"></div>
-        <fieldset id="civicNextSteps" aria-labelledby="civicNextLabel" hidden>
-          <div class="next-heading">
-            <label for="civicNextScheme" id="civicNextLabel"></label>
-            <button type="button" id="openChecklist" data-civic="helpSlip"></button>
-            <button type="button" id="listenNext">
-              <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
-              </svg>
-              <span data-civic="listenNext">Hear my next step</span>
-            </button>
-          </div>
-          <div class="next-scheme-controls">
-            <select id="civicNextScheme"></select>
-            <button type="button" class="civic-primary" id="civicNextAction"></button>
-          </div>
-          <p id="civicNoScheme" data-civic="noSchemeAction" hidden></p>
-        </fieldset>
         <p id="civicStatus" class="civic-status" role="status" aria-live="polite"></p>
+        <div id="citizenListening" class="voice-panel" hidden><strong data-i18n="listening">Listening…</strong><output aria-live="off"></output></div>
         <form id="civicComposer"><label class="visually-hidden" for="civicQuery" data-civic="ask">Ask e-Sathi</label>
           <input id="civicQuery" type="text" maxlength="1000" autocomplete="off" placeholder="Ask about a scheme or your application…">
           <button id="civicMic" class="icon-button" type="button" aria-pressed="false" aria-label="Speak your question">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></svg></button>
           <button class="civic-primary" type="submit" data-civic="send">Send</button></form>
       </section>
+      </div>
     </div>
     <dialog id="shareChecklist" aria-labelledby="checklistTitle">
       <h2 data-civic="helpSlip" id="checklistTitle"></h2>
@@ -255,10 +249,17 @@
         <button type="button" class="civic-secondary" id="closeChecklist" data-civic="close"></button></div>
     </dialog>
     <dialog id="civicTraceDialog"><div class="trace-head"><h2 data-i18n="btnTraceLabel">Technical Audit Trace</h2><button type="button" id="closeCivicTrace" data-civic="close">Close</button></div><div id="civicTraceBody"></div></dialog>
+    <dialog id="documentDialog" aria-labelledby="folderTitle"><div class="trace-head"><h2 id="folderTitle" data-civic="savedPhotos"></h2><button type="button" id="folderClose" data-civic="close">Close</button></div>
+      <section class="folder-content"><p id="folderMember"></p><p data-civic="folderInfo"></p>
+      <label for="folderCode" data-civic="folderCode"></label><input id="folderCode" type="password" autocomplete="off" maxlength="43" spellcheck="false">
+      <div class="civic-actions"><button type="button" class="civic-secondary" id="folderCreate" data-civic="newFolder"></button>
+      <button type="button" class="civic-secondary" id="folderOpen" data-civic="openFolder"></button></div>
+      <p id="folderStatus" role="status"></p><ul id="folderList"></ul>
+      <button type="button" id="folderSave" class="civic-primary" data-civic="saveSelected" hidden></button></section></dialog>
     <p class="citizen-notice" data-gate="notice">Prototype for assisted filing • Uses synthetic records • No submission to a live government portal</p>
   </main>
   <!-- 4. Main Citizen Content Container -->
-  <main hidden tabindex="-1" id="citizenContentContainer" class="w-full flex-1">
+  <main tabindex="-1" id="citizenContentContainer" class="w-full flex-1">
 
     <!-- DEDICATED HOME VIEW (india.gov.in GIGW 3.0 / DBIM Civic Architecture) -->
     <section id="homeView" class="pb-0">
@@ -292,7 +293,7 @@
             </h2>
             <div class="mx-auto w-52 h-1.5 rounded-full bg-gradient-to-r from-[#FF9933] via-white to-[#138808]"></div>
             <p class="text-[1.35rem] font-bold text-indigo-100 tracking-wide" data-i18n="homeHeroBadge">
-              UP Family ID Zero-Rejection Portal
+              UP Family ID welfare scheme demo
             </p>
             <p class="text-[1.08rem] text-indigo-200 max-w-2xl mx-auto" data-i18n="homeHeroTitle">
               Where UP Citizen Welfare Converges — Pre-Audit Before You File
@@ -358,7 +359,7 @@
             <p class="text-[15.5px] text-slate-700 font-medium leading-relaxed">
               <span class="text-[#D92332] font-black text-lg">“</span>Review your audit and download your filing pack within 10 minutes of completion.<span class="text-[#D92332] font-black text-lg">”</span>
             </p>
-            <div class="text-xs font-bold text-[#0E1248] mt-1.5">GIGW 3.0 &amp; DPDP Act 2023 Compliant Architecture</div>
+            <div class="text-xs font-bold text-[#0E1248] mt-1.5">Save your PDF or ZIP to keep a copy</div>
           </div>
         </div>
 
@@ -554,10 +555,10 @@
       <!-- FOLD 5: Two-Column "Pre-Flight Guardrails" + "Scheme Spotlight" -->
       <div class="max-w-7xl mx-auto px-4 sm:px-8 mt-16">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <!-- Left: Zero-Rejection Guardrails -->
+          <!-- Left: Document checks before you apply -->
           <div class="lg:col-span-5 space-y-5">
             <div>
-              <h2 class="text-[1.85rem] font-extrabold text-slate-900">Zero-Rejection Guardrails</h2>
+              <h2 class="text-[1.85rem] font-extrabold text-slate-900">Document checks before you apply</h2>
               <div class="w-16 h-1.5 bg-[#D92332] mt-2 rounded-full"></div>
               <p class="text-[15px] text-slate-600 mt-1.5">How e-Sathi Protects Citizens Before Submission</p>
             </div>
@@ -738,7 +739,7 @@
       <div class="bg-[#D92332] text-white py-14 px-4 sm:px-8">
         <div class="max-w-7xl mx-auto space-y-8">
           <div class="text-center">
-            <h2 class="text-[2rem] sm:text-[2.25rem] font-extrabold">How e-Sathi Zero-Rejection Works</h2>
+            <h2 class="text-[2rem] sm:text-[2.25rem] font-extrabold">How to prepare your application</h2>
             <p class="text-base text-red-100 mt-1.5">Three guided steps before you submit on UP e-District</p>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -765,7 +766,7 @@
             <div class="home-how-card bg-white text-slate-900 rounded-2xl overflow-hidden shadow-xl">
               <div class="bg-gradient-to-r from-[#92400E] to-[#B45309] text-white px-6 py-5 flex items-center justify-between">
                 <span class="text-3xl font-black text-amber-200">03</span>
-                <span class="text-xs font-bold uppercase tracking-wider text-amber-100">Zero-Rejection Pack</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-100">Application pack</span>
               </div>
               <div class="p-6">
                 <h4 class="font-extrabold text-[19px]">Download Official PDF &amp; ZIP</h4>
@@ -1054,6 +1055,7 @@
 
           <!-- 4-Stage Pre-Submission Audit Progress Stepper -->
           <div id="auditProgressStepper" class="hidden max-w-3xl mx-auto mt-4 bg-white border border-indigo-200 rounded-xl p-3 shadow-sm text-left">
+            <span id="manualProgressLabel" role="status"></span><progress id="manualProgress"></progress>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-bold">
               <div id="progStage1" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500"><span data-i18n="maskStage">1. Edge PII Masking</span></div>
               <div id="progStage2" class="px-2.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-500"><span data-i18n="blurStage">2. Regional 4×4 Blur Scan</span></div>
@@ -1119,7 +1121,7 @@
         <svg class="w-10 h-10 mx-auto mb-2 text-amber-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
         <h3 class="font-bold text-base text-amber-900 mb-1" data-i18n="step3LockedTitle">Application Filing Locked</h3>
         <p class="text-xs sm:text-sm text-amber-800 max-w-md mx-auto mb-4" data-i18n="step3LockedDesc">
-          Resolve the document checks to unlock your demo application pack.
+          Complete the document checks in Step 2 to unlock your e-Sathi application pack.
         </p>
         <button onclick="switchStep(2)" class="px-5 py-2 bg-amber-700 text-white font-bold text-xs rounded-lg hover:bg-amber-800" data-i18n="btnResolveRejections">
           Go to Step 2 to Resolve Rejections
@@ -1131,7 +1133,7 @@
         <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
           <h3 class="font-bold text-lg text-[#1D0A69] mb-1" data-i18n="step3UnlockedHeading">Pre-Filled UP Welfare Scheme Application</h3>
           <p class="text-xs text-slate-600 mb-6" data-i18n="step3UnlockedSub">
-            All details below have been verified from your uploaded credentials. Download your Portal-Ready Filing Kit or file on the simulated e-District portal.
+            Review the details from your documents. Download the pack or try a sandbox submission.
           </p>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm mb-6">
@@ -1162,6 +1164,7 @@
           </div>
 
           <div class="text-center py-2 border-t border-slate-100">
+            <a id="manualFilingLink" class="civic-secondary" data-civic="openFiling" target="_blank" rel="noopener noreferrer" hidden>Review submission form ↗</a>
             <button id="fileAppBtn" onclick="fileApplicationOnEdistrict()" class="px-8 py-3.5 bg-emerald-700 text-white font-bold text-base rounded-xl hover:bg-emerald-800 transition shadow-lg flex items-center justify-center space-x-2 mx-auto">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <span id="btnFileAppText" data-i18n="btnFileAppText">Confirm &amp; File on UP e-District (Simulated)</span>
@@ -1299,9 +1302,10 @@
       <button onclick="sendQuickChipKey('chipValidityRuleQuery')" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-full border border-slate-300" data-i18n="chipValidityRule">3-Year Validity Rule?</button>
     </div>
 
-    <div id="sathiListeningBadge" class="hidden px-3 py-1.5 bg-red-50 border-t border-red-200 text-red-700 text-[11px] font-bold flex items-center space-x-2">
+    <div id="sathiListeningBadge" class="voice-panel" hidden>
       <span class="inline-block w-2 h-2 rounded-full bg-red-600 animate-ping"></span>
       <span><span data-i18n="listening">Listening... Speak now in Hindi or English</span></span>
+      <output aria-live="off"></output>
     </div>
 
     <div class="p-3 border-t border-slate-200 bg-white flex items-center space-x-1.5">
@@ -1439,7 +1443,7 @@
       </div>
       <div class="flex flex-wrap justify-between items-center gap-4">
         <div>
-          <div class="font-bold text-slate-200" data-i18n="footerTitle">e-Sathi Zero-Rejection Co-Pilot • Government of Uttar Pradesh</div>
+          <div class="font-bold text-slate-200" data-i18n="footerTitle">e-Sathi welfare scheme demo • Government of Uttar Pradesh</div>
           <div data-i18n="footerSub">Simulated e-District Mission Mode Project &amp; Ek Parivar, Ek Pehchan Initiative</div>
         </div>
         <div class="text-slate-400" data-i18n="footerPoweredBy">
@@ -1652,7 +1656,7 @@
     <div class="scheme-detail-card bg-white rounded-[20px] shadow-2xl max-w-[900px] w-full max-h-[90vh] flex flex-col overflow-hidden animate-scale-in border border-slate-200">
       <!-- Top Full-Bleed Visual Banner (220px-250px) -->
       <div id="schemeDetailBanner" class="relative min-h-[225px] bg-gradient-to-br from-[#0E1248] via-[#1C1F6E] to-[#26237A] text-white p-6 sm:p-8 flex flex-col justify-between overflow-hidden">
-        <div id="schemeDetailBannerArt" class="pointer-events-none select-none absolute inset-0 opacity-25 flex items-center justify-end pe-4"></div>
+        <div id="schemeDetailBannerArt" class="scheme-photo" aria-hidden="true"></div>
         <div class="relative z-10 flex items-start justify-between gap-4">
           <div class="flex flex-wrap items-center gap-2">
             <span id="schemeDetailDept" class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-bold text-indigo-100">Government of Uttar Pradesh</span>
@@ -1711,8 +1715,9 @@
 
   <!-- Frontend JavaScript -->
   <script src="/static/voice-guide.js?v=3"></script>
-  <script src="/app.js?v=20"></script>
-  <script src="/static/civic-i18n.js?v=11"></script>
-  <script src="/static/civic.js?v=16"></script>
+  <script src="/static/citizen-tools.js?v=1"></script>
+  <script src="/app.js?v=21"></script>
+  <script src="/static/civic-i18n.js?v=12"></script>
+  <script src="/static/civic.js?v=17"></script>
 </body>
 </html>

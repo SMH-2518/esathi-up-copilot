@@ -81,6 +81,7 @@ def test_blur_gate_fails_closed_with_remediation_and_blocks_pdf():
     assert audit.readiness_score < 100
     blur_checks = [c for c in audit.document_checks if c.rule_id == "BLURRY_IMAGE"]
     assert len(blur_checks) == 1
+    assert blur_checks[0].affected_slots == ["income_cert"]
     assert not blur_checks[0].passed
     assert str(round(blur_score, 1)) in blur_checks[0].actual
     assert blur_checks[0].remediation is not None

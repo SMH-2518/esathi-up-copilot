@@ -35,7 +35,8 @@ import subprocess
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
+from fastapi.encoders import jsonable_encoder
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from pydantic import BaseModel, Field
@@ -77,7 +78,7 @@ from src.rule_engine import audit_citizen_application, load_schemes_config
 from src.verify_token import MissingSigningSecret, verify_secret_configured, verify_signature
 from src.sandbox_auth import grant_for, router as sandbox_auth_router
 from src.copilot_turns import KIN_PATTERN, LANGS, Turn, turn_reply
-from src import audit_store, chat_history, guide_audio
+from src import audit_store, chat_history, citizen_services, guide_audio
 from src.audit_store import get as _get_valid_audit_session, save as _save_audit_session
 from src.copilot_turns import PreviousTurn
 from src.vernacular_client import CopilotContext, VernacularClient, suggested_action
@@ -94,6 +95,7 @@ async def _clean_expired_audits(stopping):
     while not stopping.is_set():
         try:
             await asyncio.to_thread(audit_store.purge_expired)
+            await asyncio.to_thread(citizen_services.purge_expired_documents)
         except HTTPException as exc:
             logging.getLogger(__name__).warning("Audit expiry cleanup unavailable (%s)", exc.status_code)
         with suppress(asyncio.TimeoutError):
@@ -147,6 +149,28 @@ if (FRONTEND_DIR / "styles.css").exists() or (FRONTEND_DIR / "app.js").exists():
 app.include_router(make_copilot_router())
 app.include_router(sandbox_auth_router)
 app.include_router(chat_history.router)
+app.include_router(citizen_services.router)
+
+
+@app.middleware("http")
+async def privacy_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "SAMEORIGIN"
+    if request.url.path.startswith(("/api/filing/", "/api/documents/", "/api/auth/")):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+def citizen_chat_source(provider):
+    return "Local catalog fallback" if provider == "Local catalog fallback" else "e-Sathi"
+
+
+def public_turn(reply):
+    if "chat_provider" in reply:
+        reply["chat_provider"] = citizen_chat_source(reply["chat_provider"])
+    return reply
 
 
 class GuideAudioRequest(BaseModel):
@@ -213,7 +237,7 @@ def copilot_message(req: Turn, request: Request, response: Response):
                 reply["chat_title"] = title
         except HTTPException:
             reply["history_saved"] = False
-    return reply
+    return public_turn(reply)
 
 
 @app.get("/consent-gateway.html")
@@ -386,6 +410,13 @@ async def serve_index():
 async def serve_styles():
     """Serve primary stylesheet."""
     return FileResponse(FRONTEND_DIR / "styles.css", media_type="text/css")
+
+
+@app.get("/filing/{scheme_id}", include_in_schema=False)
+def filing_page(scheme_id: str):
+    if not any(s["scheme_id"] == scheme_id for s in load_schemes_config()):
+        raise HTTPException(404, "Unknown scheme.")
+    return FileResponse(FRONTEND_DIR / "filing.html", headers={"Referrer-Policy": "no-referrer"})
 
 
 @app.get("/app.js")
@@ -568,13 +599,48 @@ async def scan_document_local_ocr(file: UploadFile = File(...)):
 
 @app.post("/api/audit")
 async def run_document_audit(request: Request):
+    form = await request.form(max_files=20, max_fields=32)
+    if "application/x-ndjson" not in request.headers.get("accept", ""):
+        try:
+            return await _document_audit(form, request)
+        finally:
+            await form.close()
+
+    async def events():
+        queue = asyncio.Queue()
+
+        async def produce():
+            try:
+                result = await _document_audit(form, request, queue.put_nowait)
+                queue.put_nowait({"result": jsonable_encoder(result)})
+            except HTTPException as exc:
+                queue.put_nowait({"error": exc.detail, "status": exc.status_code})
+            except Exception:
+                logging.getLogger(__name__).exception("Document audit failed")
+                queue.put_nowait({"error": "The document check could not finish. Please try again.", "status": 500})
+            finally:
+                await form.close()
+                queue.put_nowait(None)
+
+        worker = asyncio.create_task(produce())
+        try:
+            while (item := await queue.get()) is not None:
+                yield json.dumps(item, ensure_ascii=False) + "\n"
+        finally:
+            # Let already-running OCR finish under its memory semaphore on disconnect.
+            await asyncio.shield(worker)
+
+    return StreamingResponse(events(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+async def _document_audit(form, request, report=None):
     """Run dynamic scheme-driven hybrid OCR + deterministic symbolic audit + vernacular advisory.
 
     Accepts both `slot_<slot_id>` multipart uploads (from dynamic 11-scheme matrix) and legacy
     field names (`id_card`, `income_cert`, `handwritten_slip`, `supporting_doc`).
     """
     audit_t0 = time.perf_counter()
-    form = await request.form()
 
     def _form_str(key: str, default: str = "") -> str:
         val = form.get(key)
@@ -596,33 +662,38 @@ async def run_document_audit(request: Request):
     scheme_slots = (matched_cfg or {}).get("document_slots", [])
     slot_spec_by_id = {sl["slot_id"]: sl for sl in scheme_slots}
 
-    # Collect uploaded binary payloads keyed by slot_id
-    uploaded_raw: Dict[str, tuple[bytes, str]] = {}
+    # Keep multipart file handles while queued. Read each photo only when its scan starts.
+    uploaded_files = {}
+    uploaded_size = 0
     for field_name, field_val in form.multi_items():
         if not hasattr(field_val, "read"):
             continue
-        raw_b = await field_val.read()
-        if not raw_b or len(raw_b) < 50:
+        size = field_val.size
+        if size is None:
+            raise HTTPException(400, "Could not read the photo size.")
+        uploaded_size += size
+        if size > 8 * 1024 * 1024 or uploaded_size > 24 * 1024 * 1024:
+            raise HTTPException(413, "Use photos under 8 MB each and 24 MB in total.")
+        if size < 50:
             continue
-        mime = getattr(field_val, "content_type", None) or "image/png"
         clean_key = field_name[5:] if field_name.startswith("slot_") else field_name
         if clean_key == "handwritten_form":
             clean_key = "handwritten_slip"
-        uploaded_raw[clean_key] = (raw_b, mime)
+        uploaded_files[clean_key] = field_val
 
     member_id = _form_str("guided_member_id")
     digital_records = {}
     if member_id:
         required = [s["slot_id"] for s in scheme_slots if s["required"]]
-        family, digital_records = guided_upload_evidence(request, fam_str, member_id, scheme_str, required, uploaded_raw)
+        family, digital_records = guided_upload_evidence(request, fam_str, member_id, scheme_str, required, uploaded_files)
         cat_str, area_str = family["caste_category"], family["residence_area"]
         as_of_date_str = ""
 
-    if "id_card" not in digital_records and ("id_card" not in uploaded_raw or len(uploaded_raw["id_card"][0]) < 100):
+    if "id_card" not in digital_records and ("id_card" not in uploaded_files or uploaded_files["id_card"].size < 100):
         raise HTTPException(status_code=400, detail="Missing or invalid Identity Card upload.")
 
     requires_income_upload = (matched_cfg is None) or ("income_cert" in slot_spec_by_id)
-    if requires_income_upload and "income_cert" not in digital_records and ("income_cert" not in uploaded_raw or len(uploaded_raw["income_cert"][0]) < 100):
+    if requires_income_upload and "income_cert" not in digital_records and ("income_cert" not in uploaded_files or uploaded_files["income_cert"].size < 100):
         raise HTTPException(status_code=400, detail="Missing or invalid Income Certificate upload.")
 
     if not extractor.is_available():
@@ -678,6 +749,17 @@ async def run_document_audit(request: Request):
                 raise err
             return {"error": str(err)}
 
+    steps_done = 0
+    total_steps = 2 * len(uploaded_files) + 2
+
+    def progress(stage, advance=0):
+        nonlocal steps_done
+        steps_done += advance
+        if report:
+            report({"stage": stage, "done": steps_done, "total": total_steps})
+
+    progress("queued")
+
     async def _run_ocr_jobs_concurrent(jobs: List[Dict[str, Any]]) -> List[Tuple[Dict[str, Any], Any]]:
         ocr_sem = asyncio.Semaphore(OCR_CONCURRENCY_LIMIT)
 
@@ -696,6 +778,8 @@ async def run_document_audit(request: Request):
                             return job, IncomeCertData(applicant_name="", extraction_confidence=0)
                         return job, {"error": f"Blurry image failed OCR: {ocr_err}"}
                     raise
+                finally:
+                    progress("ocr", 1)
 
         return list(await asyncio.gather(*[_worker(j) for j in jobs]))
 
@@ -707,14 +791,18 @@ async def run_document_audit(request: Request):
 
     # Order slots deterministically matching rules/up_schemes.json document_slots order
     ordered_slot_keys = sorted(
-        list(uploaded_raw.keys()),
+        uploaded_files,
         key=lambda k: int((slot_spec_by_id.get(k) or {}).get("order", 99)),
     )
 
     async with _AUDIT_SEMAPHORE:
         # Stage A: Strictly Sequential CPU / RAM Pre-Processing (one raw image in RAM at a time)
         for sl_id in ordered_slot_keys:
-            raw_b, mime = uploaded_raw.pop(sl_id)
+            progress("preflight")
+            photo = uploaded_files.pop(sl_id)
+            mime = photo.content_type or "image/png"
+            raw_b = await photo.read()
+            await photo.close()
             t_pre0 = time.perf_counter()
             spec = slot_spec_by_id.get(sl_id)
             if not spec:
@@ -846,6 +934,8 @@ async def run_document_audit(request: Request):
             del raw_b, processed_b
             gc.collect()
 
+            progress("preflight", 1)
+        progress("ocr")
         # Stage B: Async Concurrent Vision OCR I/O bounded by Semaphore(3)
         t_ocr0 = time.perf_counter()
         try:
@@ -915,6 +1005,7 @@ async def run_document_audit(request: Request):
             pass
 
     t_rules0 = time.perf_counter()
+    progress("rules")
     audit_res = audit_citizen_application(
         id_doc=id_data,
         income_doc=inc_data,
@@ -1060,6 +1151,7 @@ async def run_document_audit(request: Request):
         "provider_rate_card": "Gemini Flash-Lite ($0.075/1M in, $0.30/1M out @ INR 86/USD)",
     }
 
+    progress("finish", 1)
     audit_id = await asyncio.to_thread(_save_audit_session, {
         "audit_result": audit_res,
         "translated_checks": translated_checks,
@@ -1067,6 +1159,7 @@ async def run_document_audit(request: Request):
         "language": lang_str,
         "applicant_data": applicant_data_payload,
         "family_id": fam_str,
+        "member_id": member_id or None,
         "scheme_id": resolved_scheme_id,
         "target_scheme_id": resolved_scheme_id,
         "scheme_name": resolved_scheme_name,
@@ -1191,9 +1284,9 @@ async def chat_with_sathi(req: ChatRequest, request: Request):
         "suggested_action": action,
         "audio_data_url": audio_data_url,
         "mime_type": audio_mime,
-        "provider": provider,
-        "chat_provider": chat_provider,
-        "tts_provider": tts_provider,
+        "provider": citizen_chat_source(provider),
+        "chat_provider": citizen_chat_source(chat_provider),
+        "tts_provider": "Speech" if audio_bytes else "Unavailable",
         "target_lang": req.target_lang,
         "is_rtl": is_rtl_language(req.target_lang),
     }
@@ -1239,8 +1332,6 @@ def file_application_on_edistrict(req: FileApplicationRequest):
         now = datetime.now()
         tracking_id = f"UP-{now:%Y}-EDIST-{now:%m%d%H%M%S}-{secrets.token_hex(3).upper()}"
         session["tracking_id"] = tracking_id
-        if req.scheme_name:
-            session["scheme_name"] = req.scheme_name
 
     confirmation_en = (
         "Pre-Audit Package Finalized (Sandbox Assisted Filing Ready — Not Directly Submitted to Live Govt Portal)"
@@ -1280,7 +1371,9 @@ def download_scheme_application_pdf(
             detail=f"Cannot generate Pre-Filled Application PDF: audit status is '{audit_res.overall_status}'.",
         )
 
-    actual_tracking_id = tracking_id or session.get("tracking_id") or f"UP-APP-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+    if tracking_id and tracking_id != session.get("tracking_id"):
+        raise HTTPException(400, "Use the reference issued for this audit.")
+    actual_tracking_id = session.get("tracking_id") or f"UP-APP-{audit_id[:8].upper()}"
     pdf_bytes = generate_scheme_application_pdf(
         applicant_data=session["applicant_data"],
         scheme_info={
@@ -1345,7 +1438,9 @@ def download_edistrict_receipt_pdf(
             detail=f"Cannot generate Official Receipt PDF: audit status is '{audit_res.overall_status}'.",
         )
 
-    actual_tracking_id = tracking_id or session.get("tracking_id") or f"UP-EDIST-{datetime.now().strftime('%Y%m%d%H%M%S')}"
+    if tracking_id and tracking_id != session.get("tracking_id"):
+        raise HTTPException(400, "Use the reference issued for this audit.")
+    actual_tracking_id = session.get("tracking_id") or f"UP-APP-{audit_id[:8].upper()}"
     pdf_bytes = generate_edistrict_receipt_pdf(
         applicant_data=session["applicant_data"],
         scheme_name=session["scheme_name"],

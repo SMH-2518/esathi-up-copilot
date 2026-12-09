@@ -288,6 +288,7 @@ def audit_citizen_application(
                         rule_id="BLURRY_IMAGE",
                         label=f"Scan Clarity ({slot_lbl})",
                         passed=False,
+                        affected_slots=[sl_id],
                         expected=f"Sharp readable scan (blur_score >= {blur_threshold:.0f}, <35% failed tiles)",
                         actual=actual_str,
                         severity="CRITICAL",

@@ -97,11 +97,10 @@ OFFLINE_SCHEMES = (
 ONLINE_SCHEMES = ("up_pm_kisan_agristack", "up_cm_yuva", "up_vishwakarma_2")
 
 
-def test_all_eight_offline_pdfs_render_via_official_overlay():
+def test_citizen_pdfs_exclude_field_specifications_and_keep_genuine_overlays():
     manifest = json.loads((ROOT / "templates" / "forms" / "manifest.json").read_text(encoding="utf-8"))
     for sid in OFFLINE_SCHEMES:
         entry = manifest["schemes"][sid]
-        assert entry["render_mode"] == "official_overlay", sid
         tpl_path = ROOT / entry["template_path"]
         map_path = ROOT / "templates" / "form_field_maps" / f"{sid}.json"
         assert tpl_path.exists() and map_path.exists(), sid
@@ -148,9 +147,11 @@ def test_all_eight_offline_pdfs_render_via_official_overlay():
         assert b"GOVERNMENT OF UTTAR PRADESH" not in filled_pdf[:500], sid
 
         out_doc = fitz.open(stream=filled_pdf, filetype="pdf")
-        assert len(out_doc) == orig_pages, f"{sid} page count changed"
+        if entry["render_mode"] == "official_overlay":
+            assert len(out_doc) == orig_pages, f"{sid} page count changed"
         assert len([w for p in out_doc for w in (p.widgets() or [])]) == 0
         rendered_text = "\n".join(p.get_text() for p in out_doc)
+        assert "HTML Input Type" not in rendered_text and "Form Field Key" not in rendered_text
         assert "Savita Devi" in rendered_text, sid
         assert "SBIN0007788" in rendered_text, sid
         out_doc.close()

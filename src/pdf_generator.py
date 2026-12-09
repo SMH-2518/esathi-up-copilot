@@ -79,7 +79,7 @@ def _render_html_to_pdf_bytes(html_body: str, extra_files: Optional[Dict[str, by
     body {{
         font-family: {font_family};
         font-size: 9pt;
-        line-height: 1.38;
+        line-height: 1.22;
         color: #0F172A;
         direction: {dir_attr};
     }}
@@ -112,16 +112,16 @@ def _render_html_to_pdf_bytes(html_body: str, extra_files: Optional[Dict[str, by
         color: #1E3A8A;
         border-left: 3px solid #1E3A8A;
         padding-left: 6pt;
-        margin: 10pt 0 4pt 0;
+        margin: 6pt 0 3pt 0;
     }}
     table {{
         width: 100%;
         border-collapse: collapse;
-        margin-bottom: 8pt;
+        margin-bottom: 4pt;
     }}
     th, td {{
         border: 0.6pt solid #CBD5E1;
-        padding: 4.5pt 6pt;
+        padding: 3pt 5pt;
         vertical-align: top;
         text-align: left;
     }}
@@ -685,7 +685,7 @@ def _generate_qr_code_bytes(data_text: str) -> bytes:
         version=1,
         error_correction=qrcode.constants.ERROR_CORRECT_M,
         box_size=4,
-        border=2,
+        border=4,
     )
     qr.add_data(data_text)
     qr.make(fit=True)
@@ -797,7 +797,7 @@ def generate_scheme_application_pdf(
 
     parts: List[str] = [
         "<div class='hdr-wrap'>"
-        "<div class='gov-title'>GOVERNMENT OF UTTAR PRADESH</div>"
+        "<div class='gov-title'>e-Sathi • Application preparation copy</div>"
         f"<div class='gov-sub'>{_esc(dept_name.upper())}</div>"
         f"<div class='gov-meta'><b>{_esc(scheme_name)}</b>"
         + (f" ({_esc(scheme_name_hi)})" if scheme_name_hi else "")
@@ -863,7 +863,7 @@ def generate_scheme_application_pdf(
     slots = merged_scheme.get("document_slots") or []
     if slots:
         parts.append(
-            "<div class='sec-title'>PORTAL UPLOAD ENCLOSURES CHECKLIST (EXACT ORDER)</div>"
+            "<div class='sec-title'>DOCUMENTS TO INCLUDE</div>"
             "<table><tr><th style='width:8%;'>#</th><th style='width:46%;'>Document Slot</th>"
             "<th style='width:22%;'>Requirement</th><th style='width:24%;'>Portal Format & Cap</th></tr>"
         )
@@ -880,9 +880,8 @@ def generate_scheme_application_pdf(
     parts.append(
         "<div class='sec-title'>CITIZEN DECLARATION &amp; VERIFICATION</div>"
         "<div class='decl'>"
-        "I hereby declare that all details presented in this application are extracted and verified "
-        "directly from my valid government credentials. Furnishing false information invites penal "
-        "prosecution under Section 217 and Section 223 of the Bharatiya Nyaya Sanhita (BNS), 2023."
+        "Review these details against your documents. Complete any missing fields on the department portal. "
+        "This e-Sathi preparation copy records a sandbox check."
         f"<div style='margin-top:3pt;white-space:nowrap;font-size:7.6pt;'>Official submission URL: <b>{_esc(official_url)}</b></div>"
         "</div>"
     )
@@ -901,7 +900,7 @@ def generate_scheme_application_pdf(
         "<td style='width:18%; text-align:center;'><img src='qr.png' width='68' height='68'/></td>"
         "<td style='width:45%;'><b>Scan to Verify Pre-Submission Audit</b><br/>"
         f"Tracking ID: {_esc(actual_tracking_id)}<br/>"
-        "DPDP Act 2023: Zero-Retention In-Memory Verified</td>"
+        "Sandbox pre-audit record</td>"
         "<td style='width:37%;'><b>Applicant Signature / Thumb Impression:</b><br/><br/>________________________</td>"
         "</tr></table>"
     )
@@ -963,10 +962,9 @@ def generate_edistrict_receipt_pdf(
         f"<tr><td class='lbl'>Application Status:</td><td class='val badge-ok'>{_esc(audit_result.overall_status)}</td>"
         f"<td class='lbl'>Readiness Score:</td><td class='val'>{_esc(audit_result.readiness_score)} / 100</td></tr>"
         "</table>"
-        "<table class='footer-tbl'><tr>"
-        "<td style='width:20%; text-align:center;'><img src='qr.png' width='76' height='76'/></td>"
-        "<td><b>e-Sathi verification QR code</b><br/>Scan to verify the pre-audit record.</td>"
-        "</tr></table>"
+        "<div class='sec-title'>Verify this pre-audit record</div>"
+        "<p>Scan this code to check the application reference and readiness score.</p>"
+        "<p><img src='qr.png' style='width:96pt;height:96pt'/></p>"
     )
     return _render_html_to_pdf_bytes(body, extra_files={"qr.png": qr_png}, rtl=_has_rtl_chars(name, scheme_name))
 

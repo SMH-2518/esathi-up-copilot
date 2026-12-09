@@ -2,7 +2,20 @@
   "version": 2,
   "buildCommand": "",
   "outputDirectory": "frontend",
+  "headers": [{
+    "source": "/(.*)",
+    "headers": [
+      {"key":"Referrer-Policy","value":"no-referrer"},
+      {"key":"X-Content-Type-Options","value":"nosniff"},
+      {"key":"X-Frame-Options","value":"SAMEORIGIN"},
+      {"key":"Permissions-Policy","value":"microphone=(self), camera=(self), geolocation=()"}
+    ]
+  }],
   "rewrites": [
+    {
+      "source": "/filing/:scheme",
+      "destination": "/filing.html"
+    },
     {
       "source": "/static/:asset*",
       "destination": "/:asset*"

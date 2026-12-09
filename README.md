@@ -1,12 +1,12 @@
 # 🏛️ ई-साथी : शून्य-अस्वीकृति नागरिक सह-पायलट
-### e-Sathi | Zero-Rejection Citizen Services Co-Pilot (Government of Uttar Pradesh)
+### e-Sathi | Citizen Services Co-Pilot for Uttar Pradesh welfare schemes
 
-> **A Neuro-Symbolic Civic AI Platform conforming to GIGW 3.0 & Digital Personal Data Protection standards. Audits citizen credentials pre-submission to catch rejection traps before government portals do, translating and voicing guidance in 22 Scheduled Indian Languages + Bhojpuri, Awadhi, and Urdu (RTL).**
+> **Hackathon prototype using synthetic household records. e-Sathi helps a family find relevant schemes, check its documents, correct mistakes and prepare an application pack. Live filing takes place on the department website.**
 
 ---
 
 ## ⚡ The Core Problem & Engineering Philosophy
-Government welfare portals across Uttar Pradesh (e-District UP, SSPY, UP Scholarship, MKSY) experience an **infuriating 30–45% rejection rate** caused by minor clerical discrepancies:
+The prototype checks common application problems before a citizen leaves for a department portal.
 - Subtle spelling discrepancies between Aadhaar/Citizen IDs and Revenue Income Certificates.
 - Expired certificates (UP revenue guidelines strictly mandate a 3-year / 1095-day expiry limit).
 - Rural vs. Urban income cap thresholds discovered only after weeks of bureaucratic delay.
@@ -48,7 +48,7 @@ Government welfare portals across Uttar Pradesh (e-District UP, SSPY, UP Scholar
                  │
                  ▼
   [ Sandbox Assisted Filing Package ]
-  ├── Official Pre-Filled UP Scheme Application (PDF)
+  ├── Prefilled application PDF using a form template or an e-Sathi preparation copy
   └── Sandbox pre-audit package receipt (PDF + Scannable QR Code)
 ```
 
@@ -91,6 +91,14 @@ After verification, select a household member. Choose **Save this chat** to keep
 
 Local development creates `.chat-data/history.sqlite3` on first save. To use Aiven PostgreSQL on Render, set the backend environment variable `DATABASE_URL` to the private service URI from the Aiven service overview, including its TLS parameters. The database user needs permission to create the `esathi_chats` table and read and write rows. On first save the application creates the table. Production requires PostgreSQL for saved chats. [Aiven connection instructions](https://aiven.io/docs/products/postgresql/howto/connect-psql)
 
+### Saved documents and filing
+
+On the home page, enter a demo Family ID to open guided verification and chat. **Manual Input** opens the operator workflow. In guided chat, choose **Saved documents** to keep selected photos for seven days. The citizen can reopen the folder on another browser with the same verified household and the private folder code, then download, reuse or delete a photo. Keep the code separately from chat recovery codes. Saving a new photo in an existing slot replaces that copy and starts its seven days again.
+
+Saved photos use application-level encryption. The backend creates `esathi_saved_documents` in the existing PostgreSQL database configured by `DATABASE_URL`. Local development uses SQLite. A production instance needs PostgreSQL for this feature. `VERIFY_HMAC_SECRET` signs the short-lived household JWT and receipt verification links through separate signing contexts. Keep it stable across instances. The demo OTP and DigiLocker consent screen use synthetic records.
+
+After a ready audit, choose **Review submission form** in either workspace. Check the scheme-specific form in its new tab and select **Submit sandbox form** for a practice reference. **Open official portal** takes the citizen to the department. The department handles its own sign-in, fields and final submission.
+
 ### Audit result retention
 
 An audit ID is a private access link. It opens that audit and its permitted downloads for 10 minutes from completion, including after other citizens run audits. Reopening or filing keeps the original expiry. PostgreSQL uses the existing `DATABASE_URL`. The backend creates `esathi_audit_results` and `esathi_audit_files` using the database account's table and index creation privileges. Without a database URL, audits use instance-local SQLite at `.chat-data/audits.sqlite3` (override with `AUDIT_SQLITE_PATH`). Use PostgreSQL to share results across Render instances and redeploys.
@@ -116,7 +124,7 @@ MISTRAL_CHAT_API_KEYS=your-mistral-key
 
 Both chat endpoints try one key from each configured provider in order, then additional keys. They reuse the current conversation context on each attempt. After a rate limit, the backend observes `Retry-After` when provided. A rejected key is temporarily skipped, and a connection error or provider outage briefly pauses that provider. Keys on the same project can share a quota. For independent capacity, configure another provider or a separately provisioned quota.
 
-Set `GROQ_CHAT_MODEL`, `GEMINI_CHAT_MODEL` or `MISTRAL_CHAT_MODEL` to choose a model your account can access. Existing `GROQ_API_KEY` and `GEMINI_CHAT_API_KEY` settings still work. Use a separate Gemini project for chat to preserve the OCR quota. If every provider is unavailable, the citizen chat continues with the local scheme catalogue. Its reply shows the provider that actually answered or the catalogue fallback.
+Set `GROQ_CHAT_MODEL`, `GEMINI_CHAT_MODEL` or `MISTRAL_CHAT_MODEL` to choose a model your account can access. Existing `GROQ_API_KEY` and `GEMINI_CHAT_API_KEY` settings still work. Use a separate Gemini project for chat to preserve the OCR quota. If every provider is unavailable, the citizen chat continues with the local scheme catalogue. Citizen replies use the e-Sathi name. The guided chat can identify when it used the local scheme catalogue.
 
 ### 2. Run Pytest Verification
 ```bash
@@ -138,15 +146,11 @@ With the server running, execute `python scripts/verify_live_4_families.py` in a
 
 ---
 
-## ⏱️ 60-Second Hackathon Demo Script
+## Hackathon demonstration
 
-| Timestamp | Screen Action | Voiceover / Pitch |
-|---|---|---|
-| **00:00 - 00:10** | Show top GIGW 3.0 header with UP Family ID (`UP-FID-2026-881942`). Click between font sizes `A- / A / A+` and High Contrast. | *"e-Sathi is an authentic Government of Uttar Pradesh civic platform built to GIGW 3.0 standards. Instead of starting with blind uploads, we link directly with the citizen's UP Family ID to proactively surface eligible schemes for all household members."* |
-| **00:10 - 00:25** | Target Ramesh Kumar. Select **"🔴 Flawed Scans (Trap Demo)"** with **Bhojpuri (`bho`)** or **Hindi (`hi`)**. Hit ▶️ on Audio Player. | *"Our in-memory preprocessor locally masks the citizen ID number and auto-deskews the scan. Our pure-Python symbolic layer catches two fatal traps: an unpardonable name mismatch and an expired income certificate. Notice the spoken alert in authentic Bhojpuri."* |
-| **00:25 - 00:38** | Click the preset question in **साथी (Sathi)**: *"Why did my Income Certificate expire?"* | *"Rural citizens don't read bureaucratic circulars. Our conversational Sathi explainer answers their questions in plain, comforting regional language with live speech playback."* |
-| **00:38 - 00:60** | Switch to **"🟢 Clean Scans"**. Score flips to **100/100**. Click both download buttons to preview the generated **Application Form PDF** and **e-District Receipt with QR Code**. | *"With clean documents, the system achieves the configured audit threshold and provides complete closure: generating a pre-filled UP Application PDF and a sandbox pre-audit package receipt complete with a scannable verification QR code."* |
+The [readiness report](HACKATHON_READINESS.md) includes a timed walkthrough, verified flows and the remaining production dependencies.
 
+The home page serves its utility styles from the repository. After changing Tailwind class names in the frontend, rebuild the CSS with `npx --yes tailwindcss@3.4.17 --content "./frontend/*.{html,js}" --output ./frontend/utility.css --minify`. The web server serves the compiled file directly.
 
 ### Audit estimates and receipt signing
 

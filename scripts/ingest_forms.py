@@ -316,7 +316,9 @@ def run_ingestion(
                 })
 
             w_count = winner_info["widget_count"]
-            if has_field_map or sid not in ONLINE_ONLY_SCHEMES:
+            if "html input type" in winner_info["full_text"].lower():
+                status, render_mode = "REFERENCE_FIELD_SPECIFICATION", "online_summary_replica"
+            elif has_field_map or sid not in ONLINE_ONLY_SCHEMES:
                 status = "VERIFIED_OFFICIAL_OVERLAY"
                 render_mode = "official_overlay"
             else:
@@ -351,7 +353,9 @@ def run_ingestion(
                     mapped_fields = json.loads(field_map_file.read_text(encoding="utf-8")).get("fields", []) or []
                 except Exception:
                     mapped_fields = []
-            if has_field_map or sid not in ONLINE_ONLY_SCHEMES:
+            if "html input type" in existing_info["full_text"].lower():
+                status, render_mode = "REFERENCE_FIELD_SPECIFICATION", "online_summary_replica"
+            elif has_field_map or sid not in ONLINE_ONLY_SCHEMES:
                 status = "VERIFIED_OFFICIAL_OVERLAY"
                 render_mode = "official_overlay"
             else:

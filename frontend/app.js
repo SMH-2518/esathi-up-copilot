@@ -131,7 +131,7 @@ const UI_STRINGS = {
     btnBackHome: "Home",
     btnBackToStep1: "Back to Step 1 (Family & Schemes)",
     btnBackToStep2: "Back to Step 2 (Document Audit)",
-    homeHeroBadge: "Government of Uttar Pradesh • Zero-Rejection Pre-Audit",
+    homeHeroBadge: "UP Family ID · Welfare scheme demo",
     homeHeroTitle: "Verify Welfare Eligibility & Documents Before You Apply",
     homeHeroSub: "Discover eligible UP welfare schemes with your Family ID or scan your certificates directly to catch blur, expiry, and name mismatches before e-District submission.",
     homeCtaFamily: "Start with UP Family ID",
@@ -145,7 +145,6 @@ const UI_STRINGS = {
     homePillar3Desc: "Exports KB-capped portal attachments, Devanagari-safe filled forms, and a copy-paste assist panel.",
     portalHeading: "UP Family ID Citizen Co-Pilot",
     portalSubheading: "Department of Social Welfare & Revenue • Simulated e-District Portal",
-    hackathonBadge: "Hackathon Prototype • Simulated e-District",
     btnTraceLabel: "Technical Audit Trace",
     step1Title: "Step 1",
     step1Desc: "Citizen Intake",
@@ -220,7 +219,7 @@ const UI_STRINGS = {
     lblExactObservation: "Exact Observation:",
     lblThreshold: "Threshold:",
     lblHowToFix: "How to Fix:",
-    appReadyTitle: "100% REJECTION-PROOF PASS",
+    appReadyTitle: "Your application pack is ready",
     readyToSubmitTitle: "Application pack ready for assisted filing",
     readyDesc: "Zero name discrepancies, income is within statutory limits, and certificate issue date is verified.",
     btnProceedToFile: "Proceed to Review & File",
@@ -242,10 +241,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "Speech recognition is not supported in this browser. Please use the clip button to upload a voice recording.",
     voiceTranscribeError: "Couldn’t transcribe the recording. You can type your question.",
     step3LockedTitle: "Application Filing Locked",
-    step3LockedDesc: "Resolve the document checks to unlock your demo application pack.",
+    step3LockedDesc: "Complete the document checks in Step 2 to unlock your e-Sathi application pack.",
     btnResolveRejections: "Go to Step 2 to Resolve Rejections",
     step3UnlockedHeading: "Pre-Filled UP Welfare Scheme Application",
-    step3UnlockedSub: "Review the extracted details before preparing your demo pack. No application is sent to a department.",
+    step3UnlockedSub: "Review the details from your documents. You can download the pack or try a sandbox submission.",
     formLblName: "Full Legal Name:",
     formLblScheme: "Target Welfare Scheme:",
     formLblIncome: "Assessed Annual Income:",
@@ -256,7 +255,7 @@ const UI_STRINGS = {
     cscPrefix: "Jan Seva Kendra, Tehsil Sadar",
     perYearSuffix: "/ year",
     btnFileAppText: "Confirm & File on UP e-District (Simulated)",
-    filingLabel: "Transmitting to UP e-District (Simulated)...",
+    filingLabel: "Preparing your practice receipt…",
     receiptSubmittedBadge: "PRE-AUDIT PACKAGE FINALIZED",
     receiptHeading: "Sandbox Pre-Audit Receipt",
     receiptTrackingPrefix: "Tracking Number:",
@@ -271,7 +270,7 @@ const UI_STRINGS = {
     drawerHwLbl: "Extracted Handwritten Slip Schema",
     drawerSuppLbl: "Extracted Supporting Credential Schema",
     drawerChecksLbl: "Deterministic Rule Engine Discrepancy Checks",
-    footerTitle: "e-Sathi Zero-Rejection Co-Pilot • Government of Uttar Pradesh",
+    footerTitle: "e-Sathi · Uttar Pradesh welfare scheme demo",
     footerSub: "Simulated e-District Mission Mode Project & Ek Parivar, Ek Pehchan Initiative",
     footerPoweredBy: "Powered by Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab",
     btnWelcomeGuide: "Guide",
@@ -412,7 +411,7 @@ const UI_STRINGS = {
     btnBackHome: "होम",
     btnBackToStep1: "चरण 1 पर वापस जाएँ (परिवार एवं योजना)",
     btnBackToStep2: "चरण 2 पर वापस जाएँ (दस्तावेज़ ऑडिट)",
-    homeHeroBadge: "उत्तर प्रदेश सरकार • शून्य-अस्वीकृति पूर्व-ऑडिट",
+    homeHeroBadge: "यूपी परिवार आईडी · योजनाओं का डेमो",
     homeHeroTitle: "आवेदन से पहले योजना पात्रता और दस्तावेज़ सत्यापित करें",
     homeHeroSub: "अपनी फैमिली आईडी से पात्र यूपी योजनाएं खोजें या ई-डिस्ट्रिक्ट जमा करने से पहले धुंधलापन, समाप्ति तिथि और नाम की त्रुटि पकड़ने के लिए सीधे दस्तावेज़ जांचें।",
     homeCtaFamily: "यूपी फैमिली आईडी से शुरू करें",
@@ -426,7 +425,6 @@ const UI_STRINGS = {
     homePillar3Desc: "KB-सीमित दस्तावेज़, देवनागरी-सुरक्षित भरा फॉर्म और कॉपी-पेस्ट सहायता पैनल डाउनलोड करें।",
     portalHeading: "यूपी परिवार पहचान नागरिक सह-पायलट",
     portalSubheading: "समाज कल्याण एवं राजस्व विभाग • सिमुलेटेड ई-डिस्ट्रिक्ट पोर्टल",
-    hackathonBadge: "प्रोटोटाइप • सिमुलेटेड ई-डिस्ट्रिक्ट",
     btnTraceLabel: "तकनीकी ऑडिट ट्रेस",
     step1Title: "चरण 1",
     step1Desc: "नागरिक पंजीकरण",
@@ -501,7 +499,7 @@ const UI_STRINGS = {
     lblExactObservation: "वास्तविक स्थिति:",
     lblThreshold: "मानक नियम:",
     lblHowToFix: "सुधार का तरीका:",
-    appReadyTitle: "100% अस्वीकृति-मुक्त उत्तीर्ण",
+    appReadyTitle: "आपका आवेदन पैक तैयार है",
     readyToSubmitTitle: "सहायता से आवेदन हेतु पैकेज तैयार",
     readyDesc: "नाम में कोई भिन्नता नहीं है, आय निर्धारित सीमा के भीतर है तथा प्रमाण पत्र वैधता सत्यापित है।",
     btnProceedToFile: "समीक्षा एवं दाखिला हेतु आगे बढ़ें",
@@ -523,10 +521,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "इस ब्राउज़र में वॉइस इनपुट समर्थित नहीं है। कृपया क्लिप बटन से ऑडियो अपलोड करें।",
     voiceTranscribeError: "रिकॉर्डिंग समझ नहीं आई। आप अपना सवाल लिख सकते हैं।",
     step3LockedTitle: "आवेदन दाखिला अभी लॉक है",
-    step3LockedDesc: "डेमो आवेदन पैक के लिए कागज़ों की कमियाँ ठीक करें।",
+    step3LockedDesc: "आवेदन पैक खोलने के लिए दूसरे चरण में दस्तावेज़ों की जाँच पूरी करें।",
     btnResolveRejections: "त्रुटि सुधार हेतु चरण 2 पर जाएँ",
     step3UnlockedHeading: "पूर्व-सत्यापित उत्तर प्रदेश योजना आवेदन",
-    step3UnlockedSub: "डेमो पैक बनाने से पहले विवरण जाँचें। विभाग में आवेदन नहीं भेजा जाता।",
+    step3UnlockedSub: "अपने दस्तावेज़ों की जानकारी जाँचें। पैक डाउनलोड करें या अभ्यास आवेदन जमा करें।",
     formLblName: "पूर्ण कानूनी नाम:",
     formLblScheme: "लक्षित कल्याण योजना:",
     formLblIncome: "सत्यापित वार्षिक आय:",
@@ -537,7 +535,7 @@ const UI_STRINGS = {
     cscPrefix: "जन सेवा केंद्र, तहसील सदर",
     perYearSuffix: "/ वर्ष",
     btnFileAppText: "पुष्टि करें एवं ई-डिस्ट्रिक्ट पर दाखिल करें (सिमुलेटेड)",
-    filingLabel: "ई-डिस्ट्रिक्ट पोर्टल पर भेजा जा रहा है...",
+    filingLabel: "अभ्यास रसीद तैयार हो रही है…",
     receiptSubmittedBadge: "पूर्व-जाँच पैकेज तैयार",
     receiptHeading: "सैंडबॉक्स पूर्व-जाँच रसीद",
     receiptTrackingPrefix: "ट्रैकिंग नंबर:",
@@ -552,7 +550,7 @@ const UI_STRINGS = {
     drawerHwLbl: "हस्तलिखित पर्ची स्कीमा",
     drawerSuppLbl: "सहायक दस्तावेज़ स्कीमा",
     drawerChecksLbl: "नियम इंजन सत्यापन जाँच",
-    footerTitle: "ई-साथी शून्य-अस्वीकृति सह-पायलट • उत्तर प्रदेश सरकार",
+    footerTitle: "ई-साथी · उत्तर प्रदेश की योजनाओं का डेमो",
     footerSub: "सिमुलेटेड ई-डिस्ट्रिक्ट मिशन मोड प्रोजेक्ट एवं एक परिवार, एक पहचान पहल",
     footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab द्वारा संचालित",
     btnWelcomeGuide: "मार्गदर्शिका",
@@ -693,7 +691,7 @@ const UI_STRINGS = {
     btnBackHome: "होम",
     btnBackToStep1: "चरण 1 पर वापस जाएँ (परिवार एवं योजना)",
     btnBackToStep2: "चरण 2 पर वापस जाएँ (दस्तावेज़ ऑडिट)",
-    homeHeroBadge: "उत्तर प्रदेश सरकार • शून्य-अस्वीकृति पूर्व-ऑडिट",
+    homeHeroBadge: "यूपी परिवार आईडी · योजना के डेमो",
     homeHeroTitle: "आवेदन से पहले योजना पात्रता और दस्तावेज़ सत्यापित करें",
     homeHeroSub: "अपनी फैमिली आईडी से पात्र यूपी योजनाएं खोजें या ई-डिस्ट्रिक्ट जमा करने से पहले धुंधलापन, समाप्ति तिथि और नाम की त्रुटि पकड़ने के लिए सीधे दस्तावेज़ जांचें।",
     homeCtaFamily: "यूपी फैमिली आईडी से शुरू करें",
@@ -707,7 +705,6 @@ const UI_STRINGS = {
     homePillar3Desc: "KB-सीमित दस्तावेज़, देवनागरी-सुरक्षित भरा फॉर्म और कॉपी-पेस्ट सहायता पैनल डाउनलोड करें।",
     portalHeading: "यूपी परिवार पहचान नागरिक सह-पायलट",
     portalSubheading: "समाज कल्याण एवं राजस्व विभाग • सिमुलेटेड ई-डिस्ट्रिक्ट पोर्टल",
-    hackathonBadge: "प्रोटोटाइप • सिमुलेटेड ई-डिस्ट्रिक्ट",
     btnTraceLabel: "तकनीकी ऑडिट ट्रेस",
     step1Title: "चरण 1",
     step1Desc: "नागरिक जानकारी",
@@ -782,7 +779,7 @@ const UI_STRINGS = {
     lblExactObservation: "का देखल गइल:",
     lblThreshold: "नियम:",
     lblHowToFix: "सुधार के उपाय:",
-    appReadyTitle: "100% पास - कवनो रोक नइखे",
+    appReadyTitle: "रउआ के आवेदन पैक तइयार बा",
     readyToSubmitTitle: "मदद से आवेदन करे के पैकेज तइयार बा",
     readyDesc: "नाम सही बा, आय सीमा में बा आउर प्रमाण पत्र वैध बा।",
     btnProceedToFile: "फार्म देखे आ जमा करे खातिर आगे बढ़ीं",
@@ -804,10 +801,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "एह ब्राउज़र में बोल के लिखे के सुविधा नइखे। कृपया क्लिप बटन से ऑडियो अपलोड करीं।",
     voiceTranscribeError: "रिकॉर्डिंग समझ में ना आइल। रउआ आपन सवाल लिख सकत बानी।",
     step3LockedTitle: "फार्म जमा कइल अभी बंद बा",
-    step3LockedDesc: "डेमो आवेदन पैक खातिर कागज के कमी ठीक करीं।",
+    step3LockedDesc: "आवेदन पैक खोले खातिर दूसरा चरण में कागज के जाँच पूरा करीं।",
     btnResolveRejections: "कागजात सुधारे खातिर चरण 2 पर जाईं",
     step3UnlockedHeading: "भरल उत्तर प्रदेश सरकारी फार्म",
-    step3UnlockedSub: "डेमो पैक बनावे से पहिले जानकारी जाँचीं। आवेदन विभाग में ना जाई।",
+    step3UnlockedSub: "कागज के जानकारी देख लीं। पैक डाउनलोड करीं भा अभ्यास आवेदन जमा करीं।",
     formLblName: "पूरा नाम:",
     formLblScheme: "सरकारी योजना:",
     formLblIncome: "सालाना कमाई:",
@@ -818,7 +815,7 @@ const UI_STRINGS = {
     cscPrefix: "जन सेवा केंद्र, तहसील सदर",
     perYearSuffix: "/ साल",
     btnFileAppText: "ई-डिस्ट्रिक्ट पर जमा करीं (सिमुलेटेड)",
-    filingLabel: "ई-डिस्ट्रिक्ट पर भेजल जा रहल बा...",
+    filingLabel: "अभ्यास रसीद तइयार होत बा…",
     receiptSubmittedBadge: "जाँच के पैकेज तइयार बा",
     receiptHeading: "सैंडबॉक्स जाँच रसीद",
     receiptTrackingPrefix: "रसीद नंबर:",
@@ -833,7 +830,7 @@ const UI_STRINGS = {
     drawerHwLbl: "हाथ से लिखल पर्ची स्कीमा",
     drawerSuppLbl: "सहायक कागजात स्कीमा",
     drawerChecksLbl: "नियम इंजन जांच रिपोर्ट",
-    footerTitle: "ई-साथी शून्य-अस्वीकृति सह-पायलट • उत्तर प्रदेश सरकार",
+    footerTitle: "ई-साथी · उत्तर प्रदेश के योजना के डेमो",
     footerSub: "सिमुलेटेड ई-डिस्ट्रिक्ट आउर एक परिवार, एक पहचान मिशन",
     footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab से संचालित",
     btnWelcomeGuide: "सहायता",
@@ -974,7 +971,7 @@ const UI_STRINGS = {
     btnBackHome: "होम",
     btnBackToStep1: "चरण 1 पर वापस जाएँ (परिवार एवं योजना)",
     btnBackToStep2: "चरण 2 पर वापस जाएँ (दस्तावेज़ ऑडिट)",
-    homeHeroBadge: "उत्तर प्रदेश सरकार • शून्य-अस्वीकृति पूर्व-ऑडिट",
+    homeHeroBadge: "यूपी परिवार आईडी · योजनन का डेमो",
     homeHeroTitle: "आवेदन से पहले योजना पात्रता और दस्तावेज़ सत्यापित करें",
     homeHeroSub: "अपनी फैमिली आईडी से पात्र यूपी योजनाएं खोजें या ई-डिस्ट्रिक्ट जमा करने से पहले धुंधलापन, समाप्ति तिथि और नाम की त्रुटि पकड़ने के लिए सीधे दस्तावेज़ जांचें।",
     homeCtaFamily: "यूपी फैमिली आईडी से शुरू करें",
@@ -988,7 +985,6 @@ const UI_STRINGS = {
     homePillar3Desc: "KB-सीमित दस्तावेज़, देवनागरी-सुरक्षित भरा फॉर्म और कॉपी-पेस्ट सहायता पैनल डाउनलोड करें।",
     portalHeading: "यूपी परिवार पहचान नागरिक सह-पायलट",
     portalSubheading: "समाज कल्याण एवं राजस्व विभाग • सिमुलेटेड ई-डिस्ट्रिक्ट पोर्टल",
-    hackathonBadge: "प्रोटोटाइप • सिमुलेटेड ई-डिस्ट्रिक्ट",
     btnTraceLabel: "तकनीकी ऑडिट ट्रेस",
     step1Title: "पहिल चरण",
     step1Desc: "नागरिक पंजीकरण",
@@ -1063,7 +1059,7 @@ const UI_STRINGS = {
     lblExactObservation: "का मिला अहइ:",
     lblThreshold: "नियम:",
     lblHowToFix: "सुधार का तरीका:",
-    appReadyTitle: "100% पास - कउनो खोट नाहीं",
+    appReadyTitle: "आपक आवेदन पैक तैयार अहै",
     readyToSubmitTitle: "सहायता से आवेदन करै का पैकेज तैयार अहै",
     readyDesc: "नाम सही अहइ, कमाई सीमा मा बाटै अउर प्रमाण पत्र वैध अहइ।",
     btnProceedToFile: "फार्म देखे अउर जमा करे बदे आगे बढ़ा",
@@ -1085,10 +1081,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "ई ब्राउज़र मा बोल के लिखे के सुविधा नाहीं बाटै। कृपया क्लिप बटन से ऑडियो अपलोड करा।",
     voiceTranscribeError: "रिकॉर्डिंग समझ मा नाहीं आइ। आप आपन सवाल लिखि सकत हय।",
     step3LockedTitle: "आवेदन दाखिला अबहीं बंद बाटै",
-    step3LockedDesc: "डेमो आवेदन पैक खातिर कागज की कमी ठीक करौ।",
+    step3LockedDesc: "आवेदन पैक खोलै खातिर दूसरे चरण मा कागज जँचवावौ।",
     btnResolveRejections: "कागजात सुधारे बदे चरण 2 पर जावा",
     step3UnlockedHeading: "सत्यापित उत्तर प्रदेश सरकारी फार्म",
-    step3UnlockedSub: "डेमो पैक बनावै से पहिले जानकारी जाँचौ। आवेदन विभाग मा नाहीं जाई।",
+    step3UnlockedSub: "आपन कागज देखि ल्या। पैक डाउनलोड करौ या अभ्यास आवेदन जमा करौ।",
     formLblName: "पूरा नाम:",
     formLblScheme: "सरकारी योजना:",
     formLblIncome: "सालाना आमदनी:",
@@ -1099,7 +1095,7 @@ const UI_STRINGS = {
     cscPrefix: "जन सेवा केंद्र, तहसील सदर",
     perYearSuffix: "/ बरिस",
     btnFileAppText: "ई-डिस्ट्रिक्ट पर दाखिल करा (सिमुलेटेड)",
-    filingLabel: "ई-डिस्ट्रिक्ट पर भेजल जात अहइ...",
+    filingLabel: "अभ्यास रसीद तैयार होत अहै…",
     receiptSubmittedBadge: "जाँच क पैकेज तइयार अहै",
     receiptHeading: "सैंडबॉक्स जाँच रसीद",
     receiptTrackingPrefix: "ट्रैकिंग नंबर:",
@@ -1114,7 +1110,7 @@ const UI_STRINGS = {
     drawerHwLbl: "हाथ के लिखल पर्ची स्कीमा",
     drawerSuppLbl: "सहायक कागजात स्कीमा",
     drawerChecksLbl: "नियम इंजन जांच रिपोर्ट",
-    footerTitle: "ई-साथी शून्य-अस्वीकृति सह-पायलट • उत्तर प्रदेश सरकार",
+    footerTitle: "ई-साथी · उत्तर प्रदेश की योजनन का डेमो",
     footerSub: "सिमुलेटेड ई-डिस्ट्रिक्ट अउर एक परिवार, एक पहचान मिशन",
     footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab द्वारा संचालित",
     btnWelcomeGuide: "मार्गदर्शिका",
@@ -1255,7 +1251,7 @@ const UI_STRINGS = {
     btnBackHome: "ہوم",
     btnBackToStep1: "مرحلہ ۱ پر واپس جائیں (خاندان اور اسکیم)",
     btnBackToStep2: "مرحلہ ۲ پر واپس جائیں (دستاویزات آڈٹ)",
-    homeHeroBadge: "حکومت اتر پردیش • زیرو ریجیکشن پری آڈٹ",
+    homeHeroBadge: "یو پی فیملی آئی ڈی · اسکیموں کا ڈیمو",
     homeHeroTitle: "درخواست دینے سے پہلے اہلیت اور دستاویزات کی تصدیق کریں",
     homeHeroSub: "اپنی فیملی آئی ڈی سے اہل یو پی اسکیمیں تلاش کریں یا ای-ڈسٹرکٹ پر جمع کرانے سے پہلے دھندلاہٹ، میعاد ختم ہونے اور نام کی غلطی پکڑنے کے لیے دستاویزات کی جانچ کریں۔",
     homeCtaFamily: "یو پی فیملی آئی ڈی سے شروع کریں",
@@ -1269,7 +1265,6 @@ const UI_STRINGS = {
     homePillar3Desc: "KB کے مطابق دستاویزات، پر شدہ فارم اور کاپی پیسٹ اسسٹ پینل حاصل کریں۔",
     portalHeading: "یو پی فیملی آئی ڈی شہری معاون",
     portalSubheading: "محکمہ سماجی بہبود و ریونیو • اتر پردیش ای-ڈسٹرکٹ پورٹل",
-    hackathonBadge: "پروٹوٹائپ • سمیولیٹڈ ای-ڈسٹرکٹ",
     btnTraceLabel: "ٹیکنیکل آڈٹ ٹریس",
     step1Title: "مرحلہ ۱",
     step1Desc: "شہری اندراج",
@@ -1344,7 +1339,7 @@ const UI_STRINGS = {
     lblExactObservation: "اصل مشاہدہ:",
     lblThreshold: "سرکاری معیار:",
     lblHowToFix: "اصلاح کا طریقہ:",
-    appReadyTitle: "۱۰۰٪ مسترد ہونے سے پاک کامیابی",
+    appReadyTitle: "آپ کا درخواست پیک تیار ہے",
     readyToSubmitTitle: "معاون درخواست کے لیے پیک تیار ہے",
     readyDesc: "نام میں کوئی تضاد نہیں، آمدنی مقررہ حد کے اندر ہے اور سرٹیفکیٹ کارآمد ہے۔",
     btnProceedToFile: "جائزہ اور ادخال کی طرف بڑھیں",
@@ -1366,10 +1361,10 @@ const UI_STRINGS = {
     speechUnsupportedMsg: "اس براؤزر میں آواز کی شناخت دستیاب نہیں ہے۔ براہ کرم کلپ بٹن سے آڈیو اپ لوڈ کریں۔",
     voiceTranscribeError: "ریکارڈنگ سمجھ نہیں آئی۔ آپ اپنا سوال لکھ سکتے ہیں۔",
     step3LockedTitle: "درخواست کا ادخال فی الحال مقفل ہے",
-    step3LockedDesc: "ڈیمو درخواست کے لیے کاغذات کی خامیاں درست کریں۔",
+    step3LockedDesc: "اپنا درخواست پیک کھولنے کے لیے دوسرے مرحلے میں کاغذات کی جانچ مکمل کریں۔",
     btnResolveRejections: "اصلاح کے لیے مرحلہ ۲ پر جائیں",
     step3UnlockedHeading: "پیشگی تصدیق شدہ سرکاری درخواست",
-    step3UnlockedSub: "ڈیمو پیک بنانے سے پہلے تفصیل دیکھیں۔ درخواست محکمے کو نہیں بھیجی جاتی۔",
+    step3UnlockedSub: "اپنے کاغذات کی معلومات دیکھیں۔ پیک ڈاؤن لوڈ کریں یا مشقی درخواست جمع کریں۔",
     formLblName: "مکمل قانونی نام:",
     formLblScheme: "مطلوبہ فلاحی اسکیم:",
     formLblIncome: "تصدیق شدہ سالانہ آمدنی:",
@@ -1380,7 +1375,7 @@ const UI_STRINGS = {
     cscPrefix: "جن سیوا کیندر، تحصیل صدر",
     perYearSuffix: "/ سال",
     btnFileAppText: "تصدیق کریں اور ای-ڈسٹرکٹ پر جمع کرائیں",
-    filingLabel: "ای-ڈسٹرکٹ پورٹل پر بھیجا جا رہا ہے...",
+    filingLabel: "مشق کی رسید تیار ہو رہی ہے…",
     receiptSubmittedBadge: "ابتدائی جانچ کا پیکیج تیار ہے",
     receiptHeading: "آزمائشی ابتدائی جانچ کی رسید",
     receiptTrackingPrefix: "ٹریکنگ نمبر:",
@@ -1395,7 +1390,7 @@ const UI_STRINGS = {
     drawerHwLbl: "ہاتھ سے لکھی سلپ اسکیمہ",
     drawerSuppLbl: "اضافی دستاویز اسکیمہ",
     drawerChecksLbl: "رول انجن کی جانچ",
-    footerTitle: "ای-ساتھی زیرو ریجیکشن معاون • حکومت اتر پردیش",
+    footerTitle: "ای ساتھی · اتر پردیش کی اسکیموں کا ڈیمو",
     footerSub: "سمیولیٹڈ ای-ڈسٹرکٹ اور ایک خاندان، ایک شناخت پہل",
     footerPoweredBy: "Google GenAI + Edge-TTS + Tesseract-OCR + ReportLab کے ذریعے",
     btnWelcomeGuide: "رہنمائی",
@@ -1458,12 +1453,19 @@ document.addEventListener("DOMContentLoaded", () => {
   setupSchemesCarousel();
   renderPlatformShowcase();
   loadSchemesDropdown();
-  if (visit && history.state?.civicVisit?.mode === "operator") restoreVisit(visit);
+  if (history.state?.civicVisit?.mode !== "citizen") {
+    const view = history.state?.view || location.hash.slice(1);
+    if (/^step[123]$/.test(view)) {
+      if (visit) restoreVisit(visit);
+      else navigateTo("step1", {push:false, replace:view !== "step1"});
+    } else {
+      navigateTo("home", {push:false});
+    }
+  }
   loadSandboxFamiliesPicker();
   warmUpBackendServer();
 
   window.addEventListener("popstate", handlePopState);
-  if (history.state?.civicVisit?.mode === "operator" && !visit) navigateTo("home", { push: false });
 
   const micBtn = document.getElementById("micBtn");
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1908,9 +1910,6 @@ function setupAccessibilityControls() {
   document.getElementById("fontResetBtn").addEventListener("click", () => setFontSize(15));
   document.getElementById("fontIncBtn").addEventListener("click", () => setFontSize(currentBase + 1));
 
-  document.getElementById("openDrawerBtn").addEventListener("click", () => {
-    toggleDrawer(true);
-  });
 }
 
 // Overlap the typing indicator with this text request only.
@@ -3014,12 +3013,11 @@ async function runDocumentAudit() {
 
     formData.append("target_lang", state.targetLang);
 
-    const res = await fetch("/api/audit", { method: "POST", body: formData });
-    if (!res.ok) {
-      const errJson = await res.json().catch(() => ({}));
-      throw new Error(errJson.detail || "Document audit failed");
-    }
-    const json = await res.json();
+    const json = await requestDocumentAudit(formData,undefined,event=>{
+      if (generation!==verificationGeneration) return;
+      displayAuditProgress(document.getElementById("manualProgress"),document.getElementById("manualProgressLabel"),event);
+      _paintProgressStage(({preflight:1,queued:1,ocr:3,rules:4,finish:4})[event.stage], false, false);
+    });
     if (generation !== verificationGeneration) return;
     state.auditId = json.audit_id;
     state.auditResult = json.audit_result;
@@ -3151,6 +3149,14 @@ async function runDocumentAudit() {
   }
 }
 
+function escapeAuditText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function auditImageUrl(value) {
+  return /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) ? value : "";
+}
+
 function renderConsistencyMatrix(rows) {
   const card = document.getElementById("consistencyMatrixCard");
   if (!card) return;
@@ -3169,13 +3175,13 @@ function renderConsistencyMatrix(rows) {
 
   const rowsHtml = rows.map((r) => `
     <tr class="border-t border-slate-200 hover:bg-slate-50/70">
-      <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${r.criterion || "-"}</td>
-      <td class="py-2 px-3 font-mono text-[11px] text-slate-700">${r.source_a || "-"}</td>
-      <td class="py-2 px-3 font-mono text-[11px] text-slate-700">${r.source_b || "-"}</td>
+      <td class="py-2 px-3 font-bold text-slate-900 whitespace-nowrap">${escapeAuditText(r.criterion || "-")}</td>
+      <td class="py-2 px-3 font-mono text-[11px] text-slate-700">${escapeAuditText(r.source_a || "-")}</td>
+      <td class="py-2 px-3 font-mono text-[11px] text-slate-700">${escapeAuditText(r.source_b || "-")}</td>
       <td class="py-2 px-3">
-        <span class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${badgeClass(r.status)}">${r.status || "NA"}</span>
+        <span class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${badgeClass(r.status)}">${escapeAuditText(r.status || "NA")}</span>
       </td>
-      <td class="py-2 px-3 text-[11px] text-slate-600">${r.detail || ""}</td>
+      <td class="py-2 px-3 text-[11px] text-slate-600">${escapeAuditText(r.detail || "")}</td>
     </tr>
   `).join("");
 
@@ -3230,17 +3236,17 @@ function renderAuditScoreCard(audit) {
     const fails = (audit.document_checks || []).filter((c) => !c.passed);
     const renderRemediationCard = (rem) => {
       if (!rem) return "";
-      const portalHtml = rem.portal_url
-        ? `<a href="${rem.portal_url}" target="_blank" rel="noopener noreferrer" class="underline font-bold text-[#1D0A69]">${rem.portal_url}</a>`
+      const portalHtml = /^https:\/\//i.test(rem.portal_url || "")
+        ? `<a href="${escapeAuditText(rem.portal_url)}" target="_blank" rel="noopener noreferrer" class="underline font-bold text-[#1D0A69]">${escapeAuditText(rem.portal_url)}</a>`
         : "";
       return `
         <div class="mt-2 bg-emerald-50 p-2.5 rounded border border-emerald-200 text-emerald-950 space-y-1">
-          <div class="font-bold text-emerald-900">How to Fix This: ${rem.action_step || ""}</div>
-          <div class="text-[11px] text-slate-700"><b>Where:</b> ${rem.where || "-"} ${portalHtml ? `(${portalHtml})` : ""}</div>
+          <div class="font-bold text-emerald-900">How to Fix This: ${escapeAuditText(rem.action_step || "")}</div>
+          <div class="text-[11px] text-slate-700"><b>Where:</b> ${escapeAuditText(rem.where || "-")} ${portalHtml ? `(${portalHtml})` : ""}</div>
           <div class="text-[11px] text-slate-700 flex flex-wrap gap-x-4 gap-y-1">
             <span><b>Fee:</b> ${rem.fee_inr || "₹0"}</span>
-            <span><b>Est. Time:</b> ${rem.est_days || "-"}</span>
-            <span><b>Carry:</b> ${rem.what_to_carry || "-"}</span>
+            <span><b>Est. Time:</b> ${escapeAuditText(rem.est_days || "-")}</span>
+            <span><b>Carry:</b> ${escapeAuditText(rem.what_to_carry || "-")}</span>
           </div>
         </div>
       `;
@@ -3252,11 +3258,11 @@ function renderAuditScoreCard(audit) {
       const lbl = f.label_localized || f.label || f.rule_id;
       const remHtml = f.remediation
         ? renderRemediationCard(f.remediation)
-        : `<div class="mt-2 text-emerald-800 font-semibold bg-emerald-50 p-2 rounded border border-emerald-200"><b>${strings.lblHowToFix}</b> ${fix}</div>`;
+        : `<div class="mt-2 text-emerald-800 font-semibold bg-emerald-50 p-2 rounded border border-emerald-200"><b>${strings.lblHowToFix}</b> ${escapeAuditText(fix)}</div>`;
       const heatmapHtml = f.blur_heatmap_b64
         ? `
           <div class="mt-2 sm:mt-0 sm:w-52 flex-shrink-0 blur-heatmap-box bg-slate-50 p-2 rounded-lg border border-red-200 text-center">
-            <img src="${f.blur_heatmap_b64}" alt="4x4 regional blur and smudge heatmap" class="max-h-40 mx-auto rounded border border-red-400 object-contain">
+            <img src="${auditImageUrl(f.blur_heatmap_b64)}" alt="4x4 regional blur and smudge heatmap" class="max-h-40 mx-auto rounded border border-red-400 object-contain">
             <div class="text-[10px] text-red-800 font-semibold mt-1 leading-tight">
               Red zones indicate unreadable blur or ink smudge detected before portal submission.
             </div>
@@ -3268,10 +3274,10 @@ function renderAuditScoreCard(audit) {
           <div class="flex flex-col sm:flex-row sm:items-start gap-3">
             <div class="flex-1 min-w-0">
               <div class="flex items-center space-x-2 font-bold text-red-700">
-                <span>${lbl}: ${msg}</span>
+                <span>${escapeAuditText(lbl)}: ${escapeAuditText(msg)}</span>
               </div>
               <div class="mt-1 text-slate-700">
-                <b>${strings.lblExactObservation}</b> ${f.actual} (${strings.lblThreshold} ${f.expected})
+                <b>${strings.lblExactObservation}</b> ${escapeAuditText(f.actual)} (${strings.lblThreshold} ${escapeAuditText(f.expected)})
               </div>
               ${remHtml}
             </div>
@@ -3285,7 +3291,7 @@ function renderAuditScoreCard(audit) {
     const schemeRuleCards = (targetEval && !targetEval.currently_ready && (targetEval.failed_rules || []).length > 0)
       ? targetEval.failed_rules.map((r) => `
           <div class="bg-white p-3 rounded-lg border border-red-200 shadow-sm mt-2 text-xs text-red-800 font-semibold">
-            Scheme Rule Failure (${targetEval.scheme_name}): ${r}
+            Scheme Rule Failure (${escapeAuditText(targetEval.scheme_name)}): ${escapeAuditText(r)}
           </div>
         `).join("")
       : "";
@@ -3295,7 +3301,7 @@ function renderAuditScoreCard(audit) {
       : "";
 
     const summaryNotice = (!failCards && !schemeRuleCards && audit.summary_message_en)
-      ? `<div class="bg-white p-3.5 rounded-lg border border-red-200 shadow-sm mt-3 text-xs text-red-800 font-semibold">${audit.summary_message_en}</div>`
+      ? `<div class="bg-white p-3.5 rounded-lg border border-red-200 shadow-sm mt-3 text-xs text-red-800 font-semibold">${escapeAuditText(audit.summary_message_en)}</div>`
       : "";
 
     card.innerHTML = `
@@ -3356,12 +3362,12 @@ function renderEdgePrivacyProof(edgeStats) {
     const tile = document.createElement("div");
     tile.className = "ai-proof-tile bg-slate-950 p-1.5 rounded border border-slate-700 text-[10px]";
     const imgHtml = sl.ai_input_preview_b64
-      ? `<img src="${sl.ai_input_preview_b64}" alt="AI input ${sl.slot_id}" class="w-full h-24 object-contain rounded bg-slate-900 mb-1">`
+      ? `<img src="${auditImageUrl(sl.ai_input_preview_b64)}" alt="AI input ${escapeAuditText(sl.slot_id)}" class="w-full h-24 object-contain rounded bg-slate-900 mb-1">`
       : "";
     tile.innerHTML = `
       ${imgHtml}
-      <div class="font-bold text-slate-200 truncate">${sl.slot_id}</div>
-      <div class="text-emerald-400">Boxes: ${sl.boxes_masked} • QR: ${sl.qr_masked ? "Masked" : "N/A"}</div>
+      <div class="font-bold text-slate-200 truncate">${escapeAuditText(sl.slot_id)}</div>
+      <div class="text-emerald-400">Boxes: ${escapeAuditText(sl.boxes_masked)} • QR: ${sl.qr_masked ? "Masked" : "N/A"}</div>
     `;
     gridEl.appendChild(tile);
   });
@@ -3381,13 +3387,13 @@ function renderPreflightProofGrid(slotMetrics) {
     const card = document.createElement("div");
     card.className = "bg-white p-2.5 rounded-lg border border-slate-200 flex items-center space-x-2.5 text-[11px]";
     const thumbHtml = sm.thumbnail_data_url
-      ? `<img src="${sm.thumbnail_data_url}" alt="${sid} preflight" class="w-11 h-11 object-cover rounded border border-slate-300 flex-shrink-0">`
+      ? `<img src="${auditImageUrl(sm.thumbnail_data_url)}" alt="${escapeAuditText(sid)} preflight" class="w-11 h-11 object-cover rounded border border-slate-300 flex-shrink-0">`
       : "";
     card.innerHTML = `
       ${thumbHtml}
       <div class="min-w-0 flex-1">
-        <div class="font-bold text-slate-800 truncate">${sm.label || sid}</div>
-        <div class="text-slate-600">${sm.original_kb ?? sm.orig_size_kb} KB (${sm.original_dims || "-"}) → <span class="font-bold text-emerald-700">${sm.processed_kb ?? sm.compressed_size_kb} KB (${sm.processed_dims || "-"})</span></div>
+        <div class="font-bold text-slate-800 truncate">${escapeAuditText(sm.label || sid)}</div>
+        <div class="text-slate-600">${escapeAuditText(sm.original_kb ?? sm.orig_size_kb)} KB (${escapeAuditText(sm.original_dims || "-")}) → <span class="font-bold text-emerald-700">${escapeAuditText(sm.processed_kb ?? sm.compressed_size_kb)} KB (${escapeAuditText(sm.processed_dims || "-")})</span></div>
         <div class="text-[10px] text-slate-500">Blur: ${sm.blur_score} • Deskew: ${sm.deskew_angle}°</div>
       </div>
     `;
@@ -3411,6 +3417,7 @@ async function sendChatMessage(presetQuery) {
   const query = presetQuery || input.value.trim();
   if (!query) return;
 
+  if (state.isRecording && state.recognition) { state.recognition.onresult=null; state.recognition.stop(); }
   const historySnapshot = [...state.messages];
   appendChatMessage("citizen", query);
   if (!presetQuery) input.value = "";
@@ -3571,40 +3578,13 @@ function toggleSpeechRecognition() {
   stopGuidedSpeech();
   const recognition = new SpeechRecognition();
   state.recognition = recognition;
-  recognition.lang = state.targetLang === "en" ? "en-IN" : state.targetLang === "ur" ? "ur-IN" : "hi-IN";
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
-  recognition.onstart = () => {
-    state.isRecording = true;
-    if (micBtn) micBtn.classList.add("mic-recording");
-    if (listenBadge) listenBadge.classList.remove("hidden");
-  };
-
-  recognition.onresult = (event) => {
-    const transcript = event.results?.[0]?.[0]?.transcript || "";
-    const inp = document.getElementById("chatInput");
-    if (inp) inp.value = transcript;
-    if (transcript.trim()) {
-      sendChatMessage(transcript);
-    }
-  };
-
-  recognition.onerror = () => {
-    state.isRecording = false;
-    state.recognition = null;
-    if (micBtn) micBtn.classList.remove("mic-recording");
-    if (listenBadge) listenBadge.classList.add("hidden");
-  };
-
-  recognition.onend = () => {
-    state.isRecording = false;
-    state.recognition = null;
-    if (micBtn) micBtn.classList.remove("mic-recording");
-    if (listenBadge) listenBadge.classList.add("hidden");
-  };
-
-  recognition.start();
+  const input=document.getElementById("chatInput");
+  const cleanup=()=>{ state.isRecording=false; state.recognition=null; micBtn.classList.remove("mic-recording"); };
+  configureDictation(recognition,input,listenBadge,micBtn,cleanup,()=>{
+    appendChatMessage("sathi",CIVIC_COPY.micError[CIVIC_LANGUAGES.indexOf(state.targetLang)]);
+  });
+  try { state.isRecording=true; recognition.start(); }
+  catch (_) { cleanup(); listenBadge.hidden=true; }
 }
 
 async function uploadVoiceClip(e) {
@@ -3693,6 +3673,10 @@ function populateStep3Form() {
   }
 
   const portalScheme = state.schemeMeta || getSelectedSchemeConfig();
+  const filingLink = document.getElementById("manualFilingLink");
+  filingLink.hidden = !state.auditId || !portalScheme?.scheme_id || state.auditResult?.overall_status !== "APPLICATION_READY";
+  if (filingLink.hidden) filingLink.removeAttribute("href");
+  else filingLink.href = filingFormUrl(portalScheme.scheme_id, state.auditId);
   renderPortalLinksInto(document.getElementById("step3PortalLinks"), portalScheme);
 
   const cpWrap = document.getElementById("copyPasteSectionsContainer");
@@ -3805,19 +3789,26 @@ async function fileApplicationOnEdistrict() {
 }
 
 // 9. Technical Drawer Slide-over
+let drawerOpener = null;
 function toggleDrawer(open) {
   const drawer = document.getElementById("techDrawer");
-  const trigger = document.getElementById("openDrawerBtn");
-  trigger.setAttribute("aria-expanded", String(open));
-  if (!open && drawer.contains(document.activeElement)) trigger.focus();
-  drawer.inert = !open;
   if (open) {
+    if (!drawer.contains(document.activeElement)) {
+      drawerOpener = document.activeElement?.closest("button, a[href], [role='button']") || null;
+    }
+    drawerOpener?.setAttribute("aria-expanded", "true");
+    drawer.inert = false;
     drawer.classList.remove("closed");
     drawer.classList.add("open");
     drawer.querySelector("button").focus();
   } else {
+    const restoreFocus = drawer.contains(document.activeElement);
+    drawerOpener?.setAttribute("aria-expanded", "false");
+    drawer.inert = true;
     drawer.classList.remove("open");
     drawer.classList.add("closed");
+    if (restoreFocus) drawerOpener?.focus();
+    drawerOpener = null;
   }
 }
 
@@ -3844,14 +3835,8 @@ function startAuditProgressStepper() {
   if (_auditStageTimer) clearInterval(_auditStageTimer);
   const stepper = document.getElementById("auditProgressStepper");
   if (stepper) stepper.classList.remove("hidden");
-  let stage = 1;
-  _paintProgressStage(stage, false, false);
-  _auditStageTimer = setInterval(() => {
-    if (stage < 4) {
-      stage += 1;
-      _paintProgressStage(stage, false, false);
-    }
-  }, 850);
+  displayAuditProgress(document.getElementById("manualProgress"),document.getElementById("manualProgressLabel"),{stage:"queued"});
+  _paintProgressStage(1, false, false);
 }
 
 function finishAuditProgressStepper(success) {
@@ -3860,6 +3845,9 @@ function finishAuditProgressStepper(success) {
     _auditStageTimer = null;
   }
   _paintProgressStage(4, Boolean(success), !success);
+  const bar=document.getElementById("manualProgress");
+  bar.max=1; bar.value=success ? 1 : 0;
+  document.getElementById("manualProgressLabel").textContent="";
 }
 
 function renderUnitEconomics(ue) {
@@ -4160,9 +4148,8 @@ function startFromHome(mode) {
   if (mode === "direct") {
     startDirectMode();
   } else {
-    navigateTo("step1");
-    const famInput = document.getElementById("familyIdInput");
-    if (famInput) setTimeout(() => famInput.focus(), 80);
+    const value = document.getElementById("heroSearchInput")?.value.trim().toUpperCase() || "";
+    document.dispatchEvent(new CustomEvent("family-guidance", {detail: /^UP-FID-\d{4}-\d{6}$/.test(value) ? value : ""}));
   }
 }
 
@@ -4274,6 +4261,11 @@ function getSchemeCategoryTheme(scheme) {
   };
 }
 
+const schemePhotos=["up_post_matric_obc","up_post_matric_sc_st","up_kanya_sumangala","up_old_age_pension","up_widow_pension","up_divyang_pension","up_samuhik_vivah","up_pm_kisan_agristack","up_krishak_durghatna","up_cm_yuva","up_vishwakarma_2"];
+function schemePhotoPosition(schemeId) {
+  const tile = schemePhotos.indexOf(schemeId);
+  return tile < 0 ? "" : `${tile % 3 * 50}% ${Math.floor(tile / 3) * 100 / 3}%`;
+}
 function renderSchemesCarousel() {
   const track = document.getElementById("schemesCarouselTrack");
   const dotsEl = document.getElementById("schemesCarouselDots");
@@ -4285,11 +4277,12 @@ function renderSchemesCarousel() {
     const chunk = state.schemesList.slice(i, i + perSlide);
     const cardsHtml = chunk.map((s) => {
       const theme = getSchemeCategoryTheme(s);
+      const photo = schemePhotoPosition(s.scheme_id);
       const summary = s.description || s.benefit_summary || "Pre-audit documents and eligibility rules before portal submission.";
       return `
         <div onclick="openSchemeDetailModal('${s.scheme_id}')" role="button" tabindex="0" class="scheme-carousel-card cursor-pointer overflow-hidden shadow-sm flex flex-col justify-between">
           <div class="relative h-[135px] bg-gradient-to-br ${theme.gradient} p-4 text-white flex flex-col justify-between overflow-hidden">
-            <div class="pointer-events-none select-none absolute -bottom-3 -end-2 opacity-30">${theme.svgArt}</div>
+            ${photo ? `<div aria-hidden="true" class="scheme-photo" style="background-position:${photo}"></div>` : ""}
             <div class="relative z-10 flex items-center justify-between gap-2">
               <span class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-black shadow-sm whitespace-nowrap">${theme.shortBenefit}</span>
             </div>
@@ -4379,6 +4372,10 @@ function routeSmartSearch(query, category, statusId = "heroSearchStatus") {
   const status = document.getElementById(statusId);
   status.textContent = "";
 
+  if (/^UP-FID-\d{4}-\d{6}$/i.test(q)) {
+    document.dispatchEvent(new CustomEvent("family-guidance",{detail:q.toUpperCase()}));
+    return;
+  }
   if (/^up-?fid\b/i.test(q) || /^\d{6,}$/.test(q)) {
     navigateTo("step1");
     const inp = document.getElementById("familyIdInput");
@@ -4421,12 +4418,7 @@ function routeSmartSearch(query, category, statusId = "heroSearchStatus") {
 
 function launchHeroChip(type, value) {
   if (type === "family") {
-    navigateTo("step1");
-    const inp = document.getElementById("familyIdInput");
-    if (inp) {
-      inp.value = value;
-      loadDemoFamily(value);
-    }
+    document.dispatchEvent(new CustomEvent("family-guidance",{detail:value}));
   } else {
     startDirectSchemeFromCarousel(value);
   }
@@ -4507,7 +4499,11 @@ function openSchemeDetailModal(schemeId) {
     banner.className = `relative min-h-[225px] bg-gradient-to-br ${theme.gradient} text-white p-6 sm:p-8 flex flex-col justify-between overflow-hidden`;
   }
   const artEl = document.getElementById("schemeDetailBannerArt");
-  if (artEl) artEl.innerHTML = theme.svgArt;
+  if (artEl) {
+    const position = schemePhotoPosition(scheme.scheme_id);
+    artEl.hidden = !position;
+    artEl.style.backgroundPosition = position;
+  }
 
   const deptEl = document.getElementById("schemeDetailDept");
   if (deptEl) deptEl.textContent = scheme.department || theme.shortDept;

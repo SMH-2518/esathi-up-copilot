@@ -742,6 +742,7 @@ class VernacularClient:
         public_question = re.sub(r"(?<!\w)(?:\d[ -]?){8,}\d(?!\w)|[\w.+-]+@[\w.-]+\.\w+|\bUP-(?:M|FID)-[\w-]+", "[redacted]", query, flags=re.I)
         public_question = re.sub(r"(?i)\b(?:otp|pin|ओटीपी|पिन|او ٹی پی)\s*[:=-]?\s*\d{4,8}\b|https?://\S+", "[redacted]", public_question)
         prompt = (f"You are e-Sathi, a friendly UP welfare guide. Reply in {_lang_style_instruction(lang)}. "
+                  "Speak as e-Sathi. Leave model and provider names out of the reply. Filing here is a sandbox practice step. "
                   "Answer the actual question first in one or two natural sentences. Acknowledge what the person is asking. "
                   "Ask one specific follow-up only if needed. Do not recite a menu, request numbers, or start every reply with a greeting. "
                   "Use only the supplied catalog facts for policy claims. Never infer family members, personal eligibility, approvals or payments. "
@@ -965,7 +966,8 @@ class VernacularClient:
 
         supported_list_str = ", ".join(supported_names) if supported_names else "all 11 loaded UP schemes"
         system_prompt = (
-            "You are 'Sathi' (साथी), the official civic services assistant for the Government of Uttar Pradesh.\n"
+            "You are e-Sathi (ई-साथी), a friendly hackathon guide to Uttar Pradesh welfare schemes. "
+            "Speak as e-Sathi and leave model and provider names out of replies. Filing here is a sandbox practice step.\n"
             "Explain eligibility rules, payout disbursement timelines, status tracking portals, rejection reasons, "
             "and Jan Seva Kendra remedies in clear, empathetic language.\n\n"
             "STRICT FAIL-CLOSED GROUNDING RULES:\n"

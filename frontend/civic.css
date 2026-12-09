@@ -11,7 +11,7 @@
 #languageWelcome .language-choices .language-english { background:var(--c-tint); }
 .visually-hidden { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 body[data-workspace] { background:var(--c-canvas); color:var(--c-ink); }
-body[data-workspace="citizen"] :is(#sathiFab,#sathiPopover,.up-masthead #openSimulatorBtn,.up-masthead #openDrawerBtn,.up-masthead [data-i18n="hackathonBadge"]) { display:none!important; }
+body[data-workspace="citizen"] :is(#sathiFab,#sathiPopover) { display:none!important; }
 body[data-workspace] .gigw-utility-bar { background:var(--c-card); color:var(--c-muted); border-bottom:1px solid var(--c-line); padding:.38rem 1.25rem; }
 .gigw-utility-bar > div,.up-masthead > div,.workspace-nav > div { max-width:78rem; margin:auto; display:flex; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap:wrap; }
 .gigw-utility-bar > div > div,.gigw-utility-bar > div > div > div { display:flex; align-items:center; flex-wrap:wrap; gap:.35rem; }
@@ -75,10 +75,16 @@ body[data-workspace] .up-masthead { border:0; box-shadow:none; padding:1rem 1.25
 #historyControls input { max-width:100%; }
 #historyNotice { margin:.25rem 1rem; }
 .bot-card .conversation-answer { white-space:pre-line; }
-#civicNextSteps { min-width:0; margin:0; padding:.5rem 1rem; border:0; border-top:1px solid var(--c-line); background:var(--c-tint); }
-#civicNextLabel { display:block; font-size:.85rem; font-weight:650; margin-bottom:.25rem; }
-.next-scheme-controls { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; }
-.next-scheme-controls select { min-width:0; max-width:100%; flex:1 1 12rem; }
+.citizen-tasks { display:grid; gap:.75rem; min-width:0; }
+#civicNextSteps { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:.3rem 1rem; min-width:0; margin:0; padding:.85rem 1.1rem; border:1px solid var(--c-line); border-inline-start:4px solid var(--c-navy); border-radius:8px; background:var(--c-card); }
+#civicNextLabel { grid-column:1 / -1; color:var(--c-navy); font-size:1.05rem; font-weight:700; margin:0; }
+#nextSchemeChoice, #nextSchemeName, #nextSchemeStatus, #civicNoScheme { grid-column:1; }
+#nextSchemeChoice select { width:100%; max-width:100%; color:var(--c-ink); background:var(--c-card); }
+#nextSchemeStatus { margin:0; color:var(--c-muted); font-size:.88rem; }
+#nextReadyRecords { grid-column:1 / -1; font-size:.85rem; }
+#nextReadyRecords summary { cursor:pointer; color:var(--c-navy); }
+#nextReadyRecords ul { list-style:disc; margin:.25rem 0; padding-inline-start:1.4rem; }
+#civicNextAction, #nextPackDownload { grid-column:2; grid-row:2 / span 2; text-align:center; max-width:22rem; overflow-wrap:anywhere; }
 #civicNoScheme { margin:0; font-size:.9rem; }
 .bot-card { padding-bottom:1rem; margin-bottom:1rem; border-bottom:1px solid var(--c-line); }
 .bot-card:last-child { border-bottom:0; margin-bottom:0; }.bot-heading { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
@@ -98,6 +104,19 @@ body[data-workspace] .up-masthead { border:0; box-shadow:none; padding:1rem 1.25
 #civicWorkspace button:disabled { opacity:.58; cursor:not-allowed; }.civic-options legend { float:none; font-size:.98rem; font-weight:700; margin-bottom:.45rem; }
 .status-block { border-inline-start:3px solid var(--c-red); padding:.25rem .75rem; margin:.65rem 0; }.status-block strong { color:var(--c-red); }.ready-text { color:var(--c-green); font-weight:bold; }
 .upload-slot { margin:.65rem 0; }.upload-slot input { width:100%; font-weight:400; }
+.document-issue { margin:.8rem 0; padding:.75rem; border-inline-start:3px solid var(--c-red); background:var(--c-canvas); }
+.document-issue .upload-slot { margin:.35rem 0; }
+#documentInputs { margin:0; padding:0; border:0; min-width:0; }
+.document-issue input[type=file] { display:block; width:100%; margin:.4rem 0; }
+.selected-file { overflow-wrap:anywhere; color:var(--c-muted); }
+#documentDialog { width:min(32rem,94vw); max-height:85vh; padding:0; margin:auto; border:1px solid var(--c-line); border-radius:8px; background:var(--c-card); color:var(--c-ink); overflow:auto; }
+#documentDialog::backdrop { background:#13213399; }.folder-content { padding:1rem; display:grid; gap:.65rem; }.folder-content input{padding:.45rem;border:1px solid var(--c-line);width:100%}.folder-content li{padding:.6rem 0;border-bottom:1px solid var(--c-line)}
+.voice-panel { margin:.5rem 1rem; padding:.85rem 1rem; border:2px solid var(--c-green); border-radius:8px; color:var(--c-ink); background:var(--c-mint); font-size:1rem; }
+.voice-panel strong,.voice-panel output { display:block; }.voice-panel output { font-size:1.15rem; }
+#manualProgress,#guidedBar { display:block; width:100%; height:1rem; accent-color:var(--c-green); }
+.scheme-photo { position:absolute; inset:0; background-image:url('/static/scheme-atlas.webp'); background-size:300% 400%; }
+.scheme-photo::after { content:""; position:absolute; inset:0; background:linear-gradient(transparent 40%,rgba(0,0,0,.76)); }
+#schemeDetailBannerArt::after { background:linear-gradient(180deg,rgba(12,27,43,.55),rgba(12,27,43,.26) 35%,rgba(12,27,43,.88)); }
 .audit-progress { padding-inline-start:1.4rem; font-size:.84rem; }.audit-progress [aria-current] { color:var(--c-navy); font-weight:700; }
 .civic-proof { overflow:auto; }.civic-proof table { border-collapse:collapse; width:100%; font-size:.84rem; }.civic-proof :is(th,td) { border-bottom:1px solid var(--c-line); text-align:start; padding:.45rem; }
 .bot-card h4 { font-size:.96rem; margin:.65rem 0 .3rem; font-weight:700; }.bot-card details { margin:.65rem 0; }.bot-card summary { cursor:pointer; color:var(--c-navy); font-weight:650; }
@@ -128,6 +147,8 @@ body[data-workspace="citizen"] #policySimulatorModal > div > div:nth-child(2) { 
   #civicThread { padding:.85rem; }.chat-head { padding:.7rem .85rem; }.up-masthead .up-crest { width:2.6rem; height:2.6rem; }
 }
 @media(max-width:520px) {
+  #civicNextSteps { grid-template-columns:minmax(0,1fr); }
+  #civicNextAction, #nextPackDownload { grid-area:auto; max-width:100%; justify-self:start; }
   .civic-options { grid-template-columns:1fr; }.gigw-utility-bar > div { gap:.25rem; }.manual-id label { width:100%; }
   #civicComposer { padding:.6rem; }.sandbox-tag { font-size:.68rem; }.chat-head h2 { font-size:1rem; }
 }
@@ -292,6 +313,7 @@ body[data-workspace="operator"] .gigw-utility-bar { background: #edf3fa; border-
   opacity: .32;
   z-index: -1;
 }
+body[data-workspace="operator"]:has(#homeView:not(.hidden)) .workspace-nav { display: none; }
 .workspace-nav > div { gap: .4rem; align-items: stretch; }
 .workspace-nav button {
   display: inline-flex;
@@ -666,9 +688,6 @@ body[data-workspace="operator"] :is(.home-cat-card, .scheme-carousel-card, .home
   border-color: #759bbc;
   box-shadow: 0 7px 20px #0a38521c;
 }
-body[data-workspace="operator"] :is(#openSimulatorBtn, #openDrawerBtn) { border-radius: 6px; font-weight: 600; }
-body[data-workspace="operator"] #openDrawerBtn { background-color: var(--c-navy); }
-body[data-workspace="operator"] #openDrawerBtn:hover { background-color: var(--portal-blue); }
 :is(#schemeDetailModal, #welcomeModal, #policySimulatorModal) > div:first-child {
   border-radius: 15px;
   box-shadow: 0 18px 70px #061d3966;
@@ -1061,7 +1080,7 @@ body.dark-mode #wizardContainer .step-item.step-locked { opacity: 1; }
 body.dark-mode #wizardContainer .step-item.step-locked [id$="Desc"] { color: #afc3db; }
 body.dark-mode #wizardContainer #familyIdInput::placeholder { color: #a0b7cd; }
 body.dark-mode #wizardContainer #btnDirectMode { border-color: #57779a; }
-body.dark-mode[data-workspace="operator"] :is(#openDrawerBtn,#schemeDetailFamilyBtn) { background: #245995; color: white; }
+body.dark-mode[data-workspace="operator"] #schemeDetailFamilyBtn { background: #245995; color: white; }
 body.dark-mode[data-workspace="operator"] .india-hero { background: linear-gradient(104deg,#041226e6,#071c36b8), var(--riverfront) center / cover; }
 body.dark-mode .india-hero form { background-color: var(--night-field); }
 body.dark-mode :is(#operatorFooter, #techDrawer) { background: #091524; color: #c2d2e4; }

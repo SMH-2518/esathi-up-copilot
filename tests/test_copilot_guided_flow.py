@@ -31,7 +31,7 @@ def client(monkeypatch):
             return cls(2026, 12, 8)
 
     monkeypatch.setattr(guided, "date", DemoDate)
-    return TestClient(server.app)
+    return TestClient(server.app, base_url="https://testserver")
 
 
 def preview(client, who, scopes):
@@ -212,8 +212,8 @@ def test_gemini_fallback_uses_only_text_client(monkeypatch):
 
 def test_civic_shell_keeps_operator_view_and_exposes_guided_controls(client):
     page = client.get("/").text
-    assert 'data-workspace="citizen"' in page
-    assert 'hidden tabindex="-1" id="citizenContentContainer"' in page
+    assert 'data-workspace="operator"' in page
+    assert '<main tabindex="-1" id="citizenContentContainer"' in page
     for element in ("civicWorkspace", "civicSkip", "citizenMode", "operatorMode", "railToggle",
                     "civicThread", "civicComposer", "civicMic", "civicTraceDialog", "stepSection3"):
         assert page.count(f'id="{element}"') == 1
@@ -568,7 +568,7 @@ def test_verified_chat_switches_provider_then_uses_catalogue(client, monkeypatch
     monkeypatch.setattr("src.chat_providers.requests.post", post)
     body = dict(who, message="How much can I claim from the current policies?")
     live = client.post("/api/copilot/message", json=body)
-    assert live.is_success and live.json()["chat_provider"] == "Mistral (demo-model)"
+    assert live.is_success and live.json()["chat_provider"] == "e-Sathi" and "demo-model" not in live.text
     assert live.json()["reply"] == "The scheme offers training."
     offline = client.post("/api/copilot/message", json=body)
     assert offline.is_success and offline.json()["chat_provider"] == "Local catalog fallback"
@@ -615,7 +615,7 @@ def test_vishwakarma_document_conversation(client, monkeypatch, online):
     first = ask(question)
     scheme = next(s for s in load_schemes_config() if s["scheme_id"] == "up_vishwakarma_2")
     assert first["bullets"] == [s["label_en"] for s in scheme["document_slots"] if s["required"]]
-    assert first["chat_provider"] == ("Groq (test)" if online else "Local catalog fallback")
+    assert first["chat_provider"] == ("e-Sathi" if online else "Local catalog fallback")
     if online:
         assert first["translation_signature"]
         assert first["translated_bullets"]["en"] == first["bullets"]
@@ -683,7 +683,7 @@ def test_benefit_followup_uses_public_context_and_reports_its_source(client, mon
     followup = ask("we are talking about benefits from schemes right", history)
     assert first["reply"] != followup["reply"]
     assert followup["reply"].startswith("Yes")
-    assert followup["chat_provider"] == ("Groq (test)" if model_online else "Local catalog fallback")
+    assert followup["chat_provider"] == ("e-Sathi" if model_online else "Local catalog fallback")
     prompt = model.call_args.args[0]
     assert '"benefits"' in prompt and '"toolkit"' in prompt and "Vishwakarma" in prompt
     assert who["family_id"] not in prompt and "Ram Prasad" not in prompt

@@ -3,7 +3,8 @@
   const $ = id => document.getElementById(id);
   const t = key => CIVIC_COPY[key]?.[CIVIC_LANGUAGES.indexOf(state.targetLang)] || UI_STRINGS[state.targetLang]?.[key] || CIVIC_COPY[key]?.[0] || key;
   const fresh = () => ({fid:"", family:null, member:null, preview:null, option:null,
-    uploading:false, files:{}, result:null, links:null, turns:[], progress:0, action:"none", page:0, verified:false, workspace:false, dossier:null, selectedId:"", connectedId:"", manual:false});
+    uploading:false, files:{}, replacedSlots:new Set(), result:null, links:null, turns:[], progress:0, action:"none", page:0, verified:false, workspace:false, dossier:null, selectedId:"", connectedId:"", manual:false});
+  const preparedUploads=new WeakSet();
   let flow = fresh(), mode = "citizen", controller = new AbortController(), pending = false, recognition;
   let gateway = null, typing = false, challenge = null;
   const local = (...values) => values[CIVIC_LANGUAGES.indexOf(state.targetLang)] || values[0];
@@ -71,6 +72,7 @@
     else history.replaceState(entry, "");
   }
   function clearContext(keep = {}, persist = true) {
+    $("documentDialog").close(); $("folderCode").value="";
     closeGateway(); typing=false; challenge=null;
     $("shareChecklist").close(); hideRecovery();
     $("historyCode").value=""; $("historyKey").value=""; $("civicHistory").open=false;
@@ -210,6 +212,7 @@
     $("historyNotice").hidden=!flow.historyError;
     $("historyNotice").textContent=flow.historyError ? t("historyError") : "";
     $("civicNextSteps").disabled=pending;
+    if ($("documentInputs")) $("documentInputs").disabled=pending;
     if (flow.workspace) return;
     $("useSample").hidden=!!challenge || flow.verified;
     $("useSample").disabled=pending;
@@ -471,45 +474,75 @@
   }
   function paintNextSteps() {
     const panel=$("civicNextSteps"), select=$("civicNextScheme"), action=$("civicNextAction");
-    panel.hidden=!(flow.member && flow.preview);
+    const status=$("nextSchemeStatus"), download=$("nextPackDownload");
+    const records=$("nextReadyRecords");
+    records.hidden=true; records.querySelector("ul").replaceChildren();
+    download.hidden=true; download.removeAttribute("href");
+    panel.hidden=!(flow.workspace && flow.member && flow.preview);
     if (panel.hidden) { select.replaceChildren(); return; }
-    const rows=eligible(), last=select.dataset.member===flow.member.member_id ? select.value : "";
+    const rows=eligible(), sameMember=select.dataset.member===flow.member.member_id && select.options.length>0;
+    const last=select.value;
     select.dataset.member=flow.member.member_id;
     $("civicNextLabel").textContent=t("nextFor").replace("{name}",flow.member.name);
-    $("openChecklist").hidden=!rows.length;
-    select.parentElement.hidden=!rows.length; $("civicNoScheme").hidden=!!rows.length;
+    $("openChecklist").hidden=true;
+    $("nextSchemeChoice").hidden=rows.length<2;
+    $("nextSchemeName").hidden=rows.length!==1;
+    $("nextSchemeName").textContent=rows.length===1 ? displayScheme(rows[0]) : "";
+    $("civicNoScheme").hidden=!!rows.length;
     select.replaceChildren(...rows.map(row=>new Option(displayScheme(row),row.scheme_id)));
+    status.textContent=""; action.hidden=true;
     if (!rows.length) return;
     if (rows.length>1) select.add(new Option(t("chooseScheme"),""),0);
-    select.value=rows.find(row=>row.scheme_id===last)?.scheme_id || flow.option?.scheme_id || (rows.length===1 ? rows[0].scheme_id : "");
-    const updateAction=()=>{
-      const row=rows.find(row=>row.scheme_id===select.value);
-      action.hidden=!row;
-      $("openChecklist").hidden=!row;
-      if (!row) return;
-      const hasResult=flow.result && row.scheme_id===flow.option?.scheme_id;
-      const needsUpload=flow.preview.track_b_needs_upload.some(s=>s.scheme_id===row.scheme_id);
-      action.textContent=t(hasResult ? "viewAudit" : needsUpload ? "upload" : "generate");
-    };
+    const recommended=flow.preview.track_a_fast_track[0] || rows.reduce((a,b)=>a.missing_slots.length<=b.missing_slots.length ? a : b);
+    select.value=flow.option?.scheme_id || (sameMember && (!last || rows.some(r=>r.scheme_id===last)) ? last : recommended.scheme_id);
     select.onchange=()=>{
       stopGuidedSpeech();
-      if (flow.option && flow.option.scheme_id!==select.value) {
-        flow.files={}; flow.result=null; flow.links=null; flow.option=null; flow.uploading=false; flow.action="tracks";
-        const row=rows.find(row=>row.scheme_id===select.value);
-        if (row) selectOption(row);
-        remember(); render();
-      } else updateAction();
+      const row=rows.find(r=>r.scheme_id===select.value);
+      if (row) selectOption(row);
+      else { flow.files={}; flow.result=null; flow.links=null; flow.option=null; flow.uploading=false; flow.action="tracks"; }
+      remember(); render();
       speakGuidedPrompt(nextStepGuide());
     };
-    updateAction();
+    const row=rows.find(r=>r.scheme_id===select.value);
+    if (!row) return;
+    $("openChecklist").hidden=false;
+    const scheme=state.schemesList.find(s=>s.scheme_id===row.scheme_id);
+    const available=(scheme?.document_slots || []).filter(s=>s.required && !row.missing_slots.includes(s.slot_id)
+      && flow.preview.digilocker_layer.records?.[s.slot_id]?.current);
+    if (available.length) {
+      records.hidden=false; records.querySelector("ul").replaceChildren(...available.map(s=>el("li",documentLabel(s))));
+    }
+    const current=row.scheme_id===flow.option?.scheme_id, result=current && flow.result;
+    const ready=(result?.audit_result || result)?.overall_status==="APPLICATION_READY";
+    const fast=flow.preview.track_a_fast_track.some(r=>r.scheme_id===row.scheme_id);
+    const missing=row.missing_slots.filter(id=>!current || !flow.files[id]);
+    if (ready && flow.links?.portal_pack) {
+      status.textContent=t("ready"); download.href=flow.links.portal_pack; download.hidden=false; return;
+    }
+    action.hidden=false;
+    if (result) {
+      status.textContent=t(ready ? "ready" : "reject"); action.textContent=t(ready ? "generate" : "viewAudit");
+    } else if (fast) {
+      status.textContent=t("recordsReady"); action.textContent=t("generate");
+    } else if (missing.length) {
+      status.textContent=t(missing.length===1 ? "oneDocumentLeft" : "documentsLeft").replace("{count}",missing.length);
+      action.textContent=t("uploadOne").replace("{document}",missingLabel(row,missing[0]));
+    } else {
+      status.textContent=row.missing_slots.length ? t("filesSelected") : row.reason || "";
+      action.textContent=t(row.missing_slots.length ? "audit" : "ask");
+      if (!row.missing_slots.length) { action.onclick=()=>$("civicQuery").focus(); return; }
+    }
     action.onclick=()=>run(async signal=>{
-      const row=rows.find(row=>row.scheme_id===select.value);
       selectOption(row);
       if (flow.uploading || flow.result) announceCurrentStepVoice();
-      if (!flow.uploading && !flow.result) {
-        flow.result=await api("/api/copilot/fast-track-pack",{...subject(),scheme_id:row.scheme_id},signal);
+      if (fast || ready) {
+        if (!flow.result) flow.result=await api("/api/copilot/fast-track-pack",{...subject(),scheme_id:row.scheme_id},signal);
         await getLinks(signal); speakGuidedPrompt(outcomeSpeech());
+      } else if (!result && row.missing_slots.length && !missing.length) {
+        await auditFiles(flow.files,signal);
       }
+    })?.then(done=>{
+      if (done && missing.length && !result && flow.uploading) document.getElementsByName("slot_"+missing[0])[0]?.focus();
     });
   }
   async function getLinks(signal) {
@@ -519,23 +552,78 @@
     if (!flow.option || flow.option.scheme_id!==$("civicNextScheme").value) throw new Error(t("chooseScheme"));
     const packet = new FormData();
     for (const [id, file] of Object.entries(files)) {
-      const image = specimen ? file : await compressImageBeforeUpload(file,1600,450);
-      signal.throwIfAborted(); packet.append("slot_"+id,image,file.name);
+      const image = specimen || preparedUploads.has(file) ? file : await compressImageBeforeUpload(file,1600,450);
+      signal.throwIfAborted();
+      preparedUploads.add(image); files[id]=image;
+      packet.append("slot_"+id,image,image.name);
     }
     for (const [key,value] of Object.entries({family_id:flow.fid,guided_member_id:flow.member.member_id,
       scheme_id:flow.option.scheme_id,target_lang:state.targetLang})) packet.append(key,value);
-    flow.result=null; flow.links=null; flow.progress=1; render(); remember();
-    const timer = setInterval(() => { if (!signal.aborted && flow.progress<4) { flow.progress++; paintProgress(); } },1000);
+    flow.progress=1; render(true);
     try {
-      flow.result=await api("/api/audit",packet,signal);
+      flow.result=await requestDocumentAudit(packet,signal,event=>{
+        if (!signal.aborted) { flow.auditEvent=event; paintProgress(); }
+      });
+      flow.links=null; flow.replacedSlots=new Set();
       if (flow.result.audit_result.overall_status==="APPLICATION_READY") await getLinks(signal);
       speakGuidedPrompt(outcomeSpeech());
-    } finally { clearInterval(timer); if (!signal.aborted) flow.progress=0; }
+    } finally { if (!signal.aborted) {flow.progress=0; flow.auditEvent=null;} }
   }
   function paintProgress() {
-    document.querySelectorAll("#guidedProgress li").forEach((li,i) => {
-      if (i+1 === flow.progress) li.setAttribute("aria-current","step"); else li.removeAttribute("aria-current");
-    });
+    displayAuditProgress($("guidedBar"),$("guidedProgress"),flow.auditEvent || {stage:"queued"});
+  }
+  function documentForm(issues=null) {
+    const form=el("form"), fields=el("fieldset"), kept=el("details");
+    fields.id="documentInputs"; fields.disabled=pending;
+    kept.append(el("summary",t("keptFiles")));
+    const slots=new Set([...(issues?.keys() || []), ...flow.option.missing_slots, ...Object.keys(flow.files)]);
+    const submit=el("button",t(issues ? "recheck" : "audit"),"civic-primary"); submit.type="submit";
+    const updateSubmit=()=>{
+      submit.disabled=!!issues && (!flow.replacedSlots.size || [...slots].some(id=>!flow.files[id]));
+    };
+    for (const id of slots) {
+      const problem=issues?.get(id), name=missingLabel(flow.option,id);
+      const group=el("div",null,problem ? "document-issue" : "upload-slot");
+      group.dataset.slot=id;
+      const input=el("input"), label=el("label",name,"upload-slot"), selected=el("small",flow.files[id]?.name || "","selected-file");
+      selected.setAttribute("aria-live","polite");
+      input.type="file"; input.id="document-"+id; input.name="slot_"+id; input.accept="image/jpeg,image/png,image/webp";
+      input.required=!flow.files[id]; label.htmlFor=input.id; group.append(label);
+      const quality=el("small",null,"photo-note");
+      quality.setAttribute("role","status");
+      const describe=file=>{
+        const note=el("span");
+        quality.replaceChildren(note);
+        if (file) photoFeedback(file,note);
+      };
+      describe(flow.files[id]);
+      const pick=file=>{
+        if (!file || pending) return;
+        flow.files[id]=file; input.required=false; selected.textContent=file.name;
+        if (issues) flow.replacedSlots.add(id);
+        describe(file); updateSubmit(); paintNextSteps();
+      };
+      input.onchange=()=>pick(input.files[0]);
+      if (problem) {
+        const advice=el("p",problem.blurry ? t("blurryAdvice") : problem.hints.join(" "));
+        advice.id="reason-"+id; group.append(advice); input.setAttribute("aria-describedby",advice.id);
+        input.setAttribute("aria-label",t("chooseReplacement")+" · "+name);
+        if (problem.blurry) {
+          const camera=el("input"); camera.type="file"; camera.accept=input.accept; camera.setAttribute("capture","environment"); camera.hidden=true;
+          camera.onchange=()=>pick(camera.files[0]);
+          const retake=button(t("retakePhoto"),()=>camera.click());
+          retake.setAttribute("aria-label",t("retakePhoto")+" · "+name); retake.setAttribute("aria-describedby",advice.id);
+          group.append(retake,camera);
+        }
+      }
+      if (issues && !flow.files[id]) group.append(el("small",t("reattach")));
+      group.append(input,selected,quality);
+      if (issues?.size && !problem && flow.files[id]) kept.append(group); else fields.append(group);
+    }
+    if (kept.childElementCount>1) fields.append(kept);
+    updateSubmit(); fields.append(submit); form.append(fields);
+    form.onsubmit=e=>{e.preventDefault(); run(signal=>auditFiles(flow.files,signal));};
+    return form;
   }
   // Decode a small local thumbnail for advisory feedback. No image leaves
   // this tab until the citizen explicitly starts the document audit.
@@ -586,30 +674,7 @@
 
   function uploader() {
     const node=card(t("upload"),displayScheme(flow.option)+" · JPG, PNG, WebP");
-    node.append(el("small",t("auditRetention")));
-    const form=el("form");
-    for (const id of flow.option.missing_slots) {
-      const label=el("label",missingLabel(flow.option,id),"upload-slot"), input=el("input");
-      input.type="file"; input.name="slot_"+id; input.accept="image/jpeg,image/png,image/webp"; input.required=!flow.files[id];
-      const quality=el("small",null,"photo-note"); quality.setAttribute("role","status");
-      const picked=el("small");
-      function describe() {
-        const note=el("span");
-        quality.replaceChildren(note);
-        const file=flow.files[id];
-        picked.textContent=file && !input.files.length ? file.name : "";
-        if (file) photoFeedback(file,note);
-      }
-      input.addEventListener("change",() => {
-        if (input.files[0]) flow.files[id]=input.files[0]; else delete flow.files[id];
-        input.required=!flow.files[id]; describe();
-        if (flow.result) { flow.result=null; flow.links=null; remember(); render(); }
-      });
-      label.append(input,picked,quality); form.append(label); describe();
-    }
-    const submit=el("button",t("audit"),"civic-primary"); submit.type="submit";
-    form.append(submit); form.addEventListener("submit",e => { e.preventDefault(); run(signal => auditFiles(flow.files,signal)); });
-    node.append(form);
+    node.append(el("small",t("auditRetention")),documentForm(),button(t("savedPhotos"),openDocuments));
     const presets=el("div",null,"civic-actions");
     for (const [key,preset] of Object.entries(JURY_SPECIMEN_PRESETS)) {
       const btn=button(t(key),() => run(async signal => {
@@ -620,7 +685,7 @@
           const res=await fetch(url,{signal}); if (!res.ok) throw new Error(res.statusText);
           files[id]=new File([await res.blob()],url.split("/").pop(),{type:"image/jpeg"});
         }
-        signal.throwIfAborted(); await auditFiles(files,signal,true);
+        signal.throwIfAborted(); flow.files=files; await auditFiles(files,signal,true);
       }));
       btn.disabled=preset.familyId!==flow.fid || preset.memberName!==flow.member.name || preset.schemeId!==flow.option.scheme_id;
       btn.title=preset.memberName+" · "+displayScheme({scheme_id:preset.schemeId,scheme_name:preset.schemeName}); presets.append(btn);
@@ -630,9 +695,8 @@
       samples.append(el("summary",t("specimens")),presets); node.append(samples);
     }
     if (flow.progress) {
-      const steps=el("ol",null,"audit-progress"); steps.id="guidedProgress";
-      ["preflight","mask","ocr","rules"].forEach(key => steps.append(el("li",t(key))));
-      node.append(steps);
+      const label=el("p"); label.id="guidedProgress"; label.setAttribute("role","status");
+      const bar=el("progress"); bar.id="guidedBar"; node.prepend(label,bar);
     }
     return node;
   }
@@ -679,6 +743,71 @@
     }
     return translated;
   }
+  function openDocuments() {
+    if (!flow.verified || !flow.member || pending) return;
+    const dialog=$("documentDialog"), code=$("folderCode"), list=$("folderList"), status=$("folderStatus");
+    const base="/api/documents/"+encodeURIComponent(flow.fid)+"/"+encodeURIComponent(flow.member.member_id);
+    const stop=new AbortController(), signal=stop.signal;
+    let opened=false;
+    function controls(busy=false) {
+      $("folderCreate").disabled=busy; $("folderOpen").disabled=busy; code.disabled=busy;
+      $("folderSave").hidden=!opened || !Object.keys(flow.files).length;
+      dialog.querySelectorAll("#folderList button, #folderSave").forEach(b=>b.disabled=busy);
+    }
+    const work=async task=>{
+      controls(true);
+      try {await task();} catch(err) {if (!signal.aborted) status.textContent=err.message;}
+      finally {if (!signal.aborted) controls();}
+    };
+    const call=async (slot="",method="GET",body)=>{
+      const res=await fetch(base+(slot ? "/"+encodeURIComponent(slot) : ""),{signal,method,body,cache:"no-store",
+        headers:{"X-Document-Key":code.value.trim()}});
+      if (!res.ok) throw new Error((await res.json()).detail || res.statusText);
+      return res;
+    };
+    const refresh=async()=>{
+      const rows=await (await call()).json(); signal.throwIfAborted();
+      opened=true; flow.folderCode=code.value.trim(); list.replaceChildren();
+      status.textContent=rows.length ? "" : t("emptyFolder");
+      for (const item of rows) {
+        const id=item.slot, slot=state.schemesList.flatMap(s=>s.document_slots).find(s=>s.slot_id===id);
+        const li=el("li"), actions=el("div",null,"civic-actions");
+        li.append(el("strong",slot ? documentLabel(slot) : id),el("small"," · "+new Date(item.expires*1000).toLocaleDateString()));
+        actions.append(button(t("downloadPhoto"),()=>work(async()=>{
+          const blob=await (await call(id)).blob(); signal.throwIfAborted();
+          const url=URL.createObjectURL(blob), a=el("a"); a.href=url; a.download=id+".jpg"; a.click();
+          setTimeout(()=>URL.revokeObjectURL(url),30000);
+        })));
+        const ready=(flow.result?.audit_result || flow.result)?.overall_status==="APPLICATION_READY";
+        if (!ready && !flow.progress && flow.uploading && flow.option?.missing_slots.includes(id)) actions.append(button(t("usePhoto"),()=>work(async()=>{
+          const blob=await (await call(id)).blob(); signal.throwIfAborted();
+          flow.files[id]=new File([blob],id+".jpg",{type:blob.type});
+          flow.replacedSlots.add(id); dialog.close(); render(true);
+        })));
+        actions.append(button(t("removePhoto"),()=>work(async()=>{
+          if (!window.confirm(t("removePhoto")+" · "+(slot ? documentLabel(slot) : id)+"?")) return;
+          await call(id,"DELETE"); await refresh();
+        })));
+        li.append(actions); list.append(li);
+      }
+    };
+    list.replaceChildren(); status.textContent=""; code.type="password"; code.value=flow.folderCode || "";
+    $("folderMember").textContent=flow.member.name+" · "+flow.fid;
+    code.oninput=()=>{opened=false; list.replaceChildren(); status.textContent=""; controls();};
+    $("folderCreate").onclick=()=>work(async()=>{
+      const bytes=crypto.getRandomValues(new Uint8Array(32));
+      code.value=btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+      code.type="text"; await refresh();
+    });
+    $("folderOpen").onclick=()=>work(refresh);
+    $("folderSave").onclick=()=>work(async()=>{
+      for (const [id,file] of Object.entries(flow.files)) await call(id,"PUT",await compressImageBeforeUpload(file));
+      await refresh();
+    });
+    $("folderClose").onclick=()=>dialog.close();
+    dialog.onclose=()=>{stop.abort(); code.value=""; list.replaceChildren();};
+    controls(); dialog.showModal(); if (code.value) work(refresh);
+  }
   function outcomeSpeech() {
     const audit=flow.result.audit_result || flow.result;
     const failure=localizedChecks(flow.result).find(c => !c.passed);
@@ -689,9 +818,33 @@
     const node=card(t(ready ? "ready":"reject"), flow.member.name+" · "+displayScheme(flow.option)+" · "+audit.readiness_score+"/100");
     node.append(el("small",t("auditRetention")));
     node.append(el("p",t("noFiling"),"filing-note"));
+    const checks=localizedChecks(r), failures=checks.filter(c=>!c.passed);
+    if (!ready && flow.uploading) {
+      const issues=new Map();
+      const mark=(id,blurry,hint)=>{
+        const issue=issues.get(id) || {blurry:false,hints:[]};
+        issue.blurry ||= blurry;
+        if (hint && !issue.hints.includes(hint)) issue.hints.push(hint);
+        issues.set(id,issue);
+      };
+      for (const c of failures) {
+        const blurry=c.rule_id==="BLURRY_IMAGE";
+        for (const id of c.affected_slots || []) {
+          if (blurry || flow.option.missing_slots.includes(id) || flow.files[id]) mark(id,blurry,c.fix_localized || c.fix_en);
+        }
+        // Older saved blur checks have a label but no slot ID.
+        if (blurry && !c.affected_slots?.length) {
+          const slot=r.edge_redaction_stats?.slots?.find(s=>c.label==="Scan Clarity ("+s.label+")");
+          if (slot) mark(slot.slot_id,true);
+        }
+      }
+      for (const [id,metric] of Object.entries(r.preprocessor_metrics?.slot_metrics || {})) {
+        if (metric.required && metric.is_blurry) mark(id,true);
+      }
+      if (issues.size || failures.length) node.append(documentForm(issues));
+    }
     const proof=el("div",null,"civic-proof"), table=el("table");
     table.append(el("caption",t("matrix")));
-    const checks=localizedChecks(r);
     for (const row of audit.consistency_matrix || []) {
       const tr=el("tr"), th=el("th",t(row.criterion)); th.scope="row";
       const match=checks.find(c=>c.message_en===row.detail);
@@ -704,7 +857,6 @@
     if (!ready) {
       const fix=el("div",null,"status-block");
       fix.append(el("strong",t("fixes")));
-      const failures=checks.filter(c => !c.passed);
       failures.forEach(c => fix.append(el("p",[c.rule_id,c.message_localized || c.message_en,c.fix_localized || c.fix_en,auditText(c.remediation?.where)].filter(Boolean).join(" · "))));
       const scheme=audit.scheme_matches?.find(s => s.scheme_id===flow.option.scheme_id);
       (scheme?.failed_rules || []).forEach(reason => fix.append(el("p",reason)));
@@ -722,6 +874,9 @@
     const trace=el("details"); trace.append(el("summary",t("edge"))); drawTrace(trace); node.append(trace);
     if (ready && flow.links) {
       const links=el("div",null,"civic-actions");
+      const filing=el("a",t("openFiling"),"civic-primary");
+      filing.href=filingFormUrl(flow.option.scheme_id,r.audit_id);
+      filing.target="_blank"; filing.rel="noopener noreferrer"; links.append(filing);
       for (const key of ["application","portal_pack","receipt","verify"]) {
         const a=el("a",t(key==="verify" ? "signed":key==="receipt" ? "demoReceipt":key),"civic-secondary");
         a.href=flow.links[key]; a.target="_blank"; a.rel="noopener"; links.append(a);
@@ -735,14 +890,15 @@
       }
       node.append(links,image(flow.links.qr,t("signed"),"pack-qr"));
     } else if (ready) node.append(button(t("generate"),() => run(getLinks)));
+    if (Object.keys(flow.files).length) node.append(button(t("savedPhotos"),openDocuments));
     return node;
   }
   function render(focus = false) {
     paintGate();
     paintChatList();
+    paintNextSteps();
     if (!flow.workspace) { $("civicThread").replaceChildren(); $("memberDirectory").replaceChildren(); return; }
     const family=flow.dossier;
-    paintNextSteps();
     $("dossierName").textContent=family.household_head; $("dossierDistrict").textContent=civicDistrict(family.district,state.targetLang)+" · "+t("province");
     $("dossierIdentity").textContent=t("identityType")+": "+t("redacted");
     $("benefitAmount").textContent=family.total_benefit_unlocked_formatted;
@@ -780,8 +936,6 @@
       if (turn.prompt) node.append(el("p",turn.prompt));
       if (turn.provider === "Local catalog fallback") {
         node.append(el("small", local("Scheme catalogue · AI chat unavailable","योजना सूची · एआई चैट उपलब्ध नहीं है","योजना सूची · एआई चैट उपलब्ध नइखे","योजना सूची · एआई चैट उपलब्ध नाहीं है","اسکیم فہرست · اے آئی چیٹ دستیاب نہیں")));
-      } else if (turn.provider && /^(Groq|Gemini|Mistral) \(/.test(turn.provider)) {
-        node.append(el("small", turn.provider));
       }
       if (saved.welcome && flow.turns.length===1 && !flow.uploading && !flow.result && eligible().length) {
         const questions=el("div",null,"suggested-questions");
@@ -805,8 +959,8 @@
       if (flow.action==="digilocker") actions.append(button(t("manual"),()=>{flow.manual=true; sendTurn("");}));
       nodes.push(actions);
     }
-    if (flow.uploading) nodes.push(uploader());
-    if (flow.result) nodes.push(resultCard());
+    if (flow.uploading && (!flow.result || flow.progress)) nodes.push(uploader());
+    if (flow.result && !flow.progress) nodes.push(resultCard());
     if (typing) { const bubble=el("p",checking(),"copilot-typing"); bubble.setAttribute("role","status"); nodes.push(bubble); }
     const pos=thread.scrollTop, atEnd=thread.scrollHeight-thread.clientHeight-pos<24;
     thread.replaceChildren(...nodes);
@@ -902,6 +1056,7 @@
   }
   function submitChat(e) {
     e.preventDefault();
+    if (recognition) { recognition.onresult=null; recognition.stop(); }
     const input=$("civicQuery"), query=input.value.trim();
     if (!query || pending) return;
     input.value=""; sendTurn(query);
@@ -912,18 +1067,16 @@
     if (recognition) { recognition.stop(); return; }
     stopGuidedSpeech();
     const rec=new Recognizer(), signal=controller.signal; recognition=rec;
-    rec.lang=({en:"en-IN",ur:"ur-IN"})[state.targetLang] || "hi-IN";
-    let handled=false;
-    rec.onresult=e => {
-      handled=true;
-      if (signal.aborted || recognition!==rec) return;
-      const input=$("civicQuery");
-      input.value=[input.value.trim(),e.results[0][0].transcript].filter(Boolean).join(" ").slice(0,input.maxLength);
-      input.focus(); message(()=>t("checkWords"));
-    };
-    rec.onerror=e => { handled=true; if (!signal.aborted && recognition===rec) message(()=>t(e.error==="not-allowed" ? "micDenied" : "noMic"),true); };
-    rec.onend=() => { if (recognition===rec) { if (!handled) message(); recognition=null; $("civicMic").setAttribute("aria-pressed","false"); } };
-    try { rec.start(); message(()=>t("listeningNow")); $("civicMic").setAttribute("aria-pressed","true"); } catch { recognition=null; message(()=>t("noMic"),true); }
+    const input=$("civicQuery"), original=input.value;
+    configureDictation(rec,input,$("citizenListening"),$("civicMic"),()=>{
+      if (recognition!==rec) return;
+      recognition=null;
+      if (!signal.aborted && input.value && input.value!==original) message(()=>t("checkWords"));
+    },reason=>{
+      if (!signal.aborted) message(()=>t(reason==="not-allowed" ? "micDenied" : "noMic"),true);
+    });
+    try { rec.start(); }
+    catch { recognition=null; message(()=>t("noMic"),true); }
   }
   function setMode(next, reset = true) {
     if (reset && next==="operator") {
@@ -1088,6 +1241,7 @@
     };
     $("historyDelete").onclick=()=>{if (window.confirm(t("historyConfirm"))) run(signal=>historyAction("delete",signal));};
     $("civicPolicy").onclick=openPolicySimulatorModal;
+    $("documentLibrary").onclick=openDocuments;
     $("civicTrace").onclick=() => { $("civicTraceBody").replaceChildren(); drawTrace($("civicTraceBody")); $("civicTraceDialog").showModal(); };
     $("closeCivicTrace").onclick=() => $("civicTraceDialog").close();
     const rail=$("railBody"), toggle=$("railToggle");
@@ -1096,7 +1250,16 @@
     media.addEventListener("change",e => collapse(e.matches)); toggle.onclick=() => collapse(!rail.hidden);
     document.addEventListener("civic-language",localize);
     state.citizenGuidePrompt = citizenGuidePrompt;
-    localize(); setMode(visit?.mode==="operator" ? "operator":"citizen",false);
+    document.addEventListener("family-guidance",event=>{
+      remember();
+      clearContext({},false);
+      setMode("citizen",false);
+      $("gateFamilyId").value=event.detail;
+      paintGate(); remember(true);
+      $("gateFamilyId").focus();
+      if (event.detail) run(startOtp);
+    });
+    localize(); setMode(visit?.mode==="citizen" ? "citizen":"operator",false);
     window.addEventListener("popstate",onCitizenHistory);
     if (mode==="citizen") restoreVisitFromServer(visit);
   });

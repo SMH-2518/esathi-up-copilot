@@ -4,7 +4,7 @@
     "up_post_matric_obc": {
       "scheme_id": "up_post_matric_obc",
       "scheme_name": "UP Post-Matric Scholarship (OBC)",
-      "status": "VERIFIED_OFFICIAL_OVERLAY",
+      "status": "REFERENCE_FIELD_SPECIFICATION",
       "template_path": "templates/forms/up_post_matric_obc.pdf",
       "source_filename": "1_UP_Post_Matric_Scholarship_OBC_Form.pdf",
       "page_count": 1,
@@ -12,7 +12,7 @@
       "mapped_field_count": 14,
       "field_map_path": "templates/form_field_maps/up_post_matric_obc.json",
       "widget_names": [],
-      "render_mode": "official_overlay",
+      "render_mode": "online_summary_replica",
       "official_portal_url": "https://scholarship.up.gov.in/",
       "direct_apply_url": "https://scholarship.up.gov.in/",
       "secondary_portal_url": null
@@ -20,7 +20,7 @@
     "up_post_matric_sc_st": {
       "scheme_id": "up_post_matric_sc_st",
       "scheme_name": "UP Post-Matric Scholarship (SC/ST)",
-      "status": "VERIFIED_OFFICIAL_OVERLAY",
+      "status": "REFERENCE_FIELD_SPECIFICATION",
       "template_path": "templates/forms/up_post_matric_sc_st.pdf",
       "source_filename": "2_UP_Post_Matric_Scholarship_SC_ST_Form.pdf",
       "page_count": 1,
@@ -28,7 +28,7 @@
       "mapped_field_count": 14,
       "field_map_path": "templates/form_field_maps/up_post_matric_sc_st.json",
       "widget_names": [],
-      "render_mode": "official_overlay",
+      "render_mode": "online_summary_replica",
       "official_portal_url": "https://scholarship.up.gov.in/",
       "direct_apply_url": "https://scholarship.up.gov.in/",
       "secondary_portal_url": null
@@ -36,7 +36,7 @@
     "up_kanya_sumangala": {
       "scheme_id": "up_kanya_sumangala",
       "scheme_name": "Mukhyamantri Kanya Sumangala Yojana (MKSY)",
-      "status": "VERIFIED_OFFICIAL_OVERLAY",
+      "status": "REFERENCE_FIELD_SPECIFICATION",
       "template_path": "templates/forms/up_kanya_sumangala.pdf",
       "source_filename": "3_Mukhyamantri_Kanya_Sumangala_Yojana_MKSY_Form.pdf",
       "page_count": 1,
@@ -44,7 +44,7 @@
       "mapped_field_count": 14,
       "field_map_path": "templates/form_field_maps/up_kanya_sumangala.json",
       "widget_names": [],
-      "render_mode": "official_overlay",
+      "render_mode": "online_summary_replica",
       "official_portal_url": "https://mksy.up.gov.in/",
       "direct_apply_url": "https://mksy.up.gov.in/",
       "secondary_portal_url": null
@@ -52,7 +52,7 @@
     "up_old_age_pension": {
       "scheme_id": "up_old_age_pension",
       "scheme_name": "UP Vriddhavastha (Old Age) Pension",
-      "status": "VERIFIED_OFFICIAL_OVERLAY",
+      "status": "REFERENCE_FIELD_SPECIFICATION",
       "template_path": "templates/forms/up_old_age_pension.pdf",
       "source_filename": "4_UP_Vridhavastha_Old_Age_Pension_Form.pdf",
       "page_count": 1,
@@ -60,7 +60,7 @@
       "mapped_field_count": 12,
       "field_map_path": "templates/form_field_maps/up_old_age_pension.json",
       "widget_names": [],
-      "render_mode": "official_overlay",
+      "render_mode": "online_summary_replica",
       "official_portal_url": "https://sspy-up.gov.in/",
       "direct_apply_url": "https://sspy-up.gov.in/",
       "secondary_portal_url": null
@@ -68,7 +68,7 @@
     "up_widow_pension": {
       "scheme_id": "up_widow_pension",
       "scheme_name": "UP Nirashrit Mahila (Widow) Pension",
-      "status": "VERIFIED_OFFICIAL_OVERLAY",
+      "status": "REFERENCE_FIELD_SPECIFICATION",
       "template_path": "templates/forms/up_widow_pension.pdf",
       "source_filename": "5_UP_Nirashrit_Mahila_Widow_Pension_Form.pdf",
       "page_count": 1,
@@ -76,7 +76,7 @@
       "mapped_field_count": 12,
       "field_map_path": "templates/form_field_maps/up_widow_pension.json",
       "widget_names": [],
-      "render_mode": "official_overlay",
+      "render_mode": "online_summary_replica",
       "official_portal_url": "https://sspy-up.gov.in/",
       "direct_apply_url": "https://sspy-up.gov.in/",
       "secondary_portal_url": null

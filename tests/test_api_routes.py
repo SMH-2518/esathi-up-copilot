@@ -136,6 +136,22 @@ def test_pdf_receipt_refuses_non_ready_and_renders_dynamic_name():
     assert "Varanasi" in pdf_text
     assert "Ramesh Kumar" not in pdf_text
 
+    # A QR inside a narrow PDF table previously rendered as a tiny, unreadable square.
+    import cv2
+    import numpy as np
+    import pymupdf
+    from urllib.parse import urlsplit
+
+    with pymupdf.open(stream=resp_ok.content, filetype="pdf") as document:
+        page = document[0]
+        box = pymupdf.Rect(page.get_image_info()[0]["bbox"])
+        assert min(box.width, box.height) >= 72
+        raster = page.get_pixmap(dpi=216, clip=box, colorspace=pymupdf.csGRAY)
+        pixels = np.frombuffer(raster.samples, dtype=np.uint8).reshape(raster.height, raster.width)
+        link = urlsplit(cv2.QRCodeDetector().detectAndDecode(pixels)[0])
+        assert link.path == "/verify"
+        assert client.get(f"{link.path}?{link.query}").is_success
+
     def echo_confirmation(text, target_lang):
         return {"translated_text": text}
 

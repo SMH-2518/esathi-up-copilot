@@ -4,11 +4,13 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import secrets
 import time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+import jwt
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.family_id import get_family_record
@@ -37,11 +39,23 @@ def signature(kind, body):
 
 
 def seal(kind, claims, ttl):
+    if kind == "grant":
+        now = int(time.time())
+        return jwt.encode({**claims, "sub": claims["family_id"], "iat": now, "exp": now + ttl,
+                           "iss": "esathi-sandbox", "aud": "esathi-citizen", "jti": secrets.token_urlsafe(18)},
+                          signature("jwt-key", "access-v1"), algorithm="HS256")
     body = encoded(json.dumps({**claims, "exp": int(time.time()) + ttl}, separators=(",", ":")).encode())
     return body + "." + signature(kind, body)
 
 
 def unseal(kind, token):
+    if kind == "grant":
+        try:
+            return jwt.decode(token, signature("jwt-key", "access-v1"), algorithms=["HS256"],
+                              audience="esathi-citizen", issuer="esathi-sandbox",
+                              options={"require": ["sub", "iat", "exp", "jti", "family_id", "purpose", "scopes"]})
+        except jwt.InvalidTokenError:
+            raise HTTPException(400, "Verify your household again.") from None
     try:
         body, sig = (token or "").split(".")
         if not hmac.compare_digest(sig, signature(kind, body)):
@@ -90,7 +104,8 @@ def transaction(request, state):
 
 def set_cookie(response, request, name, value, ttl, path):
     response.set_cookie(name, value, max_age=ttl, httponly=True, samesite="strict",
-                        secure=request.url.scheme == "https", path=path)
+                        secure=request.url.scheme == "https" or os.getenv("RENDER") == "true" or
+                               os.getenv("ESATHI_ENV") == "production", path=path)
 
 
 async def require_signer():
