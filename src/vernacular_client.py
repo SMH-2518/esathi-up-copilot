@@ -498,6 +498,11 @@ class VernacularClient:
         from src.copilot_turns import LANGS as languages, URDU
         from src.catalog_translations import catalog_text
         glossary = {
+            "payment_date": ("Only the department can confirm your payment date.",
+                             "आपके भुगतान की तारीख की पुष्टि विभाग ही कर सकता है।",
+                             "रउआ के भुगतान के तारीख विभागे बता सकेला।",
+                             "आपके भुगतान की तारीख विभाग ही बताइ सकत है।",
+                             "آپ کی ادائیگی کی تاریخ کی تصدیق صرف محکمہ کر سکتا ہے۔"),
             "award": ("{name} lists this support: {summary} The department confirms your individual award after verification.",
                       "{name} में यह सहायता है। {summary} जाँच के बाद विभाग आपके लाभ की पुष्टि करेगा।",
                       "{name} में ई मदद बा। {summary} जाँच के बाद विभाग रउआ लाभ के पुष्टि करी।",
@@ -590,6 +595,16 @@ class VernacularClient:
             repeated = any(t.role == "user" and t.content.strip().casefold().rstrip(" .?!।؟") ==
                            query.strip().casefold().rstrip(" .?!।؟") for t in history[-6:])
 
+        # Keep the monthly rate separate from the transfer interval in every language.
+        # A generative translation can change "every three months" to "every four".
+        pension_timing = (
+            scheme and scheme["scheme_id"] in {"up_old_age_pension", "up_widow_pension", "up_divyang_pension"}
+            and not asks_docs and not asks_portal and not focused
+            and re.search(r"when|how often|how frequently|quarterly|monthly|कब|कितने महीने|कितना महीना|तिमाही|हर महीने|کب|کتنے ماہ|سہ ماہی", query, re.I)
+            and re.search(r"pension|paid|payout|payment|receive|disburs|instal+ment|quarterly|monthly|पेंशन|पेन्शन|पइसा|पैसा|किस्त|भुगतान|मिली|मिलि|پینشن|پنشن|قسط|ادائیگی", query, re.I)
+            and not re.search(r"apply|application|renew|eligib|status|आवेदन|नवीनीकरण|स्थिति|درخواست|تجدید", query, re.I)
+        )
+
         # Resolve the question and document references once. Local answers
         # can then switch languages without replaying the turn or calling a model.
         def catalog_answer(lang, offline, duplicate):
@@ -608,6 +623,14 @@ class VernacularClient:
                     return [f"{words(area)} · ₹{rules['max_annual_income_'+area+'_inr']:,}" for area in ("rural","urban")], "Local scheme rules"
                 if re.search(r"income|आय|آمدنی", query,re.I) and asks_limit and rules.get("max_annual_income_inr") is not None:
                     return [words("income").format(name=name, limit=rules["max_annual_income_inr"])], "Local scheme rules"
+                if pension_timing:
+                    timeline = catalog_text(scheme["disbursement_timeline"], lang)
+                    if lang == "en":
+                        rate = re.search(r"quarterly DBT installments \(Rs\. ([\d,]+)/month released quarterly\)", timeline)
+                        if rate:
+                            timeline = (f"The demo lists ₹{rate[1]} per month. After approval, the money is "
+                                        "paid into the bank account every three months (quarterly).")
+                    return [f"{name} · {timeline} {words('payment_date')}"], "Local scheme rules"
                 if asks_portal:
                     return [words("portal").format(name=name,url=scheme["official_portal_url"])], "Local scheme rules"
             if not offline:

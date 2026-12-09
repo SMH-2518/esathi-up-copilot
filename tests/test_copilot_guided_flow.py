@@ -838,3 +838,26 @@ def test_guide_validation(client):
     assert client.post(url, json=dict(text="x"*201, lang="hi")).status_code == 422
     assert client.post(url, json=dict(text="x", lang="zz")).status_code == 422
     assert client.post(url, json=dict(text="hello", lang="en"), headers={"Sec-Fetch-Site":"cross-site"}).status_code == 403
+
+
+@pytest.mark.parametrize("lang,question", [
+    ("en", "How often is the old age pension paid?"),
+    ("hi", "वृद्धावस्था पेंशन कब मिलेगी?"),
+    ("bho", "पेंशन कब मिली?"),
+    ("awa", "पेंशन कब मिलि?"),
+    ("ur", "بزرگوں کی پنشن کب ملے گی؟"),
+])
+def test_pension_rate_and_payment_interval_are_not_regenerated(client, monkeypatch, lang, question):
+    who = citizen()
+    client.post("/api/auth/sandbox-exchange", json=sandbox_code(client, who, "family_otp", ["family_roster"])).raise_for_status()
+    model = Mock(return_value=("Paid every four months.", "test"))
+    monkeypatch.setattr(server.vernacular, "_call_llm_text", model)
+    body = dict(who, message=question, target_lang=lang, scheme_id=PENSION, topic_scheme_id=PENSION)
+    data = client.post("/api/copilot/message", json=body).json()
+    model.assert_not_called()
+    for code, interval in {"en": "quarterly", "bho": "तीन महीना", "awa": "तीन महीना",
+                           "hi": "तीन महीने", "ur": "تین ماہ"}.items():
+        text = data["translations"][code]["reply"]
+        assert interval in text and "1,000" in text and "four months" not in text
+    assert data["reply"] == data["translations"][lang]["reply"]
+    assert "₹1,000 per month" in data["translations"]["en"]["reply"] and "every three months" in data["translations"]["en"]["reply"]
